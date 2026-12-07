@@ -11,7 +11,16 @@ pub fn copy_(out : Ndarray, x : Ndarray) -> Unit raise {
 
 ///|
 /// Copy a vector into a specific row of a 2D matrix.
+/// Both arguments are rank-checked: a 1-D `mat` used to read `shape[1]` and
+/// abort the process, and a 2-D `vec` with matching `numel` slipped through the
+/// length check.
 pub fn copy_row_to(vec : Ndarray, mat : Ndarray, ind : Int32) -> Unit raise {
+  if mat.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("copy_row_to: mat must be 2-D")
+  }
+  if vec.shape.length() != 1 {
+    raise @core.OwlError::InvalidArgument("copy_row_to: vec must be 1-D")
+  }
   let rows = mat.shape[0]
   let cols = mat.shape[1]
   if vec.data.length() != cols {
@@ -27,7 +36,14 @@ pub fn copy_row_to(vec : Ndarray, mat : Ndarray, ind : Int32) -> Unit raise {
 
 ///|
 /// Copy a vector into a specific column of a 2D matrix.
+/// Same rank contract as `copy_row_to`.
 pub fn copy_col_to(vec : Ndarray, mat : Ndarray, ind : Int32) -> Unit raise {
+  if mat.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("copy_col_to: mat must be 2-D")
+  }
+  if vec.shape.length() != 1 {
+    raise @core.OwlError::InvalidArgument("copy_col_to: vec must be 1-D")
+  }
   let rows = mat.shape[0]
   let cols = mat.shape[1]
   if vec.data.length() != rows {

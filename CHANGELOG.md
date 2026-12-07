@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.21] - 2026-12-07
+
+### Fixed
+
+- **`copy_row_to` / `copy_col_to` 对非二维矩阵 panic、对二维向量静默写错（真实缺陷）**：两者都直接取 `mat.shape[1]`，一维 `mat` 立刻 `PanicError`（探针实测进程 abort）。另一条更隐蔽：`vec` 只校验 `data.length()`，所以 `vec` 为 `[1, n]` 的二维数组时长度恰好匹配并「成功」写入——调用者以为传的是向量，实际绕过了形状契约。现在 `mat` 必须二维、`vec` 必须一维，否则 `InvalidArgument`。
+
+### Added
+
+- `ndarray/copy_guard_test.mbt`（1 项）：两个函数对一维/三维 `mat` 与二维 `vec` 全部抛错；合法路径逐元素核对（写第 1 行、写第 2 列）。
+- `scripts/mutation_test.mjs` 新增 M74–M77：两个函数各自的 `mat` / `vec` 秩守卫，共 77 个变异点。
+
 ## [0.3.20] - 2026-12-07
 
 ### Fixed

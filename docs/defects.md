@@ -332,3 +332,18 @@
 | 回归 | `linalg/rank_guard_test.mbt` 2 项（八个入口 × 一维/三维全抛错；二维路径的 `det`/`inv`/`chol`/`qr`/`rank` 数值不回归） |
 | 变异 | M67–M73（七处守卫逐个删除）全部 KILLED；`rank` 的守卫与 `qr` 同语义，属等价变异，不设点 |
 | 状态 | 已修复，常绿 |
+
+## 0.3.21 主动审计（copy_row_to/copy_col_to 的秩契约）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.21 把 0.3.20 的扫码范围从 `linalg` 扩到 `ndarray/extra.mbt` 的矩阵拷贝函数 |
+| 现象 | `copy_row_to(v, zeros([3]), 0)` 直接 `PanicError`；`copy_row_to(of_array([1,2,3],[1,3]), zeros([3,3]), 0)` 不报错并写入——`vec` 只校验 `data.length()` |
+| 最小复现 | `ndarray/probe_test.mbt`（临时，已删）打印两函数的 1-D `mat` 行为，修前第一个即 abort |
+| 根因 | `mat.shape[1]` 未先确认秩；`vec` 用 `numel` 代替「一维且长度一致」 |
+| 修复 | 两个函数均要求 `mat` 二维、`vec` 一维，否则 `InvalidArgument` |
+| 回归 | `ndarray/copy_guard_test.mbt`（一维/三维 `mat`、二维 `vec` 全抛错；合法写行/写列逐元素核对） |
+| 变异 | M74–M77 全部 KILLED |
+| 状态 | 已修复，常绿 |
+
+**模式归纳**：0.3.15 / 0.3.19 / 0.3.20 / 0.3.21 的缺陷都是「取 `shape[k]` 前不校验秩或长度」。新增公开 API 时先写 `_require_*` 守卫，再写算法，已成为本仓库的固定自检项。

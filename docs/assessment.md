@@ -1,22 +1,30 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.20（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.21（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **820 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **821 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5555/5581 = 99.5%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **73 / 73 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5563/5589 = 99.5%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **77 / 77 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.20（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.21（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.20，linalg 八个矩阵入口的秩守卫）
+## 本轮增强（0.3.21，copy_row_to/copy_col_to 的矩阵与向量秩守卫）
+
+1. **两个拷贝函数对非二维矩阵 panic**：`copy_row_to` / `copy_col_to` 首行取 `mat.shape[1]`，一维 `mat` 直接 `PanicError`（探针确认进程 abort）。现在 `mat` 必须二维。
+2. **二维 `vec` 静默写错（更隐蔽）**：`vec` 只校验 `data.length()`，`[1, n]` 的二维数组长度恰好等于列数，于是被当成向量拍平写入——形状契约失效但没有任何报错。现在 `vec` 必须一维。
+3. **测试 820 → 821 / 变异 73 → 77**：新增 `ndarray/copy_guard_test.mbt`（两个函数 × 非二维 `mat` / 二维 `vec`，加合法路径逐元素核对），新增 M74–M77。
+4. **覆盖率 5563/5589 = 99.5%**：`ndarray/extra.mbt` 保持 100%（新增守卫均有用例）。
+5. **同类缺陷的三连击**：0.3.15（`row`/`rows`）、0.3.19（切片 spec）、0.3.20（linalg 矩阵入口）、0.3.21（矩阵拷贝）都源于「先读 `shape[k]` 再校验」。这条模式已写入 `docs/defects.md` 的审计表，作为后续新增 API 的自检项。
+
+## 上一轮（0.3.20，linalg 八个矩阵入口的秩守卫）
 
 1. **八个入口对一维输入直接 panic（真实缺陷）**：`lu` / `det` / `logdet` / `inv` / `linsolve_lu` / `chol` / `qr` / `rank` 第一行就取 `a.shape[1]`。探针实测 `det([1,2,3])` 即 `PanicError` 中止进程，其余同构。现在统一 `_require_2d(op, a)` → `InvalidArgument("<op>: input must be a 2-D matrix")`。
 2. **三维输入被静默当成扁平 `n×n`（比 panic 更危险）**：`chol([2,2,2])` 的 `shape[0] == shape[1] == 2`，方阵检查通过，随后只读前 4 个元素并返回「合法」三角因子，用户拿到的是错的矩阵而不是错误。同一个守卫封掉。
@@ -190,7 +198,7 @@
 | `stats/order.mbt` | 98.9%（94/95） | `quantile`/排序的空输入守卫 |
 | `compute/shape.mbt` | 99.5%（440/442） | 形状推断的两处非法组合 |
 | `neural/neuron.mbt` | 99.6%（222/223） | 单条激活/初始化分支 |
-> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5555/5581）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5563/5589）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 

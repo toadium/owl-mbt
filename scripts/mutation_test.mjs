@@ -86,6 +86,10 @@ const MUTATIONS = [
   { id: 'M71', file: 'linalg/linalg.mbt', old: "  _require_2d(\"linsolve_lu\", a)\n", new: "", desc: 'linsolve_lu accepts a non-2-D input' },
   { id: 'M72', file: 'linalg/linalg.mbt', old: "  _require_2d(\"chol\", a)\n", new: "", desc: 'chol accepts a non-2-D input' },
   { id: 'M73', file: 'linalg/linalg.mbt', old: "  _require_2d(\"qr\", a)\n", new: "", desc: 'qr accepts a non-2-D input' },
+  { id: 'M74', file: 'ndarray/extra.mbt', old: "  if mat.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: mat must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: mat must be 2-D\")", desc: 'copy_row_to accepts a non-2-D matrix' },
+  { id: 'M75', file: 'ndarray/extra.mbt', old: "  if vec.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: vec must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: vec must be 1-D\")", desc: 'copy_row_to accepts a 2-D vector' },
+  { id: 'M76', file: 'ndarray/extra.mbt', old: "  if mat.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: mat must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: mat must be 2-D\")", desc: 'copy_col_to accepts a non-2-D matrix' },
+  { id: 'M77', file: 'ndarray/extra.mbt', old: "  if vec.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", desc: 'copy_col_to accepts a 2-D vector' },
 ];
 
 function run() {
