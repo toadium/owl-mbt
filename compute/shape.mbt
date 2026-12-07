@@ -173,23 +173,22 @@ fn _infer_shape_broadcast(
 fn _infer_shape_broadcast_n(
   input_shapes : Array[Array[Array[Int32]?]],
 ) -> Array[Array[Int32]?] {
-  let mut acc = _input_shape(input_shapes, 0)
-  if acc is None {
-    return [None]
-  }
-  for i in 1..<input_shapes.length() {
-    match (acc, _input_shape(input_shapes, i)) {
-      (Some(a), Some(b)) =>
-        match _broadcast_shapes(a, b) {
-          Some(s) => acc = Some(s)
-          None => return [None]
-        }
-      _ => return [None]
-    }
-  }
-  match acc {
-    Some(s) => [Some(s)]
+  match _input_shape(input_shapes, 0) {
     None => [None]
+    Some(first) => {
+      let mut acc = first
+      for i in 1..<input_shapes.length() {
+        match _input_shape(input_shapes, i) {
+          None => return [None]
+          Some(b) =>
+            match _broadcast_shapes(acc, b) {
+              Some(s) => acc = s
+              None => return [None]
+            }
+        }
+      }
+      [Some(acc)]
+    }
   }
 }
 

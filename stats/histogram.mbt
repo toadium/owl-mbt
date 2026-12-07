@@ -221,6 +221,9 @@ pub fn hist_sorted(
     raise @core.OwlError::InvalidArgument("Need at least two bin boundaries!")
   }
   let m = x.length()
+  if m == 0 {
+    raise @core.OwlError::InvalidArgument("hist_sorted: empty data")
+  }
   let (i0, j0) = if fcmp(bins[0], x[0]) < 1 {
     (bsearch(x[0], bins), 0)
   } else {
@@ -258,6 +261,9 @@ pub fn hist_weighted_sorted(
     raise @core.OwlError::InvalidArgument("Need at least two bin boundaries!")
   }
   let m = x.length()
+  if m == 0 {
+    raise @core.OwlError::InvalidArgument("hist_weighted_sorted: empty data")
+  }
   let (i0, j0) = if fcmp(bins[0], x[0]) < 1 {
     (bsearch(x[0], bins), 0)
   } else {

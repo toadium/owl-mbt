@@ -91,6 +91,21 @@
 
 证据：`algodiff/ad_coverage_test.mbt`（14 项）。差分断言是「相对 1e-4 逐元素对比」，ReLU 在 `0.7/1.1/1.6/2.2` 上的旧实现会给出 `fd 1.0 / ad 0`，不是靠手写常数而是靠有限差分自动暴露。
 
+### 0.3.8 已修复：直方图空数据的下标访问
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| C6 | `stats.hist_sorted` / `stats.hist_weighted_sorted` 传入空 `x` 时先读 `x[0]` 决定初始箱位，空样本下是未检查的数组下标 | 初始箱位的计算依赖首元素，缺少空数据前置校验 | 前置 `InvalidArgument("hist_sorted: empty data")` / `InvalidArgument("hist_weighted_sorted: empty data")`，与其余直方图入口一致 | `stats/histogram_edge_wbtest.mbt`（7 项） |
+
+证据：`stats/histogram_edge_wbtest.mbt` 同时固定了分箱语义——`bsearch` 的 `-1`（低于首边界）与末箱归属、均匀分箱上边界属于最后一箱、非均匀分箱上边界闭区间、排序直方图对低于/超过量程样本的处理、加权长度不匹配、`normalise` / `normalise_density` 的零总数与守恒（概率和 1、密度积分 1）。
+
+### 0.3.8 主动审计（契约记录，未改实现）
+
+| 现象 | 结论 |
+| --- | --- |
+| `compute.infer_shape` 对畸形输入返回 `None` 而非「最接近的合法形状」 | 设计如此：形状推断只做静态推理，不猜测；`None` 在图级让 `eval_graph` 明确抛 `InvalidArgument`，而不是产出错形状再静默算错 |
+| `dot` 只支持 1D/2D 组合，秩 3 及以上返回 `None` | 与 `@ndarray.dot` 的实现范围一致；多维批量矩阵乘未实现，文档未宣称支持 |
+
 ### 0.3.7 主动审计（记录语义边界，未改动实现）
 
 | 现象 | 结论 |

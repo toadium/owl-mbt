@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.8] - 2026-12-07
+
+### Fixed
+
+- **`stats.hist_sorted` / `stats.hist_weighted_sorted` 空数据先读 `x[0]`**。两者用首元素与 `bins[0]` 比较来决定初始箱位，`x` 为空时是一次未检查的数组下标，空样本（例如过滤后没有数据）拿不到任何可解释的结果。现在前置校验并抛 `InvalidArgument("hist_sorted: empty data")` / `InvalidArgument("hist_weighted_sorted: empty data")`，与其余直方图入口的错误契约一致。
+- **`compute` 形状推断存在不可达分支**。`_infer_shape_broadcast_n` 用 `Option` 累加器加末尾 `match` 收尾，其中 `None` 分支永远不可达（循环内已提前返回），改为先取出首个形状再逐个广播，删除死分支。
+
+### Added
+
+- `compute/shape_guard_wbtest.mbt`（10 项）：把「畸形输入下推断必须答 `None`，而不是看起来合理但错的形状」写成契约。覆盖 concatenate（轴越界/空输入列表/秩不一致/非轴维不一致/已知+未知混合）、stack（轴越界与负轴归一化/空列表/秩或形状不一致）、tile / repeat / split（重复次数秩或负值、切分越界/空/求和不符）、draw / one_hot / row / rows（轴越界/零计数/秩不符/索引越界或负值）、conv1d / max_pool2d 窗口（步长或核秩不符、窗口大于输入）、transpose_conv1d（步长秩/非正步长/通道不符）、dot（1D/2D 四种组合 + transa/transb + 内维不符 + 秩 3 不支持）；另有图级用例确认「未知形状保持未知，`eval_graph` 抛 `InvalidArgument`」（含 concat 维不匹配、stack 形状不匹配两张坏图）。
+- `stats/histogram_edge_wbtest.mbt`（7 项）：`bsearch` 的空边界/低于首边界/达到或超过末边界/内部定位；`setup_uniform_binning` 的 `n < 1` 与空数据、`setup_nonuniform_binning` 少于两个边界；`hist_sorted` 的空边界/单一边界/空数据/低于与超过量程、末边界归属；加权三入口的长度不匹配与空数据；`normalise` 与 `normalise_density` 的零总数（计数与加权两侧）以及归一化守恒（概率和为 1、密度积分为 1）。
+- `scripts/mutation_test.mjs` 新增 M24（concat 非轴维守卫关闭），共 24 个变异点。
+
+### Changed
+
+- `stats/moon.pkg` 补 `import { "moonbitlang/core/test" } for "wbtest"`。此前只有 `for "test"`，白盒测试文件无法使用 `@test` 断言。
+
+### Verified
+
+- `moon test --target all`：667 测试 × 4 后端全绿（共 2668 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5291/5534 = 95.6%**（0.3.7 为 94.7%）；`compute/shape.mbt` 438/440 = 99.5%（剩余 2 行为 `match` 收尾），`stats/histogram.mbt` 149/166 → 166/166 = 100%。
+- 变异 **24/24 KILLED**（M24 首轮即被 concat 守卫测试杀死）。
+
 ## [0.3.7] - 2026-12-07
 
 ### Fixed
