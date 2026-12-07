@@ -35,6 +35,7 @@ const MUTATIONS = [
   { id: 'M20', file: 'ndarray/nn_backward_check.mbt', old: 'if grad_shape.length() != expected {\n    raise @core.OwlError::InvalidArgument(\n      "conv backward: output_grad must have rank', new: 'if false && grad_shape.length() != expected {\n    raise @core.OwlError::InvalidArgument(\n      "conv backward: output_grad must have rank', desc: 'conv backward grad-rank guard disabled' },
   { id: 'M21', file: 'ndarray/nn_backward_check.mbt', old: 'if grad_shape[i] != expected_shape[i] {', new: 'if false && grad_shape[i] != expected_shape[i] {', desc: 'pool backward output-shape guard disabled' },
   { id: 'M22', file: 'ndarray/nn_backward_check.mbt', old: 'if out <= 0 {', new: 'if out < 0 {', desc: 'pool backward empty-output guard loosened' },
+  { id: 'M23', file: 'algodiff/ops_siso.mbt', old: 'Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 1.0 } else { 0.0 } }))', new: 'Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 0.0 } else { 0.0 } }))', desc: 'relu array mask zeroed' },
 ];
 
 function run() {

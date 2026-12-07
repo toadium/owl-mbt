@@ -1,14 +1,14 @@
 # AGENTS.md — walkzzz/owl_mbt
 
-MoonBit 科学计算库（Owl/OCaml 的纯 MoonBit 移植，无 C FFI）。主模块 `moon.mod` v0.3.6（0.3.0–0.3.3 为 mooncakes 已发布版本；0.3.3 修复转置形状与缓存失效，0.3.4 为 compute 语义/形状审计与测试缺口补齐，0.3.5 重写转置卷积正反向并修复膨胀卷积核梯度与 reshape 严格校验，0.3.6 统一 NN 反向接口（卷积/池化/上采样）参数校验并清除死代码）。
+MoonBit 科学计算库（Owl/OCaml 的纯 MoonBit 移植，无 C FFI）。主模块 `moon.mod` v0.3.7（0.3.0–0.3.3 为 mooncakes 已发布版本；0.3.3 修复转置形状与缓存失效，0.3.4 为 compute 语义/形状审计与测试缺口补齐，0.3.5 重写转置卷积正反向并修复膨胀卷积核梯度与 reshape 严格校验，0.3.6 统一 NN 反向接口（卷积/池化/上采样）参数校验并清除死代码）。
 
 ## 构建与验证（完成标准）
 
 - `moon check --deny-warn --target all` — 四后端零警告
-- `moon test --target all` — 636 测试 × 4 后端全绿（native / wasm / wasm-gc / js）
+- `moon test --target all` — 650 测试 × 4 后端全绿（native / wasm / wasm-gc / js）
 - `moon fmt --check` — 格式门禁
 - `node scripts/check_coverage.mjs` — 覆盖率门槛（core ≥ 90%，排除 bench/examples）
-- `node scripts/mutation_test.mjs` — 19 变异点全 KILLED
+- `node scripts/mutation_test.mjs` — 23 变异点全 KILLED
 - `node scripts/check_docs.mjs` — 文档数字断言
 - `node scripts/check_pages.mjs` — 展示页自检（资源 / wasm 导出 / 数值一致性）
 - `moon run bench --release --target native` — 性能基准 smoke
@@ -40,9 +40,9 @@ docs/           # 基准/迁移/评估文档 + GitHub Pages 展示页（index.ht
 - **零 C FFI**：全部纯 MoonBit；新增数值算法必须有测试与容差说明。
 - **契约优先**：`pkg.generated.mbti` 入库；公开 API 变化必须更新 CHANGELOG 并（破坏性时）更新迁移指南；CI 严格阻断 drift。
 - **口径可复算**：README/AGENTS/assessment 中的测试数、覆盖率、基准数字必须能被 `scripts/*.mjs` 与 `moon` 命令复算；不确定时以实测为准。
-- **覆盖率门槛**：core ≥ 90%（当前实测 91.4%，排除 bench/examples/playground）；不得为过门槛而排除被测代码。
+- **覆盖率门槛**：core ≥ 90%（当前实测 94.7%，排除 bench/examples/playground）；不得为过门槛而排除被测代码。
 - **浏览器导出边界**：`playground/` 只导出 f64 → f64 纯函数（`#export_name` 仅可用于 `pkgtype(kind: "foreign_library")`）；跨语言字符串/数组 ABI 不承诺；页面与 wasm 必须通过 `scripts/check_pages.mjs`。
-- **变异红线**：`scripts/mutation_test.mjs` 必须 22/22 KILLED；新增核心算法应同步增加变异点。
+- **变异红线**：`scripts/mutation_test.mjs` 必须 23/23 KILLED；新增核心算法应同步增加变异点。
 - **已知限制**：README「尚未移植的功能」与 `reviews/` 记录的 P2-P4 项是事实源；不得在文档中宣称已实现而未实现的能力。
 - **发布**：`moon publish` 由维护者执行；发版前必须四目标测试 + 覆盖率 + 变异 + docs 断言全绿，并回写 `moon.mod`/README/CHANGELOG/AGENTS。
 

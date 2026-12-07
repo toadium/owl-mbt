@@ -22,13 +22,13 @@ fn squeeze_broadcast(x : T, s : Array[Int32]) -> T raise {
       axis.push(k)
     }
   }
-  if axis.length() == 0 {
-    return x
+  if axis.length() > 0 {
+    return match primal_(x) {
+      Arr(arr) => Arr(@ndarray.sum_reduce(arr, axis~))
+      _ => x
+    }
   }
-  match primal_(x) {
-    Arr(arr) => Arr(@ndarray.sum_reduce(arr, axis~))
-    _ => x
-  }
+  x
 }
 
 ///|

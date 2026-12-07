@@ -184,6 +184,8 @@ pub fn sigmoid(a : T) -> T raise {
 
 ///|
 /// ReLU: max(0, x). At x=0, the derivative is defined as 0 (subgradient choice).
+/// The mask is built element-wise so array primals get a real gradient rather
+/// than falling back to `zero`.
 pub fn relu(a : T) -> T raise {
   siso_op(
     relu,
@@ -191,15 +193,18 @@ pub fn relu(a : T) -> T raise {
     "relu",
     fn(v) { F(if v > 0.0 { v } else { 0.0 }) },
     fn(arr) { Arr(@ndarray.relu(arr)) },
-    fn(_cp, ap, at) { if is_positive(ap) { at } else { zero(at) } },
-    fn(a, _cp, ca) { if is_positive(a) { ca.val } else { zero(ca.val) } },
+    fn(_cp, ap, at) raise { mul(at, relu_mask(ap)) },
+    fn(a, _cp, ca) raise { mul(ca.val, relu_mask(a)) },
   )
 }
 
 ///|
-fn is_positive(x : T) -> Bool {
+/// 1 where the primal is positive, 0 elsewhere (the ReLU subgradient).
+fn relu_mask(x : T) -> T {
   match primal_(x) {
-    F(v) => v > 0.0
-    _ => false
+    F(v) => F(if v > 0.0 { 1.0 } else { 0.0 })
+    Arr(arr) =>
+      Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 1.0 } else { 0.0 } }))
+    _ => zero(x)
   }
 }

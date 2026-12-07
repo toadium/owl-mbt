@@ -125,7 +125,15 @@ check(
   coverage.length > 0 && html.includes(`覆盖率 ${coverage}%`),
   coverage,
 );
-check('页面变异 22 / 22', html.includes('22 / 22'));
+const mutationCount = (
+  readFileSync(join(ROOT, 'scripts/mutation_test.mjs'), 'utf8').match(/\{ id: 'M\d+'/g) ||
+  []
+).length;
+check(
+  `页面变异 ${mutationCount} / ${mutationCount}`,
+  html.includes(`${mutationCount} / ${mutationCount}`),
+  String(mutationCount),
+);
 check('页面版本 = moon.mod', modVersion.length > 0 && html.includes(`v${modVersion}`));
 
 for (const id of [

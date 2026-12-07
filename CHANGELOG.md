@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.3.7] - 2026-12-07
+
+### Fixed
+
+- **`algodiff.relu` 在数组原值上梯度恒为 0**。反向闭包用 `is_positive(primal)` 判断激活，而该函数只处理 `F`：`Arr` 一律走 `_ => false`，于是 `relu([0.7, 1.1, ...])` 的梯度全 0（有限差分为 1），正向切向同样被清零。现在改为逐元素掩码 `relu_mask`（`1` 当原值 > 0，否则 `0`；0 处取次梯度 0），`df` 与 `dr` 都改为 `mul(切向, mask)`，标量与数组路径一致；训练里带 ReLU 的网络梯度不再静默消失。
+- **`algodiff` 数组/混合模式缺少系统回归**。此前 `algodiff_test.mbt` 覆盖标量路径与少数数组算子，`Arr` 分支、tag 序、广播收缩基本无测试，包内 7 个文件覆盖率 63%–86%。
+
+### Added
+
+- `algodiff/ad_coverage_test.mbt`（14 项）：17 个一元算子的数组分支逐个对中心差分（`h=1e-6`，相对 1e-4）；7 个二元算子的 `Arr×Arr` 对两个操作数的梯度；四类混合 tag 序（`DF×DR`、`DR×DF` 两个方向）与同 tag 冲突抛错；`DR×DR` 同 tag 双梯度与 `mul(e, e)` 梯度累加；`sum(keep_dims)` 两种邻接；三输入 `concatenate` 反向切分；广播邻接（`[2,1]×[2,2]` 收缩到 `[2,1]`，标量广播回填）；`grad_prime` / `jacobianv_prime` / `jacobianTv_prime` / `jacobian`（宽输出走前向分支）/ `hessian_prime`（要求 2D 行向量）；`matmul` 的四种操作数组合与正反向；`softplus` 的 `|x|>20` 饱和分支。
+- `scripts/mutation_test.mjs` 新增 M23（ReLU 数组掩码置零），共 23 个变异点。
+
+### Changed
+
+- `algodiff` 的 `is_positive` 私有辅助删除，由 `relu_mask` 取代（无公开 API 变更，`pkg.generated.mbti` 不变）。
+
+### Verified
+
+- `moon test --target all`：650 测试 × 4 后端全绿（共 2600 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5242/5535 = 94.7%**（0.3.6 为 91.4%）；`algodiff` 各文件：`ops_siso.mbt` 133/134 = 99.3%、`ops_piso.mbt` 172/175 = 98.3%、`builder.mbt` 116/121 = 95.9%、`api.mbt` 77/82 = 93.9%、`ops_arr.mbt` 56/60 = 93.3%、`types.mbt` 72/79 = 91.1%、`ops_arr2.mbt` 56/63 = 88.9%。
+- 变异 **23/23 KILLED**（M23 首轮即被新差分测试杀死）。
+
 ## [0.3.6] - 2026-12-07
 
 ### Fixed
