@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.20] - 2026-12-07
+
+### Fixed
+
+- **`linalg` 的八个矩阵入口对非二维输入直接 panic（真实缺陷）**：`lu` / `det` / `logdet` / `inv` / `linsolve_lu` / `chol` / `qr` / `rank` 第一行就取 `a.shape[1]`，一维输入只有一项，native `PanicError` 中止进程（`try/catch` 接不住）。探针实测 `det([1,2,3])` 即 abort。现在统一走 `_require_2d(op, a)`，抛 `InvalidArgument("<op>: input must be a 2-D matrix")`。
+- **三维输入被静默当成扁平 `n×n`**：`chol` 对 `[2,2,2]` 的输入 `shape[0] == shape[1] == 2`，方阵检查通过，随后只读前 4 个元素并返回一个「合法」结果——比 panic 更危险。同一个守卫一并封掉。
+
+### Added
+
+- `linalg/rank_guard_test.mbt`（2 项）：八个入口对一维与三维输入全部抛 `InvalidArgument`；二维路径不回归（`det`、`inv·A ≈ I`、`L·Lᵀ`、`Q·R`、`rank`）。
+- `scripts/mutation_test.mjs` 新增 M67–M73：七个入口的秩守卫逐个删除，共 73 个变异点（`rank` 的守卫由 `qr` 的守卫兜底，属同语义双保险，不设变异点）。
+
 ## [0.3.19] - 2026-12-07
 
 ### Fixed

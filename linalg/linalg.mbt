@@ -107,6 +107,16 @@ pub fn trace(x : @ndarray.Ndarray) -> Double raise {
 }
 
 ///|
+/// Reject non-matrix inputs before any `shape[1]` access. Every square/QR
+/// entry point used to read `shape[1]` directly, so a 1-D input aborted the
+/// process with `PanicError` instead of raising.
+fn _require_2d(op : String, a : @ndarray.Ndarray) -> Unit raise {
+  if a.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("\{op}: input must be a 2-D matrix")
+  }
+}
+
+///|
 /// Shared partial-pivoting LU core used by `lu`, `det`, `logdet` and
 /// `linsolve_lu`. Copies the m*n row-major data of `a` into a fresh buffer
 /// and decomposes it in place with scaled partial pivoting.
@@ -189,6 +199,7 @@ fn _lu_decompose(
 pub fn lu(
   a : @ndarray.Ndarray,
 ) -> (@ndarray.Ndarray, @ndarray.Ndarray, Array[Int32]) raise {
+  _require_2d("lu", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("lu: matrix must be square")
@@ -212,6 +223,7 @@ pub fn lu(
 ///|
 /// Determinant via LU decomposition.
 pub fn det(a : @ndarray.Ndarray) -> Double raise {
+  _require_2d("det", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("det: matrix must be square")
@@ -232,6 +244,7 @@ pub fn det(a : @ndarray.Ndarray) -> Double raise {
 /// not raise; the tiny pivot `1e-40` contributes `ln(1e-40) ≈ -92.1` to the
 /// result, producing a large negative value.
 pub fn logdet(a : @ndarray.Ndarray) -> Double raise {
+  _require_2d("logdet", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("logdet: matrix must be square")
@@ -249,6 +262,7 @@ pub fn logdet(a : @ndarray.Ndarray) -> Double raise {
 ///|
 /// Matrix inverse via Gauss-Jordan elimination with partial pivoting.
 pub fn inv(a : @ndarray.Ndarray) -> @ndarray.Ndarray raise {
+  _require_2d("inv", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("inv: matrix must be square")
@@ -313,6 +327,7 @@ pub fn linsolve_lu(
   a : @ndarray.Ndarray,
   b : @ndarray.Ndarray,
 ) -> @ndarray.Ndarray raise {
+  _require_2d("linsolve_lu", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("linsolve_lu: A must be square")
@@ -372,6 +387,7 @@ pub fn chol(
   a : @ndarray.Ndarray,
   upper~ : Bool = false,
 ) -> @ndarray.Ndarray raise {
+  _require_2d("chol", a)
   let n = a.shape[0]
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("chol: matrix must be square")
@@ -416,6 +432,7 @@ pub fn qr(
   a : @ndarray.Ndarray,
   thin~ : Bool = false,
 ) -> (@ndarray.Ndarray, @ndarray.Ndarray) raise {
+  _require_2d("qr", a)
   let m = a.shape[0]
   let n = a.shape[1]
   let r_data = FixedArray::make(m * n, 0.0)
@@ -483,6 +500,7 @@ pub fn qr(
 ///|
 /// Matrix rank via QR decomposition.
 pub fn rank(a : @ndarray.Ndarray, tol~ : Double = -1.0) -> Int32 raise {
+  _require_2d("rank", a)
   let m = a.shape[0]
   let n = a.shape[1]
   let (_, r) = qr(a)

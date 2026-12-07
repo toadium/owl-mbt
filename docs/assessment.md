@@ -1,22 +1,30 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.19（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.20（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **818 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **820 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5552/5578 = 99.5%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **66 / 66 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5555/5581 = 99.5%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **73 / 73 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.19（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.20（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.19，切片 spec 的边界校验与零长维度）
+## 本轮增强（0.3.20，linalg 八个矩阵入口的秩守卫）
+
+1. **八个入口对一维输入直接 panic（真实缺陷）**：`lu` / `det` / `logdet` / `inv` / `linsolve_lu` / `chol` / `qr` / `rank` 第一行就取 `a.shape[1]`。探针实测 `det([1,2,3])` 即 `PanicError` 中止进程，其余同构。现在统一 `_require_2d(op, a)` → `InvalidArgument("<op>: input must be a 2-D matrix")`。
+2. **三维输入被静默当成扁平 `n×n`（比 panic 更危险）**：`chol([2,2,2])` 的 `shape[0] == shape[1] == 2`，方阵检查通过，随后只读前 4 个元素并返回「合法」三角因子，用户拿到的是错的矩阵而不是错误。同一个守卫封掉。
+3. **测试 818 → 820 / 变异 66 → 73**：新增 `linalg/rank_guard_test.mbt`（2 项，八个入口 × 一维/三维，加二维路径不回归），新增 M67–M73（七处守卫逐个删除）。
+4. **覆盖率 5555/5581 = 99.5%**：`linalg/linalg.mbt` 184 → 187/190；剩余 3 个单元仍是 `lu`/`qr` 的失败返回路径。
+5. **守卫本身也要防等价变异**：`rank` 内部先读 `shape[1]` 再调 `qr`，两处守卫同语义，删除 `rank` 的守卫仍会被 `qr` 的守卫接住——属于等价变异，因此不为它单设变异点，并在 CHANGELOG 注明。
+
+## 上一轮（0.3.19，切片 spec 的边界校验与零长维度）
 
 1. **`get_slice` / `set_slice` 越界 spec 直接 panic（真实缺陷）**：spec 展开前不校验维度。`get_slice([[0, 5]], of_array([1,2,3],[3]))` 生成 `0..5` 的索引，读 `x.data[3..5]` 越界，native `PanicError` 直接中止进程（`try/catch` 接不住）；`[[5]]`、`[[-9]]`、`[[-9, 1]]` 同理。带符号步长也能走出维度：`[[0, 2, -1]]` 生成 `0, -1, -2`。现先校验 `start`，再逐索引校验，越界统一 `InvalidArgument`；`set_slice` 共用同一展开逻辑。
 2. **spec 数量多于秩时读 `dims[rank]` panic**：`get_slice([[0],[0]], zeros([3]))` 在 `_expand_slice_indices` 越界。改为 `InvalidArgument("slice: 2 axis specs for a rank-1 array")`。
@@ -182,7 +190,7 @@
 | `stats/order.mbt` | 98.9%（94/95） | `quantile`/排序的空输入守卫 |
 | `compute/shape.mbt` | 99.5%（440/442） | 形状推断的两处非法组合 |
 | `neural/neuron.mbt` | 99.6%（222/223） | 单条激活/初始化分支 |
-> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5552/5578）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5555/5581）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 

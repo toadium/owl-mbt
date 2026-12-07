@@ -79,6 +79,13 @@ const MUTATIONS = [
   { id: 'M64', file: 'ndarray/slicing.mbt', old: "    if idx < 0 || idx >= dim {", new: "    if false {", desc: 'slice step walking off the dimension accepted' },
   { id: 'M65', file: 'ndarray/slicing.mbt', old: "  if total == 0 {\n    return { shape: slice_dims, data, }", new: "  if false {\n    return { shape: slice_dims, data, }", desc: 'get_slice loops on an empty buffer' },
   { id: 'M66', file: 'ndarray/slicing.mbt', old: "  if _numel_shape(slice_dims) == 0 {\n    return x", new: "  if false {\n    return x", desc: 'set_slice loops on an empty buffer' },
+  { id: 'M67', file: 'linalg/linalg.mbt', old: "  _require_2d(\"lu\", a)\n", new: "", desc: 'lu accepts a non-2-D input' },
+  { id: 'M68', file: 'linalg/linalg.mbt', old: "  _require_2d(\"det\", a)\n", new: "", desc: 'det accepts a non-2-D input' },
+  { id: 'M69', file: 'linalg/linalg.mbt', old: "  _require_2d(\"logdet\", a)\n", new: "", desc: 'logdet accepts a non-2-D input' },
+  { id: 'M70', file: 'linalg/linalg.mbt', old: "  _require_2d(\"inv\", a)\n", new: "", desc: 'inv accepts a non-2-D input' },
+  { id: 'M71', file: 'linalg/linalg.mbt', old: "  _require_2d(\"linsolve_lu\", a)\n", new: "", desc: 'linsolve_lu accepts a non-2-D input' },
+  { id: 'M72', file: 'linalg/linalg.mbt', old: "  _require_2d(\"chol\", a)\n", new: "", desc: 'chol accepts a non-2-D input' },
+  { id: 'M73', file: 'linalg/linalg.mbt', old: "  _require_2d(\"qr\", a)\n", new: "", desc: 'qr accepts a non-2-D input' },
 ];
 
 function run() {
