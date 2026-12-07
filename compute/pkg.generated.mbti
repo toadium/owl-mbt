@@ -28,11 +28,15 @@ pub fn infer_shape(Op, Array[Array[Array[Int32]?]]) -> Array[Array[Int32]?]
 
 pub fn infer_shapes(Graph) -> Unit
 
+pub fn invalidate(Node) -> Unit
+
 pub fn is_assigned(Node) -> Bool
 
 pub fn is_binary(Op) -> Bool
 
 pub fn is_unary(Op) -> Bool
+
+pub fn is_valid(Node) -> Bool
 
 pub fn make_graph(String) -> Graph
 
@@ -73,6 +77,8 @@ pub fn op_sum() -> Op
 pub fn op_to_str(Op) -> String
 
 pub fn op_transpose() -> Op
+
+pub fn op_transpose_axis(Array[Int32]) -> Op
 
 pub fn op_var() -> Op
 

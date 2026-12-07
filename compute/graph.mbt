@@ -117,20 +117,76 @@ pub fn get_nodes(graph : Graph) -> Array[Node] {
 }
 
 ///|
+/// Mark all transitive successors of `node` as `Invalid`, so that the next
+/// `eval_graph` recomputes them. The node itself keeps its state and value.
+///
+/// Iterative (explicit stack) so that long chains cannot overflow the call
+/// stack. Nodes that are already invalid are skipped: their whole subtree is
+/// already invalid by construction.
+pub fn invalidate(node : Node) -> Unit {
+  let stack : Array[Node] = []
+  for child in node.next.val {
+    stack.push(child)
+  }
+  while stack.length() > 0 {
+    match stack.pop() {
+      None => ()
+      Some(current) =>
+        match current.state.val {
+          Invalid => ()
+          Valid => {
+            current.state.val = Invalid
+            for child in current.next.val {
+              stack.push(child)
+            }
+          }
+        }
+    }
+  }
+}
+
+///|
 /// Set a node's value.
+///
+/// Assigning a value means "this node is up to date with this value", so its
+/// state becomes `Valid` and its inferred shape is refreshed from the value.
+/// Every downstream node is invalidated: it was computed from the previous
+/// value and must be recomputed on the next `eval_graph`.
 pub fn set_node_value(node : Node, v : @ndarray.Ndarray) -> Unit {
   node.value.val = Some(v)
   node.is_assigned.val = true
   node.state.val = Valid
+  node.shape.val = [Some(@ndarray.shape(v))]
+  invalidate(node)
 }
 
 ///|
 /// Get a node's value.
+///
+/// Raises if the node has never been assigned a value, or if the value it
+/// holds is stale (an upstream node changed since it was computed). The stale
+/// check is what prevents silently returning results from an outdated graph.
 pub fn get_node_value(node : Node) -> @ndarray.Ndarray raise {
   match node.value.val {
-    Some(v) => v
+    Some(v) =>
+      match node.state.val {
+        Valid => v
+        Invalid =>
+          raise @core.OwlError::InvalidArgument(
+            "get_node_value: value of node is stale, run eval_graph first",
+          )
+      }
     None =>
       raise @core.OwlError::InvalidArgument("get_node_value: node has no value")
+  }
+}
+
+///|
+/// Check whether a node holds a value that is up to date.
+pub fn is_valid(node : Node) -> Bool {
+  match node.state.val {
+    Valid => true
+    Invalid => false
   }
 }
 

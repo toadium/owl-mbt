@@ -17,19 +17,19 @@ pub fn infer_shape(
     Uniform(s) => [Some(s.copy())]
     Gaussian(s) => [Some(s.copy())]
     Bernoulli(s) => [Some(s.copy())]
-    Get(_) => _infer_shape_01(input_shapes)
+    Get(_) => [Some([1])]
     Set(_) => _infer_shape_01(input_shapes)
     Copy => _infer_shape_01(input_shapes)
     Reset => _infer_shape_01(input_shapes)
     Reshape(s) => [Some(s.copy())]
     Reverse => _infer_shape_01(input_shapes)
-    Tile(_) => _infer_shape_01(input_shapes)
-    Repeat(_) => _infer_shape_01(input_shapes)
-    Concatenate(_) => _infer_shape_concatenate(input_shapes)
-    Stack(_) => _infer_shape_01(input_shapes)
-    Split(_, _) => _infer_shape_01(input_shapes)
-    Draw(_, _) => _infer_shape_01(input_shapes)
-    OneHot(_) => _infer_shape_01(input_shapes)
+    Tile(reps) => _infer_shape_repeat(reps, input_shapes)
+    Repeat(reps) => _infer_shape_repeat(reps, input_shapes)
+    Concatenate(axis) => _infer_shape_concatenate(axis, input_shapes)
+    Stack(axis) => _infer_shape_stack(axis, input_shapes)
+    Split(axis, parts) => _infer_shape_split(axis, parts, input_shapes)
+    Draw(axis, count) => _infer_shape_draw(axis, count, input_shapes)
+    OneHot(depth) => _infer_shape_one_hot(depth, input_shapes)
     Abs
     | Neg
     | Floor
@@ -57,9 +57,9 @@ pub fn infer_shape(
     | Sigmoid
     | Relu
     | ClipByValue => _infer_shape_01(input_shapes)
-    Min(_, _) | Max(_, _) | Sum(_, _) | LogSumExp(_, _) =>
-      _infer_shape_fold(input_shapes)
-    SumReduce(_) => _infer_shape_01(input_shapes)
+    Min(kd, ax) | Max(kd, ax) | Sum(kd, ax) | LogSumExp(kd, ax) =>
+      _infer_shape_fold(kd, ax, input_shapes)
+    SumReduce(_) => [Some([1])]
     MinPrime
     | MaxPrime
     | SumPrime
@@ -97,19 +97,39 @@ pub fn infer_shape(
     | EltGreaterScalar
     | EltLessEqualScalar
     | EltGreaterEqualScalar => _infer_shape_01(input_shapes)
-    Conv1d(_, _) | Conv2d(_, _) | Conv3d(_, _) => _infer_shape_01(input_shapes)
-    TransposeConv1d(_, _) | TransposeConv2d(_, _) | TransposeConv3d(_, _) =>
-      _infer_shape_01(input_shapes)
-    MaxPool1d(_, _, _) | MaxPool2d(_, _, _) | MaxPool3d(_, _, _) =>
-      _infer_shape_01(input_shapes)
-    AvgPool1d(_, _, _) | AvgPool2d(_, _, _) | AvgPool3d(_, _, _) =>
-      _infer_shape_01(input_shapes)
-    UpSampling2d(_) => _infer_shape_01(input_shapes)
-    RowNum | ColNum => [Some([])]
-    Row | Rows(_) | CopyRowTo | CopyColTo => _infer_shape_01(input_shapes)
+    Conv1d(padding, stride) =>
+      _infer_shape_conv(1, padding, stride, input_shapes)
+    Conv2d(padding, stride) =>
+      _infer_shape_conv(2, padding, stride, input_shapes)
+    Conv3d(padding, stride) =>
+      _infer_shape_conv(3, padding, stride, input_shapes)
+    TransposeConv1d(padding, stride) =>
+      _infer_shape_transpose_conv(1, padding, stride, input_shapes)
+    TransposeConv2d(padding, stride) =>
+      _infer_shape_transpose_conv(2, padding, stride, input_shapes)
+    TransposeConv3d(padding, stride) =>
+      _infer_shape_transpose_conv(3, padding, stride, input_shapes)
+    MaxPool1d(padding, kernel, stride) =>
+      _infer_shape_pool(1, padding, kernel, stride, input_shapes)
+    MaxPool2d(padding, kernel, stride) =>
+      _infer_shape_pool(2, padding, kernel, stride, input_shapes)
+    MaxPool3d(padding, kernel, stride) =>
+      _infer_shape_pool(3, padding, kernel, stride, input_shapes)
+    AvgPool1d(padding, kernel, stride) =>
+      _infer_shape_pool(1, padding, kernel, stride, input_shapes)
+    AvgPool2d(padding, kernel, stride) =>
+      _infer_shape_pool(2, padding, kernel, stride, input_shapes)
+    AvgPool3d(padding, kernel, stride) =>
+      _infer_shape_pool(3, padding, kernel, stride, input_shapes)
+    UpSampling2d(scale) => _infer_shape_upsampling(scale, input_shapes)
+    RowNum | ColNum => [Some([1])]
+    Row => _infer_shape_row(input_shapes)
+    Rows(idxs) => _infer_shape_rows(idxs, input_shapes)
+    CopyRowTo | CopyColTo => _infer_shape_01(input_shapes)
     Dot(_, _) => _infer_shape_dot(input_shapes)
-    Inv | Trace => _infer_shape_01(input_shapes)
-    Transpose(_) => _infer_shape_01(input_shapes)
+    Inv => _infer_shape_01(input_shapes)
+    Trace => [Some([1])]
+    Transpose(axis) => _infer_shape_transpose(axis, input_shapes)
     ToRows | OfRows => _infer_shape_01(input_shapes)
     FusedAdagrad(_, _) => _infer_shape_01(input_shapes)
   }
@@ -147,34 +167,496 @@ fn _infer_shape_broadcast(
 }
 
 ///|
+/// Reduction along one axis. `axis < 0` reduces everything to a shape-[1]
+/// array (matching @ndarray.min/max/sum); otherwise the axis dimension becomes
+/// 1 when `keep_dims` is set and is removed when it is not.
 fn _infer_shape_fold(
+  keep_dims : Bool,
+  axis : Int32,
   input_shapes : Array[Array[Array[Int32]?]],
 ) -> Array[Array[Int32]?] {
-  if input_shapes.length() > 0 && input_shapes[0].length() > 0 {
-    match input_shapes[0][0] {
-      Some(s) => if s.length() > 0 { [Some([1])] } else { [Some([])] }
-      None => [None]
+  let ax = axis.to_int()
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      let rank = s.length()
+      if ax < 0 {
+        return [Some([1])]
+      }
+      if ax >= rank {
+        return [None]
+      }
+      if keep_dims {
+        let out = s.copy()
+        out[ax] = 1
+        [Some(out)]
+      } else {
+        let out = Array::make(rank - 1, 0)
+        for i in 0..<ax {
+          out[i] = s[i]
+        }
+        for i in ax..<(rank - 1) {
+          out[i] = s[i + 1]
+        }
+        [Some(out)]
+      }
     }
-  } else {
-    [None]
   }
 }
 
 ///|
-/// Infer output shape of Concatenate op.
-/// Note: currently returns the first input's shape unchanged (passthrough),
-/// which is incorrect. A proper implementation would sum dimensions along
-/// the concatenation axis and keep other dimensions equal across inputs.
-fn _infer_shape_concatenate(
+/// Fetch the inferred shape of input `i`, or `None` when absent/unknown.
+fn _input_shape(
+  input_shapes : Array[Array[Array[Int32]?]],
+  i : Int32,
+) -> Array[Int32]? {
+  if i < input_shapes.length() && input_shapes[i].length() > 0 {
+    input_shapes[i][0]
+  } else {
+    None
+  }
+}
+
+///|
+/// Transpose permutes the axes: `out[i] = in[perm[i]]`. An empty permutation
+/// means "reverse all axes", matching @ndarray.transpose. Invalid
+/// permutations yield `None` (the actual evaluation raises instead).
+fn _infer_shape_transpose(
+  axis : Array[Int32],
   input_shapes : Array[Array[Array[Int32]?]],
 ) -> Array[Array[Int32]?] {
-  if input_shapes.length() > 0 && input_shapes[0].length() > 0 {
-    match input_shapes[0][0] {
-      Some(s) => [Some(s.copy())]
-      None => [None]
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      let rank = s.length()
+      let ax : Array[Int32] = []
+      for p in axis {
+        ax.push(p.to_int())
+      }
+      if ax.length() != 0 && ax.length() != rank {
+        return [None]
+      }
+      if ax.length() != 0 {
+        let seen = Array::make(rank, false)
+        for p in ax {
+          if p < 0 || p >= rank {
+            return [None]
+          }
+          if seen[p] {
+            return [None]
+          }
+          seen[p] = true
+        }
+      }
+      let out = Array::make(rank, 0)
+      for i in 0..<rank {
+        let src = if ax.length() == 0 { rank - 1 - i } else { ax[i] }
+        out[i] = s[src]
+      }
+      [Some(out)]
     }
-  } else {
-    [None]
+  }
+}
+
+///|
+/// Concatenate sums the dimension along `axis`; every other dimension must
+/// match across inputs. Unknown or inconsistent inputs yield `None`.
+fn _infer_shape_concatenate(
+  axis : Int32,
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  if input_shapes.length() == 0 {
+    return [None]
+  }
+  let ax = axis.to_int()
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(first) => {
+      let rank = first.length()
+      if ax < 0 || ax >= rank {
+        return [None]
+      }
+      let out = first.copy()
+      out[ax] = 0
+      for shapes in input_shapes {
+        if shapes.length() == 0 {
+          return [None]
+        }
+        match shapes[0] {
+          None => return [None]
+          Some(s) => {
+            if s.length() != rank {
+              return [None]
+            }
+            for i in 0..<rank {
+              if i == ax {
+                out[i] = out[i] + s[i]
+              } else if s[i] != first[i] {
+                return [None]
+              }
+            }
+          }
+        }
+      }
+      [Some(out)]
+    }
+  }
+}
+
+///|
+/// Stack inserts a new axis of length `#inputs` at `axis`. All inputs must
+/// share the same shape.
+fn _infer_shape_stack(
+  axis : Int32,
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let n = input_shapes.length()
+  if n == 0 {
+    return [None]
+  }
+  let ax = axis.to_int()
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(first) => {
+      let rank = first.length()
+      let insert = if ax < 0 { rank + 1 + ax } else { ax }
+      if insert < 0 || insert > rank {
+        return [None]
+      }
+      for i in 1..<n {
+        match _input_shape(input_shapes, i) {
+          None => return [None]
+          Some(s) =>
+            if s.length() != rank {
+              return [None]
+            } else {
+              for j in 0..<rank {
+                if s[j] != first[j] {
+                  return [None]
+                }
+              }
+            }
+        }
+      }
+      let mut stacked : Int32 = 0
+      for _ in input_shapes {
+        stacked = stacked + 1
+      }
+      let out = Array::make(rank + 1, 0)
+      for i in 0..<insert {
+        out[i] = first[i]
+      }
+      out[insert] = stacked
+      for i in insert..<rank {
+        out[i + 1] = first[i]
+      }
+      [Some(out)]
+    }
+  }
+}
+
+///|
+/// Tile and Repeat multiply each dimension by the corresponding repetition
+/// count; `reps` must have the same length as the input rank.
+fn _infer_shape_repeat(
+  reps : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      if reps.length() != s.length() {
+        return [None]
+      }
+      let out = Array::make(s.length(), 0)
+      for i in 0..<s.length() {
+        if reps[i] < 0 {
+          return [None]
+        }
+        out[i] = s[i] * reps[i]
+      }
+      [Some(out)]
+    }
+  }
+}
+
+///|
+/// Split produces one output per entry of `parts`; this graph exposes output
+/// 0 only, whose size along `axis` is `parts[0]`. The parts must add up to the
+/// input size along that axis.
+fn _infer_shape_split(
+  axis : Int32,
+  parts : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let ax = axis.to_int()
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      if ax < 0 || ax >= s.length() || parts.length() == 0 {
+        return [None]
+      }
+      let mut total : Int32 = 0
+      for p in parts {
+        total = total + p
+      }
+      if total != s[ax] {
+        return [None]
+      }
+      let out = s.copy()
+      out[ax] = parts[0]
+      [Some(out)]
+    }
+  }
+}
+
+///|
+/// Draw concatenates `count` single-slice draws along `axis`, so the output
+/// keeps the input shape except that the axis dimension becomes `count`.
+fn _infer_shape_draw(
+  axis : Int32,
+  count : Int32,
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let ax = axis.to_int()
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      if ax < 0 || ax >= s.length() || count <= 0 {
+        return [None]
+      }
+      let out = s.copy()
+      out[ax] = count
+      [Some(out)]
+    }
+  }
+}
+
+///|
+/// One-hot encoding of a 1D index array: [n] -> [n, depth].
+fn _infer_shape_one_hot(
+  depth : Int32,
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) =>
+      if s.length() != 1 || depth <= 0 {
+        [None]
+      } else {
+        [Some([s[0], depth])]
+      }
+  }
+}
+
+///|
+/// Row: a 1D input becomes [1, n]; a 2D input yields its first row [1, cols].
+fn _infer_shape_row(
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) =>
+      match s.length() {
+        1 => [Some([1, s[0]])]
+        2 => [Some([1, s[1]])]
+        _ => [None]
+      }
+  }
+}
+
+///|
+/// Rows selects `#idxs` rows from a 2D input: [rows, cols] -> [#idxs, cols].
+fn _infer_shape_rows(
+  idxs : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      if s.length() != 2 {
+        return [None]
+      }
+      for idx in idxs {
+        if idx < 0 || idx >= s[0] {
+          return [None]
+        }
+      }
+      let mut picked : Int32 = 0
+      for _ in idxs {
+        picked = picked + 1
+      }
+      [Some([picked, s[1]])]
+    }
+  }
+}
+
+///|
+/// ceil(a / b) for positive b.
+fn _ceil_div(a : Int32, b : Int32) -> Int32 {
+  (a + b - 1) / b
+}
+
+///|
+/// Output length of a convolution/pooling window along one axis.
+fn _window_out(
+  padding : @core.Padding,
+  input : Int32,
+  kernel : Int32,
+  stride : Int32,
+) -> Int32 {
+  match padding {
+    @core.Padding::Same => _ceil_div(input, stride)
+    @core.Padding::Valid => _ceil_div(input - kernel + 1, stride)
+  }
+}
+
+///|
+/// Conv output shape, derived from the layouts used by @ndarray:
+/// conv1d [b, cols, ch] * [k, ch, out] -> [b, ocols, out]
+/// conv2d [b, cols, rows, ch] * [k, k, ch, out] -> [b, ocols, orows, out]
+/// conv3d [b, cols, rows, dpts, ch] * [k, k, k, ch, out]
+///        -> [b, ocols, orows, odpts, out]
+fn _infer_shape_conv(
+  rank : Int32,
+  padding : @core.Padding,
+  stride : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let in_shape = _input_shape(input_shapes, 0)
+  let k_shape = _input_shape(input_shapes, 1)
+  match (in_shape, k_shape) {
+    (Some(x), Some(k)) =>
+      if x.length() != rank + 2 ||
+        k.length() != rank + 2 ||
+        stride.length() != rank {
+        [None]
+      } else {
+        let out = Array::make(rank + 2, 0)
+        out[0] = x[0]
+        for i in 0..<rank {
+          out[i + 1] = _window_out(padding, x[i + 1], k[i], stride[i])
+        }
+        out[rank + 1] = k[rank + 1]
+        let mut valid = true
+        for i in 0..<rank {
+          if out[i + 1] <= 0 {
+            valid = false
+          }
+        }
+        if valid {
+          [Some(out)]
+        } else {
+          [None]
+        }
+      }
+    _ => [None]
+  }
+}
+
+///|
+/// Pooling keeps batch and channel, shrinking the spatial axes like a conv.
+fn _infer_shape_pool(
+  rank : Int32,
+  padding : @core.Padding,
+  kernel : Array[Int32],
+  stride : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(x) =>
+      if x.length() != rank + 2 ||
+        kernel.length() != rank ||
+        stride.length() != rank {
+        [None]
+      } else {
+        let out = Array::make(rank + 2, 0)
+        out[0] = x[0]
+        for i in 0..<rank {
+          out[i + 1] = _window_out(padding, x[i + 1], kernel[i], stride[i])
+        }
+        out[rank + 1] = x[rank + 1]
+        let mut valid = true
+        for i in 0..<rank {
+          if out[i + 1] <= 0 {
+            valid = false
+          }
+        }
+        if valid {
+          [Some(out)]
+        } else {
+          [None]
+        }
+      }
+  }
+}
+
+///|
+/// Upsampling2d is implemented as repeat([1, sc, sr, 1]): the spatial axes are
+/// multiplied, batch/channel untouched.
+fn _infer_shape_upsampling(
+  scale : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(x) =>
+      if x.length() != 4 ||
+        scale.length() != 2 ||
+        scale[0] <= 0 ||
+        scale[1] <= 0 {
+        [None]
+      } else {
+        [Some([x[0], x[1] * scale[0], x[2] * scale[1], x[3]])]
+      }
+  }
+}
+
+///|
+/// Transpose convolution. 1D/2D upsample (out = in * stride for Same,
+/// (in - 1) * stride + kernel for Valid). 3D in this port reuses the forward
+/// conv formula (see @ndarray.transpose_conv3d), so it mirrors conv3d.
+fn _infer_shape_transpose_conv(
+  rank : Int32,
+  padding : @core.Padding,
+  stride : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  if rank == 3 {
+    return _infer_shape_conv(3, padding, stride, input_shapes)
+  }
+  let in_shape = _input_shape(input_shapes, 0)
+  let k_shape = _input_shape(input_shapes, 1)
+  match (in_shape, k_shape) {
+    (Some(x), Some(k)) =>
+      if x.length() != rank + 2 ||
+        k.length() != rank + 2 ||
+        stride.length() != rank {
+        [None]
+      } else {
+        let out = Array::make(rank + 2, 0)
+        out[0] = x[0]
+        for i in 0..<rank {
+          out[i + 1] = match padding {
+            @core.Padding::Same => x[i + 1] * stride[i]
+            @core.Padding::Valid => (x[i + 1] - 1) * stride[i] + k[i]
+          }
+        }
+        out[rank + 1] = k[rank + 1]
+        let mut valid = true
+        for i in 0..<rank {
+          if out[i + 1] <= 0 {
+            valid = false
+          }
+        }
+        if valid {
+          [Some(out)]
+        } else {
+          [None]
+        }
+      }
+    _ => [None]
   }
 }
 
@@ -219,10 +701,26 @@ fn _broadcast_shapes(s0 : Array[Int32], s1 : Array[Int32]) -> Array[Int32] {
 pub fn infer_shapes(graph : Graph) -> Unit {
   let topo = topological_sort(graph)
   for n in topo {
-    let input_shapes = Array::makei(n.prev.val.length(), fn(i) {
-      get_node_shape(n.prev.val[i])
-    })
-    let output_shape = infer_shape(n.op.val, input_shapes)
-    set_node_shape(n, output_shape)
+    if n.prev.val.length() == 0 {
+      // Source nodes: prefer the shape of the value they currently hold.
+      // Otherwise fall back to the op's own shape rule (Zeros/Ones/...); if
+      // there is none, keep the shape declared through `set_node_shape`.
+      match n.value.val {
+        Some(v) => n.shape.val = [Some(@ndarray.shape(v))]
+        None => {
+          let inferred = infer_shape(n.op.val, [])
+          match inferred[0] {
+            Some(_) => set_node_shape(n, inferred)
+            None => ()
+          }
+        }
+      }
+    } else {
+      let input_shapes = Array::makei(n.prev.val.length(), fn(i) {
+        get_node_shape(n.prev.val[i])
+      })
+      let output_shape = infer_shape(n.op.val, input_shapes)
+      set_node_shape(n, output_shape)
+    }
   }
 }

@@ -336,7 +336,7 @@ fn eval_node(
     Dot(_, _) => @ndarray.dot(inputs[0], inputs[1])
     Inv => @linalg.inv(inputs[0])
     Trace => @ndarray.from_data([1], [@linalg.trace(inputs[0])])
-    Transpose(_) => @ndarray.transpose(inputs[0])
+    Transpose(axis) => @ndarray.transpose(inputs[0], axis~)
     ToRows =>
       raise @core.OwlError::NotImplemented(
         "ToRows: returns a list of row vectors, not a single ndarray",
@@ -408,11 +408,27 @@ fn _reverse(x : @ndarray.Ndarray) -> @ndarray.Ndarray {
 
 ///|
 /// Evaluate the entire graph in topological order.
-/// Input nodes must have their values set before calling this.
+///
+/// A node is recomputed when it is `Invalid`: either it has never been
+/// computed, or an upstream value changed and `set_node_value` invalidated it.
+/// Nodes that are still `Valid` reuse their cached value.
 pub fn eval_graph(graph : Graph) -> Unit raise {
   let topo = topological_sort(graph)
   for n in topo {
-    if !is_assigned(n) {
+    if !is_valid(n) {
+      match n.prev.val.length() {
+        0 =>
+          match n.op.val {
+            // These ops carry their value in an input node, so an empty
+            // predecessor list means the caller forgot to assign it.
+            Var | Noop | Const =>
+              raise @core.OwlError::InvalidArgument(
+                "eval_graph: input node '\{node_name(n)}' has no value",
+              )
+            _ => ()
+          }
+        _ => ()
+      }
       let inputs = Array::makei(n.prev.val.length(), fn(i) raise {
         get_node_value(n.prev.val[i])
       })

@@ -66,7 +66,7 @@ test "wb eval_node passthrough unary" {
     Op::Split(0, [1, 2]),
     Op::Draw(0, 1),
     Op::Reshape([3]),
-    Op::Transpose([1]),
+    Op::Transpose([]),
   ]
   for op in ops {
     _eval1(op, x)
@@ -589,13 +589,13 @@ test "wb infer_shape RowNum ColNum" {
   let result1 = infer_shape(Op::RowNum, [[_some([3, 4])]])
   @test.assert_eq(1, result1.length())
   match result1[0] {
-    Some(s) => @test.assert_eq(0, s.length())
+    Some(s) => @test.assert_eq([1], s)
     None => @test.assert_eq(true, false)
   }
   let result2 = infer_shape(Op::ColNum, [[_some([3, 4])]])
   @test.assert_eq(1, result2.length())
   match result2[0] {
-    Some(s) => @test.assert_eq(0, s.length())
+    Some(s) => @test.assert_eq([1], s)
     None => @test.assert_eq(true, false)
   }
 }
@@ -614,9 +614,16 @@ test "wb infer_shape_fold" {
     let result = infer_shape(op, input)
     @test.assert_eq(1, result.length())
     match result[0] {
-      Some(s) => @test.assert_eq([1], s)
+      Some(s) => @test.assert_eq([1, 3], s)
       None => @test.assert_eq(true, false)
     }
+  }
+  // Reducing a rank-0 input along axis 0 is invalid
+  let empty_input = [[_some([])]]
+  for op in ops {
+    let result = infer_shape(op, empty_input)
+    @test.assert_eq(1, result.length())
+    @test.assert_eq(true, result[0] is None)
   }
   // With None
   let none_input = [[_none()]]
@@ -624,16 +631,6 @@ test "wb infer_shape_fold" {
     let result = infer_shape(op, none_input)
     @test.assert_eq(1, result.length())
     @test.assert_eq(true, result[0] is None)
-  }
-  // With empty shape
-  let empty_input = [[_some([])]]
-  for op in ops {
-    let result = infer_shape(op, empty_input)
-    @test.assert_eq(1, result.length())
-    match result[0] {
-      Some(s) => @test.assert_eq(0, s.length())
-      None => @test.assert_eq(true, false)
-    }
   }
   // With no input
   for op in ops {

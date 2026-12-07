@@ -77,6 +77,12 @@ pub fn op_transpose() -> Op {
 }
 
 ///|
+/// 创建按指定维度顺序转置的节点（`axis` 为维度下标排列，空表示逆序）。
+pub fn op_transpose_axis(axis : Array[Int32]) -> Op {
+  Transpose(axis)
+}
+
+///|
 /// 创建矩阵乘法节点。
 pub fn op_dot() -> Op {
   Dot(false, false)

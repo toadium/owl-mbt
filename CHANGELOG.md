@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.3] - 2026-12-07
+
+### Fixed
+
+- **compute：转置形状推断错误（十一月黑客松验收驳回项 1）**。`infer_shape` 对 `Transpose` 走 `_infer_shape_01` 原样透传，任意 `[m, n]` 转置后仍报 `[m, n]`。现按 `Op::Transpose(axis)` 的排列重排维度（空排列=维度逆序），并校验长度/越界/重复；`eval_node` 同步把 payload 传给 `@ndarray.transpose(x, axis~)`，此前 payload 被忽略。新增 `op_transpose_axis(axis)` 构造入口。
+- **compute：输入更新后返回旧结果（验收驳回项 2）**。`eval_graph` 仅判断 `is_assigned`，节点一旦算过就永远跳过；`set_node_value` 只改自身，不使下游失效。现引入失效传播：`set_node_value` 置自身 `Valid` 并沿 `next` 边迭代地把全部后代置 `Invalid`；`eval_graph` 只重算 `Invalid` 节点，`Valid` 节点复用缓存。新增公开 `invalidate(Node)` / `is_valid(Node)`；`get_node_value` 对「有值但已失效」的节点抛 `InvalidArgument`，杜绝静默读到陈旧值。`eval_graph` 对未赋值的 `Var/Noop/Const` 输入报出节点名。
+- **compute：同批形状推断透传审计**。`Concatenate`（沿轴求和、其余维一致）、`Stack`（插入新轴）、`Tile`/`Repeat`（逐维乘）、`Split`（输出 0 取 `parts[0]`）、`Draw`（轴长=count）、`OneHot`（`[n]→[n,depth]`）、`Get`（`[1]`）、`Row`/`Rows`、`RowNum`/`ColNum`/`Trace`/`SumReduce`（`[1]`）、`Min/Max/Sum/LogSumExp`（按 `keep_dims`/`axis`）、`Conv1d/2d/3d`、`MaxPool/AvgPool 1d/2d/3d`、`UpSampling2d`、`TransposeConv1d/2d/3d` 全部由透传改为真实规则。`infer_shapes` 对源节点优先取自身值形状，不再把调用方 `set_node_shape` 的结果覆盖成 `None`。
+
+### Added
+
+- `compute/shape_oracle_wbtest.mbt`：形状 oracle 差分测试，逐项断言「推断形状 == 求值后实际形状」，覆盖约 60 组 op/形状（含卷积、池化、上采样、转置卷积、广播、归约、拼接/堆叠/切分、OneHot、Draw）。
+- `compute/regression_wbtest.mbt`：验收缺陷回归——2D 转置、显式排列转置、单次/多次输入更新、菱形共享子图、1000 层链、50 次连续更新、陈旧值读取报错、缺输入报错。
+- `docs/defects.md`：缺陷台账（现象/复现/根因/修复/回归/状态）。
+
+### Verified
+
+- 597 测试 × 4 后端全绿（native / wasm / wasm-gc / js，共 2388 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 4742/5227 = 90.7%（门槛 90%）；变异 10/10 KILLED；docs 6/6；pages 自检通过。
+
 ## [0.3.2] - 2026-11-27
 
 ### Changed
