@@ -761,9 +761,6 @@ fn _infer_shape_transpose_conv(
   stride : Array[Int32],
   input_shapes : Array[Array[Array[Int32]?]],
 ) -> Array[Array[Int32]?] {
-  if rank == 3 {
-    return _infer_shape_conv(3, padding, stride, input_shapes)
-  }
   let in_shape = _input_shape(input_shapes, 0)
   let k_shape = _input_shape(input_shapes, 1)
   match (in_shape, k_shape) {
@@ -775,14 +772,17 @@ fn _infer_shape_transpose_conv(
       } else {
         let out = Array::make(rank + 2, 0)
         out[0] = x[0]
+        let mut valid = k[rank] == x[rank + 1]
         for i in 0..<rank {
+          if stride[i] <= 0 {
+            valid = false
+          }
           out[i + 1] = match padding {
             @core.Padding::Same => x[i + 1] * stride[i]
             @core.Padding::Valid => (x[i + 1] - 1) * stride[i] + k[i]
           }
         }
         out[rank + 1] = k[rank + 1]
-        let mut valid = true
         for i in 0..<rank {
           if out[i + 1] <= 0 {
             valid = false

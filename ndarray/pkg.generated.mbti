@@ -402,21 +402,21 @@ pub fn transpose(Ndarray, axis? : Array[Int32]) -> Ndarray raise
 
 pub fn transpose_conv1d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv1d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
+pub fn transpose_conv1d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv1d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
+pub fn transpose_conv1d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv2d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray
+pub fn transpose_conv2d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv2d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn transpose_conv2d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv2d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn transpose_conv2d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
 pub fn transpose_conv3d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv3d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn transpose_conv3d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
-pub fn transpose_conv3d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn transpose_conv3d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray, padding? : @core.Padding) -> Ndarray raise
 
 pub fn uniform(Array[Int32], a? : Double, b? : Double) -> Ndarray
 

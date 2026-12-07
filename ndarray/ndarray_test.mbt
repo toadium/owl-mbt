@@ -976,15 +976,17 @@ test "transpose_conv_backward basic" {
     kernel2d,
     [1, 1],
     grad_out,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(input2d.data.length(), gi2.data.length())
+  @test.assert_eq(input2d.shape, gi2.shape)
   let gk2 = @ndarray.transpose_conv2d_backward_kernel(
     input2d,
     kernel2d,
     [1, 1],
     grad_out,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(true, gk2.data.length() > 0)
+  @test.assert_eq(kernel2d.shape, gk2.shape)
   let input1d = @ndarray.of_array([1.0, 2.0, 3.0], [1, 3, 1])
   let kernel1d = @ndarray.of_array([1.0, 0.0, 1.0], [3, 1, 1])
   let out1d = @ndarray.transpose_conv1d(
@@ -999,15 +1001,17 @@ test "transpose_conv_backward basic" {
     kernel1d,
     [1],
     grad_out1,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(input1d.data.length(), gi1.data.length())
+  @test.assert_eq(input1d.shape, gi1.shape)
   let gk1 = @ndarray.transpose_conv1d_backward_kernel(
     input1d,
     kernel1d,
     [1],
     grad_out1,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(true, gk1.data.length() > 0)
+  @test.assert_eq(kernel1d.shape, gk1.shape)
   let input3d = @ndarray.of_array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], [
     1, 2, 2, 2, 1,
   ])
@@ -1026,15 +1030,17 @@ test "transpose_conv_backward basic" {
     kernel3d,
     [1, 1, 1],
     grad_out3,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(input3d.data.length(), gi3.data.length())
+  @test.assert_eq(input3d.shape, gi3.shape)
   let gk3 = @ndarray.transpose_conv3d_backward_kernel(
     input3d,
     kernel3d,
     [1, 1, 1],
     grad_out3,
+    padding=@core.Padding::Valid,
   )
-  @test.assert_eq(true, gk3.data.length() > 0)
+  @test.assert_eq(kernel3d.shape, gk3.shape)
 }
 
 ///|

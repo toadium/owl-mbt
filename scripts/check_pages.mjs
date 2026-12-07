@@ -125,7 +125,7 @@ check(
   coverage.length > 0 && html.includes(`覆盖率 ${coverage}%`),
   coverage,
 );
-check('页面变异 15 / 15', html.includes('15 / 15'));
+check('页面变异 19 / 19', html.includes('19 / 19'));
 check('页面版本 = moon.mod', modVersion.length > 0 && html.includes(`v${modVersion}`));
 
 for (const id of [

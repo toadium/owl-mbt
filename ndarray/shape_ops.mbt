@@ -24,9 +24,20 @@ pub fn reshape(x : Ndarray, new_shape : Array[Int32]) -> Ndarray raise {
     }
     new_shape.copy().map(fn(v) { if v == -1 { n / product } else { v } })
   }
-  // NOTE: the element count is intentionally not re-validated here; several
-  // legacy callers (1D transpose-conv backward) reshape by hand. The compute
-  // graph validates the target size before calling in (see eval.mbt).
+  let mut total = 1
+  for v in shape {
+    if v < 0 {
+      raise @core.OwlError::InvalidArgument(
+        "reshape: dimensions must be non-negative",
+      )
+    }
+    total *= v
+  }
+  if total != n {
+    raise @core.OwlError::InvalidArgument(
+      "reshape: cannot reshape \{n} elements into a shape of \{total}",
+    )
+  }
   { shape, data: x.data.copy(), }
 }
 

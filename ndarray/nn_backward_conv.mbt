@@ -167,59 +167,6 @@ pub fn conv2d_backward_kernel(
 }
 
 ///|
-/// 2D transpose convolution.
-pub fn transpose_conv2d(
-  input : Ndarray,
-  kernel : Ndarray,
-  stride : Array[Int32],
-  padding~ : @core.Padding = @core.Padding::Same,
-) -> Ndarray {
-  let input_shp = input.shape
-  let batches = input_shp[0]
-  let input_cols = input_shp[1]
-  let input_rows = input_shp[2]
-  let kernel_shp = kernel.shape
-  let kernel_cols = kernel_shp[0]
-  let kernel_rows = kernel_shp[1]
-  let out_channel = kernel_shp[3]
-  let col_stride = stride[0]
-  let row_stride = stride[1]
-  let (output_cols, output_rows) = _calc_transpose_conv2d_output_shape(
-    padding, input_cols, input_rows, kernel_cols, kernel_rows, row_stride, col_stride,
-  )
-  let output_placeholder = zeros([
-    batches, output_cols, output_rows, out_channel,
-  ])
-  let transposed_kernel = _transpose_axis(kernel, [0, 1, 3, 2])
-  conv2d_backward_input(output_placeholder, transposed_kernel, stride, input)
-}
-
-///|
-/// 1D transpose convolution (via reshape to 2D).
-pub fn transpose_conv1d(
-  input : Ndarray,
-  kernel : Ndarray,
-  stride : Array[Int32],
-  padding~ : @core.Padding = @core.Padding::Same,
-) -> Ndarray raise {
-  let input_shp = input.shape
-  let batches = input_shp[0]
-  let input_cols = input_shp[1]
-  let in_channel = input_shp[2]
-  let input_4d = reshape(input, [batches, 1, input_cols, in_channel])
-  let kernel_shp = kernel.shape
-  let kernel_cols = kernel_shp[0]
-  let out_channel = kernel_shp[2]
-  let kernel_4d = reshape(kernel, [1, kernel_cols, in_channel, out_channel])
-  let col_stride = stride[0]
-  let stride_2d = [1, col_stride]
-  let output = transpose_conv2d(input_4d, kernel_4d, stride_2d, padding~)
-  let output_shp = output.shape
-  let output_cols = output_shp[2]
-  reshape(output, [batches, output_cols, out_channel])
-}
-
-///|
 /// conv3d backward input.
 pub fn conv3d_backward_input(
   input : Ndarray,
@@ -395,39 +342,6 @@ pub fn conv3d_backward_kernel(
     }
   }
   { shape: kernel_shp.copy(), data: k_grad, }
-}
-
-///|
-/// 3D transpose convolution.
-#warnings("-unused_error_type")
-pub fn transpose_conv3d(
-  input : Ndarray,
-  kernel : Ndarray,
-  stride : Array[Int32],
-  padding~ : @core.Padding = @core.Padding::Same,
-) -> Ndarray raise {
-  let input_shp = input.shape
-  let batches = input_shp[0]
-  let input_cols = input_shp[1]
-  let input_rows = input_shp[2]
-  let input_dpts = input_shp[3]
-  let kernel_shp = kernel.shape
-  let kernel_cols = kernel_shp[0]
-  let kernel_rows = kernel_shp[1]
-  let kernel_dpts = kernel_shp[2]
-  let out_channel = kernel_shp[4]
-  let col_stride = stride[0]
-  let row_stride = stride[1]
-  let dpt_stride = stride[2]
-  let (output_cols, output_rows, output_dpts) = _calc_conv3d_output_shape(
-    padding, input_cols, input_rows, input_dpts, kernel_cols, kernel_rows, kernel_dpts,
-    row_stride, col_stride, dpt_stride,
-  )
-  let output_placeholder = zeros([
-    batches, output_cols, output_rows, output_dpts, out_channel,
-  ])
-  let transposed_kernel = _transpose_axis(kernel, [0, 1, 2, 4, 3])
-  conv3d_backward_input(output_placeholder, transposed_kernel, stride, input)
 }
 
 ///|

@@ -63,31 +63,6 @@ fn _max0(x : Int32) -> Int32 {
 }
 
 ///|
-/// Calculate transpose conv2d output shape.
-/// Returns (output_cols, output_rows).
-fn _calc_transpose_conv2d_output_shape(
-  padding : @core.Padding,
-  input_cols : Int32,
-  input_rows : Int32,
-  kernel_cols : Int32,
-  kernel_rows : Int32,
-  row_stride : Int32,
-  col_stride : Int32,
-) -> (Int32, Int32) {
-  let output_cols = match padding {
-    @core.Padding::Same => input_cols * col_stride
-    @core.Padding::Valid =>
-      input_cols * col_stride + _max0(kernel_cols - col_stride)
-  }
-  let output_rows = match padding {
-    @core.Padding::Same => input_rows * row_stride
-    @core.Padding::Valid =>
-      input_rows * row_stride + _max0(kernel_rows - row_stride)
-  }
-  (output_cols, output_rows)
-}
-
-///|
 /// 2D convolution.
 /// input:  [batch, in_col, in_row, in_channel]
 /// kernel: [k_col, k_row, in_channel, out_channel]

@@ -332,6 +332,19 @@ test "audit transpose of a rank-0 array" {
 }
 
 ///|
+fn _aud_invalid_message(f : () -> Unit raise) -> String {
+  try {
+    f()
+    ""
+  } catch {
+    @core.OwlError::InvalidArgument(m) => m
+    _ => ""
+  } noraise {
+    _ => ""
+  }
+}
+
+///|
 test "audit graph detects dependency cycles" {
   let g = make_graph("cycle")
   let a = make_node(g, Op::Add, "a")
@@ -340,7 +353,10 @@ test "audit graph detects dependency cycles" {
   connect(b, a)
   set_outputs(g, [b])
   @test.assert_eq(true, has_cycle(g))
-  @test.assert_eq(true, _aud_raises_invalid(fn() raise { eval_graph(g) }))
+  // Assert the message, not merely "some InvalidArgument": a cycle would also
+  // surface as a missing-input error, which would let the cycle guard rot.
+  let msg = _aud_invalid_message(fn() raise { eval_graph(g) })
+  @test.assert_eq(true, msg.contains("cycle"))
 
   let ok = make_graph("acyclic")
   let x = make_node(ok, Op::Var, "x")

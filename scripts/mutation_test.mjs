@@ -28,6 +28,10 @@ const MUTATIONS = [
   { id: 'M13', file: 'compute/eval.mbt', old: 'SumReduce(axis) => @ndarray.sum_reduce(inputs[0], axis~)', new: 'SumReduce(_) => @ndarray.sum(inputs[0])', desc: 'sum_reduce ignores axes' },
   { id: 'M14', file: 'compute/eval.mbt', old: 'if has_cycle(graph) {', new: 'if false && has_cycle(graph) {', desc: 'cycle detection disabled' },
   { id: 'M15', file: 'compute/eval.mbt', old: '// Owl semantics: the scalar is the exponent, i.e. v ** s.\n      let s = _scalar2(inputs)\n      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(v, s) })', new: '// Owl semantics: the scalar is the exponent, i.e. v ** s.\n      let s = _scalar2(inputs)\n      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(s, v) })', desc: 'PowScalar operand order flipped' },
+  { id: 'M16', file: 'ndarray/nn_backward_transpose.mbt', old: '@core.Padding::Same => _max0(kernel - stride) / 2', new: '@core.Padding::Same => _max0(kernel - stride) / 1', desc: 'transpose conv same-padding asymmetric' },
+  { id: 'M17', file: 'ndarray/nn_backward_transpose.mbt', old: '@core.Padding::Valid => (input - 1) * stride + kernel', new: '@core.Padding::Valid => input * stride + kernel', desc: 'transpose conv valid output extent off by one stride' },
+  { id: 'M18', file: 'ndarray/nn_backward_dilated.mbt', old: 'let upsampled = _upsample_kernel2d(kernel, rate)\n  let grad = conv2d_backward_kernel(input, upsampled, stride, output_grad)', new: 'let upsampled = _upsample_kernel2d(kernel, rate)\n  let grad = conv2d_backward_kernel(input, kernel, stride, output_grad)', desc: 'dilated kernel gradient taken on the original kernel' },
+  { id: 'M19', file: 'ndarray/shape_ops.mbt', old: 'if total != n {', new: 'if false && total != n {', desc: 'reshape element-count check disabled' },
 ];
 
 function run() {

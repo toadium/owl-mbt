@@ -59,9 +59,15 @@
 | A8 | 依赖成环时 `eval_graph` 不报错，只报“取不到父值” | 拓扑排序靠 `visited` 静默断环 | 新增 `has_cycle(graph)`，`eval_graph` 先检测并抛 `InvalidArgument` | `audit_wbtest.mbt` 环检测；变异 M14 |
 | A9 | 二元节点少连一条边时 `eval_node` 越界 panic | 无输入个数校验 | `_required_inputs` 按算子返回 1/2/3 并校验 | `audit_wbtest.mbt` 欠连线报错 |
 
-### 已知遗留（不在 compute 层，未在本轮修复）
+### 0.3.5 已修复：上表两条遗留与反向传播缺陷
 
-| 项 | 事实 | 影响 |
-| --- | --- | --- |
-| `ndarray.reshape` 不校验元素总数 | 传入与元素数不符的 `new_shape` 会保留原数据长度（`data.length != 产品`） | compute 层已用 `_resolve_reshape` 拦截；直接调用 `ndarray.reshape` 仍可能得到不一致数组 |
-| `transpose_conv1d_backward_input/kernel` | 1D 包装沿用了 2D 的调用约定，最后一处 `reshape` 的元素数与目标 kernel 形状不一致（`[1,1,5,1]` → `[3,1,1]`），说明这两个 1D 反传实现的语义与命名尚需重写 | 现有测试仅断言长度为 4/大于 0，未覆盖数值正确性；已记入待办，不宣称已实现正确反传 |
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| B1 | `transpose_conv1d_backward_kernel` 把 5 元素结果 reshape 成 3 元素核形状，`reshape` 一旦严格就崩 | 1D 借道 2D 反向，维度约定（cols/rows、stride 顺序）套错 | 1D/2D/3D 正向与反向全部按同一散射定义直接实现，不再借道卷积反向 | `transpose_conv_wbtest.mbt` 1D/2D/3D 中心差分 |
+| B2 | `transpose_conv2d_backward_input` 返回核形状、`transpose_conv2d_backward_kernel` 返回输入形状 | 两个函数分别调用 `conv2d_backward_kernel` / `conv2d_backward_input`，语义互换 | 同上，重写为直接实现对 | 同上；`conv2d` 与 `transpose_conv2d` 伴随恒等式 |
+| B3 | `transpose_conv3d` 输出长度按 `in/stride` 计算（与 1D/2D 的 `in*stride` 不一致） | 误用 `_calc_conv3d_output_shape` | 统一 `out = in*stride`（Same）/ `(in-1)*stride+k`（Valid） | 输出形状规则测试 + `shape_oracle` |
+| B4 | `dilated_conv{1,2,3}d_backward_kernel` 越界 panic | 把原始核传给 `conv*_backward_kernel`，梯度形状小于下采样所需 | 先 `_upsample_kernel*` 求梯度再 `_downsample_kernel*` | `conv_grad_wbtest.mbt` 膨胀卷积差分 |
+| B5 | `ndarray.reshape` 接受元素数不符的形状，产出不一致数组 | 只校验 `-1` 可整除，不校验总数 | 校验总数与负维 | `transpose_conv_wbtest.mbt` 错误路径；变异 M19 |
+| B6 | `compute` 的 `TransposeConv3d` 形状推导复用 `conv3d` 规则 | `rank == 3` 特判 | 删除特判，统一转置卷积公式并校验通道/步长 | `shape_oracle_wbtest.mbt` |
+
+证据：`ndarray/transpose_conv_wbtest.mbt`（解析值、形状规则、伴随恒等式、错误路径）、`ndarray/conv_grad_wbtest.mbt`（7 组有限差分）。此前遗留表中「未修」的两条已全部关闭，不再作为已知限制。

@@ -48,6 +48,7 @@ pub fn dilated_conv1d_backward_kernel(
   let kernel_cols = kernel_shp[0]
   let out_channel = kernel_shp[2]
   let kernel_4d = reshape(kernel, [1, kernel_cols, in_channel, out_channel])
+  let upsampled = _upsample_kernel2d(kernel_4d, rate)
   let col_stride = stride[0]
   let stride_2d = [1, col_stride]
   let output_grad_4d = reshape(output_grad, [
@@ -57,7 +58,7 @@ pub fn dilated_conv1d_backward_kernel(
     out_channel,
   ])
   let grad_4d = conv2d_backward_kernel(
-    input_4d, kernel_4d, stride_2d, output_grad_4d,
+    input_4d, upsampled, stride_2d, output_grad_4d,
   )
   let downsampled = _downsample_kernel2d(grad_4d, rate)
   reshape(downsampled, [kernel_cols, in_channel, out_channel])
@@ -127,8 +128,11 @@ pub fn dilated_conv2d_backward_kernel(
   rate : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
-  let kernel_4d = kernel
-  let grad = conv2d_backward_kernel(input, kernel_4d, stride, output_grad)
+  // The forward pass convolves with the upsampled kernel, so the kernel
+  // gradient must be taken with respect to that same upsampled kernel and
+  // only then collapsed back to the original dilation pattern.
+  let upsampled = _upsample_kernel2d(kernel, rate)
+  let grad = conv2d_backward_kernel(input, upsampled, stride, output_grad)
   _downsample_kernel2d(grad, rate)
 }
 
@@ -204,6 +208,7 @@ pub fn dilated_conv3d_backward_kernel(
   rate : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
-  let grad = conv3d_backward_kernel(input, kernel, stride, output_grad)
+  let upsampled = _upsample_kernel3d(kernel, rate)
+  let grad = conv3d_backward_kernel(input, upsampled, stride, output_grad)
   _downsample_kernel3d(grad, rate)
 }

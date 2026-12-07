@@ -7,7 +7,7 @@ N 维数组：创建、算术、广播、切片、矩阵乘法、转置、FFT �
 ## 安装
 
 ```bash
-moon add walkzzz/owl_mbt@0.3.4
+moon add walkzzz/owl_mbt@0.3.5
 ```
 
 ```moonbit
@@ -31,6 +31,8 @@ import {
 | `sum` / `mean` / `max` / `min`（axis? / keep_dims?） | 归约 |
 | `fft(x)` | 快速傅里叶变换，返回实部/虚部 |
 | `max_pool1d/2d/3d` 等 | CNN 池化算子 |
+| `conv1d/2d/3d`、`dilated_conv1d/2d/3d` | 卷积与膨胀卷积（`padding~`、`stride`、`rate`） |
+| `transpose_conv1d/2d/3d` | 转置（反卷积）卷积，含 `padding~` |
 
 ## 示例
 
@@ -55,6 +57,9 @@ let p = @ndarray.dot(m, a)              // 单位阵 * a = a
 ## 行为说明
 
 - 形状不一致的逐元素运算抛 `OwlError`；广播规则有限，混用前先对齐 shape。
+- `reshape` 校验元素总数与负维；`-1` 只允许出现一次，按元素数反推。
+- 转置卷积与卷积互为伴随：`transpose_conv` 的输出长度为 `Same: in*stride`、`Valid: (in-1)*stride + k`，左/上 padding 为 `max(0, k-stride)/2`。`transpose_conv*_backward_{input,kernel}` 需要显式传入与正向一致的 `padding`。
+- 卷积、膨胀卷积、转置卷积、平均池化的反向均由中心差分测试校验；`max_pool*_backward` 按 argmax 路由（次梯度）。
 - 多数算子提供 `_inplace` 变体，会修改输入，注意别名共享。
 - CNN 池化/卷积为纯 MoonBit 实现，不含 C FFI。
 

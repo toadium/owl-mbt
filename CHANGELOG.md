@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.5] - 2026-12-07
+
+### Fixed
+
+- **转置卷积 1D/2D/3D 的正向与反向全部重写**。此前 1D/2D 通过"借道卷积反向"实现，1D 包装沿用了 2D 的维度约定并在末尾做元素数不匹配的 `reshape`；2D 的 `backward_input` 与 `backward_kernel` 返回值互换了形状；3D 正向直接套用 `conv3d` 的输出公式（`in/stride`），与 1D/2D 的 `in*stride` 不一致。现在三者共用同一套定义：`out[i*stride + d - pad] += input[i] * kernel[d]`，`Same` 输出 `in*stride`、`Valid` 输出 `(in-1)*stride + k`，padding 为 `max(0, k - stride)/2`（`Valid` 为 0）。
+- **`transpose_conv{1,2,3}d_backward_{input,kernel}` 增加 `padding` 参数与秩/通道/步长/`output_grad` 形状校验**，畸形输入抛 `InvalidArgument`，不再越界 panic 或返回形状错误的结果。
+- **膨胀卷积核梯度取错对象**。`dilated_conv{1,2,3}d_backward_kernel` 之前把原始卷积核传给 `conv*_backward_kernel`，得到的梯度形状小于下采样所需尺寸，`_downsample_kernel*` 随即越界 panic。现改为先 `_upsample_kernel*` 求梯度再下采样。
+- **`ndarray.reshape` 不校验元素总数**。显式传入与元素数不符的 `new_shape` 时此前会保留原缓冲区，产出 `data.length != 元素数` 的不一致数组；现严格校验并拒绝负维，`-1` 推断路径保持不变。
+- **compute：`TransposeConv3d` 形状推导错误地复用 `conv3d` 规则**。改为与 `ndarray` 一致的转置卷积公式，并补上卷积核输入通道与步长正数的校验。
+
+### Added
+
+- `ndarray/transpose_conv_wbtest.mbt`（9 项）：1D/2D 解析值、`Same` 居中语义、三种秩的输出形状规则、1D/2D/3D 反向的中心差分校验、`conv2d` 与 `transpose_conv2d` 的伴随恒等式、参数与 `reshape` 错误路径。
+- `ndarray/conv_grad_wbtest.mbt`（7 项）：`conv1d/2d/3d` 与 `dilated_conv2d` 反向的有限差分校验，`avg_pool2d` 反向的有限差分校验，`max_pool2d` 反向的路由与质量守恒校验。
+- `compute/audit_wbtest.mbt` 的环检测用例改为断言错误消息包含 `cycle`，避免"少输入"错误掩盖环检测失效（变异 M14 由此重新变为可杀死）。
+- `scripts/mutation_test.mjs` 新增 4 个变异点（M16 转置卷积 `Same` padding、M17 `Valid` 输出长度、M18 膨胀卷积核梯度、M19 `reshape` 元素数校验），共 19 个。
+
+### Changed
+
+- `transpose_conv{1,2,3}d` 与对应反向函数统一为 `raise`；反向函数新增 `padding~` 可选参数（默认 `Same`）。调用方需按需传入实际 padding。
+- 移除 `nn_conv.mbt` 中已无调用的 `_calc_transpose_conv2d_output_shape`，转置卷积全部实现集中在 `nn_backward_transpose.mbt`。
+
+### Verified
+
+- `moon test --target all`：632 测试 × 4 后端全绿（native / wasm / wasm-gc / js，共 2528 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 5000/5496 = 91.0%；`nn_backward_transpose.mbt` 142/144 = 98.6%，`nn_backward_dilated.mbt` 43/44 = 97.7%。
+- 变异 19/19 KILLED；`check_docs` 6/6、`check_pages` 62 项全 PASS。
+
 ## [0.3.4] - 2026-12-07
 
 ### Fixed

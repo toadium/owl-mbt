@@ -1,22 +1,31 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.4（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.5（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **616 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **632 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **4922/5397 = 91.2%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **15 / 15 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5000/5496 = 91.0%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **19 / 19 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.4（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.5（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.4，测试缺口审计）
+## 本轮增强（0.3.5，反向传播生产化）
+
+1. **转置卷积正反向重写（1D/2D/3D）**：统一为 `out[i*stride + d - pad] += input[i] * kernel[d]`；`Same` 输出 `in*stride`、`Valid` 输出 `(in-1)*stride + k`，padding 为 `max(0, k-stride)/2`。修掉 1D `reshape` 元素数不匹配、2D 两个反向函数形状互换、3D 误用卷积输出公式三处缺陷。
+2. **反向接口补校验**：`transpose_conv*_backward_*` 新增 `padding~` 参数与秩/通道/步长/`output_grad` 形状校验，畸形输入抛 `InvalidArgument`。
+3. **膨胀卷积核梯度修正**：`dilated_conv{1,2,3}d_backward_kernel` 改为在升采样核上求梯度再下采样，修复越界 panic。
+4. **`ndarray.reshape` 严格化**：校验元素总数、拒绝负维，`-1` 推断语义不变。
+5. **compute 3D 转置卷积形状对齐**：`_infer_shape_transpose_conv` 不再复用 `conv3d` 规则，并校验卷积核通道与步长正数。
+6. **测试 632 / 变异 19**：新增 `ndarray/transpose_conv_wbtest.mbt`（9 项）与 `conv_grad_wbtest.mbt`（7 项）；变异点从 15 扩到 19，并把环检测断言收紧到错误消息，避免 M14 假存活。
+
+## 上一轮（0.3.4，compute 测试缺口审计）
 
 1. **测试 597 → 616**：新增 `compute/audit_wbtest.mbt`（18 项）与 `compute/value_oracle_wbtest.mbt`（5 项），另补 `ndarray` 点积内维校验 1 项。
 2. **compute 语义纠偏**：`Dot(transa,transb)` payload 生效且 1D×1D 形状改为 `[1]`；`SumReduce(axes)` 按 `@ndarray.sum_reduce` 保秩语义求值/推断；广播不兼容返回 `None`；`FMA` 三输入广播；`ScalarPow`/`PowScalar` 操作数顺序纠正。
@@ -41,9 +50,10 @@
 | `algodiff/builder.mbt` / `types.mbt` | 64.5% / 64.6% | 构建器与 AD 类型 |
 | `misc/dataframe.mbt` | 83.8% | DataFrame 列操作 |
 | `ndarray/matrix.mbt` | 88.5% | 视图已补，剩余为异常/边界 |
+| `ndarray/nn_backward_conv.mbt` | 79.5% | 卷积反向的边界/异常分支 |
 | `compute/shape.mbt` | 93.2% | 剩余为 NN 形状规则的异常分支 |
 
-> 覆盖率门槛 90% 为当前红线；上述缺口合计约 300 行，补到 95%+ 属 0.4.0 可选目标，不阻塞 0.3.4 发布。
+> 覆盖率门槛 90% 为当前红线；上述缺口合计约 300 行，补到 95%+ 属 0.4.0 可选目标，不阻塞发布。
 
 ## 已知限制（事实源）
 
@@ -58,4 +68,4 @@
 | 文档数字漂移 | 历史 561/97.7% 与实际 597/90.7% 不一致 | 已统一 + `check_docs.mjs` 断言化 |
 | Windows `moon prove`/平台差异 | 本项目无 proof 包，不涉及 | — |
 | 覆盖率产物误提交 | `cov.txt` 为临时产物 | 已加入 `.gitignore` 并删除 |
-| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 待发布 | 发布由维护者执行 |
+| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 / 0.3.5 待发布 | 发布由维护者执行 |
