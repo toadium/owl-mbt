@@ -90,6 +90,8 @@ const MUTATIONS = [
   { id: 'M75', file: 'ndarray/extra.mbt', old: "  if vec.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: vec must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_row_to: vec must be 1-D\")", desc: 'copy_row_to accepts a 2-D vector' },
   { id: 'M76', file: 'ndarray/extra.mbt', old: "  if mat.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: mat must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: mat must be 2-D\")", desc: 'copy_col_to accepts a non-2-D matrix' },
   { id: 'M77', file: 'ndarray/extra.mbt', old: "  if vec.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", desc: 'copy_col_to accepts a 2-D vector' },
+  { id: 'M78', file: 'ndarray/matrix.mbt', old: "  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"to_rows: input must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"to_rows: input must be 2-D\")", desc: 'to_rows accepts any rank' },
+  { id: 'M79', file: 'ndarray/matrix.mbt', old: "  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", desc: 'to_cols accepts any rank' },
 ];
 
 function run() {

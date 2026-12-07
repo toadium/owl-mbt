@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.22] - 2026-12-07
+
+### Fixed
+
+- **`to_rows` / `to_cols` 在非二维输入上直接读 `shape[1]`（真实缺陷）**：一维输入 `shape` 只有一项，取 `shape[1]` 立刻 `PanicError` 中止进程；三维输入 `shape[0]` / `shape[1]` 恰好是前两维，函数只读前 `r*c` 个元素并把结果标成二维——静默截断，比 panic 更难发现。两者现在都先校验秩为 2，否则 `InvalidArgument("to_rows: input must be 2-D")` / `("to_cols: input must be 2-D")`。
+- **签名随之变为 `raise`**：`Arrays[Ndarray]` 的返回契约多了一条「输入必须二维」，`ndarray/pkg.generated.mbti` 同步更新。
+
+### Added
+
+- `ndarray/matrix_guard_test.mbt` 新增 1 项：一维 / 三维输入对两个函数全部抛错；`of_rows ∘ to_rows` 与 `of_cols ∘ to_cols` 对 2×3 矩阵逐元素还原（形状与数据双向核对）；`[0,0]` / `[0,3]` / `[3,0]` 三种零长形状的分段结果，含 `to_cols(zeros([0,3]))` 返回的 3 个空向量。
+- `scripts/mutation_test.mjs` 新增 M78–M79（两处秩守卫），共 79 个变异点。
 ## [0.3.21] - 2026-12-07
 
 ### Fixed

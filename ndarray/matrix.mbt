@@ -89,7 +89,12 @@ pub fn diag(x : Ndarray, k~ : Int32 = 0) -> Ndarray raise {
 
 ///|
 /// Convert 2D array to array of row ndarrays.
-pub fn to_rows(x : Ndarray) -> Array[Ndarray] {
+/// A non-2-D input used to read `shape[1]` and panic (1-D) or silently trim
+/// (3-D); it now raises `InvalidArgument`.
+pub fn to_rows(x : Ndarray) -> Array[Ndarray] raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("to_rows: input must be 2-D")
+  }
   let r = x.shape[0]
   let c = x.shape[1]
   Array::makei(r, fn(i) {
@@ -134,7 +139,11 @@ pub fn of_rows(arrs : Array[Ndarray]) -> Ndarray raise {
 
 ///|
 /// Convert 2D array to array of column ndarrays.
-pub fn to_cols(x : Ndarray) -> Array[Ndarray] {
+/// Same rank contract as `to_rows`.
+pub fn to_cols(x : Ndarray) -> Array[Ndarray] raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("to_cols: input must be 2-D")
+  }
   let r = x.shape[0]
   let c = x.shape[1]
   Array::makei(c, fn(j) {

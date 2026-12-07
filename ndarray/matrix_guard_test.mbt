@@ -117,3 +117,43 @@ test "of_rows and of_cols require 1-D rows of equal length" {
     _mg_raises(fn() raise { @ndarray.of_cols([matrix_row]) |> ignore }),
   )
 }
+
+///|
+/// `to_rows` / `to_cols` used to read `shape[1]` unguarded: a 1-D input
+/// aborted the process and a 3-D input was silently flattened. They also never
+/// had an empty-input case. Round-tripping with `of_rows` / `of_cols` is the
+/// invariant worth pinning.
+test "to_rows/to_cols: rank guard, empty shapes and round trip" {
+  let v = @ndarray.of_array([1.0, 2.0, 3.0], [3])
+  let t3 = @ndarray.zeros([2, 2, 2])
+  for bad in [v, t3] {
+    @test.assert_eq(
+      true,
+      _mg_raises(fn() raise { @ndarray.to_rows(bad) |> ignore }),
+    )
+    @test.assert_eq(
+      true,
+      _mg_raises(fn() raise { @ndarray.to_cols(bad) |> ignore }),
+    )
+  }
+  let m = @ndarray.of_array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3])
+  let back_r = @ndarray.of_rows(@ndarray.to_rows(m))
+  let back_c = @ndarray.of_cols(@ndarray.to_cols(m))
+  @test.assert_eq([2, 3], back_r.shape)
+  @test.assert_eq([2, 3], back_c.shape)
+  for i in 0..<6 {
+    @test.assert_eq(m.data[i], back_r.data[i])
+    @test.assert_eq(m.data[i], back_c.data[i])
+  }
+  let empty = @ndarray.zeros([0, 0])
+  @test.assert_eq(0, @ndarray.to_rows(empty).length())
+  @test.assert_eq(0, @ndarray.to_cols(empty).length())
+  let no_rows = @ndarray.zeros([0, 3])
+  @test.assert_eq(0, @ndarray.to_rows(no_rows).length())
+  @test.assert_eq(3, @ndarray.to_cols(no_rows).length())
+  @test.assert_eq(0, @ndarray.to_cols(no_rows)[0].data.length())
+  let no_cols = @ndarray.zeros([3, 0])
+  @test.assert_eq(3, @ndarray.to_rows(no_cols).length())
+  @test.assert_eq(0, @ndarray.to_rows(no_cols)[2].data.length())
+  @test.assert_eq(0, @ndarray.to_cols(no_cols).length())
+}

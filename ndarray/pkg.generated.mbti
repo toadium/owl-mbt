@@ -390,9 +390,9 @@ pub fn tanh(Ndarray) -> Ndarray
 
 pub fn tile(Ndarray, Array[Int32]) -> Ndarray raise
 
-pub fn to_cols(Ndarray) -> Array[Ndarray]
+pub fn to_cols(Ndarray) -> Array[Ndarray] raise
 
-pub fn to_rows(Ndarray) -> Array[Ndarray]
+pub fn to_rows(Ndarray) -> Array[Ndarray] raise
 
 pub fn to_string(Ndarray, max_row? : Int32, max_col? : Int32) -> String
 

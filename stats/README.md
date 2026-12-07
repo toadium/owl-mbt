@@ -7,7 +7,7 @@
 ## 安装
 
 ```bash
-moon add walkzzz/owl_mbt@0.3.21
+moon add walkzzz/owl_mbt@0.3.22
 ```
 
 ```moonbit
