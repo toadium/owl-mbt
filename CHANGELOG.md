@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.18] - 2026-12-07
+
+### Fixed
+
+- **`ndarray.draw` 把抽出的索引列表当成切片范围（真实缺陷）**：`get_slice` 的每维 spec 语义是 `[start]` 单点、`[start; stop]` 范围、`[start; stop; step]` 步长范围。`draw` 在 `count > 1` 时把 `indices`（如 `[0, 3, 1]`）整个塞进 spec，于是被解释成**从 0 到 3 的连续范围**：输出长度与 `count` 无关，返回的 `indices` 与实际抽出的块对不上。旧用例只断言 `shape[1]`，`shape[0]` 恰好偶合时通过，缺陷因此长期潜伏；`compute` 侧曾为此写了「循环 count 次单抽再 concatenate」的绕行。现在按 `outer × count × inner`（`inner = prod(dims[axis+1..])`）块直接 gather，保留重复与顺序；新增 `count < 0` 守卫，`count == 0` 返回轴长 0。
+- **`ndarray.one_hot` 越界索引静默变成全零行（真实缺陷）**：范围外索引此前被 `if idx >= 0 && idx < depth` 直接跳过，产出看似合法的全零 one-hot，下游训练拿不到任何信号却不报错。现改为 `raise InvalidArgument`，并补「输入必须 1-D」「`depth >= 0`」两条守卫；签名改 `raise`，`pkg.generated.mbti` 同步。
+- **`compute` 的 `Draw` 去掉绕行**：因上面的缺陷，`eval` 原先循环 `count` 次 `draw(x, 1)` 再 `concatenate`；现在一次 `@ndarray.draw` 即可，与 `@ndarray` 语义对齐，`Draw(0)` / `Draw(-1)` 仍抛 `InvalidArgument`。
+- **`compute` 的 `OneHot` 收敛到 `@ndarray.one_hot`**：删除重复的 `_one_hot` 校验循环（13 个覆盖单元），守卫只保留一份实现，避免两处规则漂移。
+
+### Added
+
+- `ndarray/draw_test.mbt`（4 项）：轴 0 行随 `indices`、轴 1 列采样、三维中间轴（`outer > 1` 且 `inner = 2`）的块布局、`count = 0` / `count > dim`（有放回）与负 `count` 守卫。
+- `ndarray/one_hot_test.mbt`（2 项）：`index == depth` / 负索引抛错、二维输入与负 `depth` 抛错、空输入 `[0]` 返回 `[0, depth]`。
+- `compute/draw_parity_wbtest.mbt`（2 项）：`Op::Draw` 的输出必须是整行/整列拷贝（行内差值恒定、列不跨行），能抓住块步长错位。
+- `scripts/mutation_test.mjs` 新增 M55–M60：draw 输出轴长、draw 外层步长、one_hot 高索引/秩/负深度守卫、`Draw` 零 count 守卫，共 60 个变异点。
+
 ## [0.3.17] - 2026-12-07
 
 ### Fixed

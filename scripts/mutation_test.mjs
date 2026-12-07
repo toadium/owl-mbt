@@ -67,6 +67,12 @@ const MUTATIONS = [
   { id: 'M52', file: 'ndarray/matrix.mbt', old: '    if arrs[i].shape.length() != 1 || arrs[i].shape[0] != c {', new: '    if arrs[i].shape[0] != c {', desc: 'of_rows skips the rank check on later rows' },
   { id: 'M53', file: 'ndarray/matrix.mbt', old: '    if arrs[j].shape.length() != 1 || arrs[j].shape[0] != r {', new: '    if arrs[j].shape[0] != r {', desc: 'of_cols skips the rank check on later columns' },
   { id: 'M54', file: 'ndarray/matrix.mbt', old: '  if arrs[0].shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument("of_cols: columns must be 1-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("of_cols: columns must be 1-D")', desc: 'of_cols accepts a 2-D column' },
+  { id: 'M55', file: 'ndarray/extra.mbt', old: "  out_shape[axis] = count\n", new: "  out_shape[axis] = dims[axis]\n", desc: 'draw output keeps the source axis length' },
+  { id: 'M56', file: 'ndarray/extra.mbt', old: "let src_base = (o * dim_axis + indices[i]) * inner", new: "let src_base = (o * count + indices[i]) * inner", desc: 'draw outer stride uses count instead of the source axis' },
+  { id: 'M57', file: 'ndarray/extra.mbt', old: "    if idx < 0 || idx >= depth {", new: "    if idx < 0 {", desc: 'one_hot high-index guard removed' },
+  { id: 'M58', file: 'ndarray/extra.mbt', old: "  if x.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"one_hot: input must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"one_hot: input must be 1-D\")", desc: 'one_hot rank guard removed' },
+  { id: 'M59', file: 'ndarray/extra.mbt', old: "  if depth < 0 {\n    raise @core.OwlError::InvalidArgument(\"one_hot: depth must be non-negative\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"one_hot: depth must be non-negative\")", desc: 'one_hot negative-depth guard removed' },
+  { id: 'M60', file: 'compute/eval.mbt', old: "if count < 1 {", new: "if count < 0 {", desc: 'Draw accepts a zero count' },
 ];
 
 function run() {

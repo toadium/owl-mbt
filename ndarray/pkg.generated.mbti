@@ -300,7 +300,7 @@ pub fn of_cols(Array[Ndarray]) -> Ndarray raise
 
 pub fn of_rows(Array[Ndarray]) -> Ndarray raise
 
-pub fn one_hot(Int32, Ndarray) -> Ndarray
+pub fn one_hot(Int32, Ndarray) -> Ndarray raise
 
 pub fn ones(Array[Int32]) -> Ndarray
 

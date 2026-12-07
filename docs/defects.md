@@ -270,3 +270,32 @@
 | --- | --- |
 | 0×0 矩阵 | `det = 1`（空乘积）、`logdet = 0`、`rank = 0`、`trace = 0`、`lu`/`inv`/`chol`/`qr` 均 `[0, 0]`、`linsolve_lu(0×0, 0×1) = [0, 1]` |
 | 回归 | `linalg/linalg_edge_test.mbt` 的「0x0 matrices follow the empty-product convention instead of panicking」逐条断言，避免后续重构把空输入“优化”成抛错或 panic |
+
+## 0.3.18 主动审计（draw 的切片 spec 误用与 one_hot 静默丢标签）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.18 核查 `compute` 的 `Draw` 分支时，看到 eval 里写着「`@ndarray.draw` 把索引列表当切片范围用」的绕行注释——绕行本身是缺陷的证词 |
+| 现象 | `@ndarray.draw(x, 2, axis=0)` 的返回形状与 `count` 无关：抽到 `[0, 2]` 时被 `get_slice` 读成范围 `0..2`，返回 3 行；返回的 `indices` 与真正拷贝的块不对应，重复与顺序都可能失真 |
+| 最小复现 | `ndarray/probe_test.mbt`（临时，已删）打印 `draw(x, 3, axis=0).shape`；修前探针直接抛出 `InvalidArgument`（范围展开后长度/数据不一致），修后为 `[3, 2]` |
+| 根因 | `get_slice` 的每维 spec 语义是 `[start]` 单点 / `[start; stop]` 范围 / `[start; stop; step]` 步长范围；`draw` 把「索引列表」整段塞进 spec，二者语义不同 |
+| 修复 | 按 `outer × count × inner`（`inner = prod(dims[axis+1..])`）块直接 gather；新增 `count < 0` 守卫、`count == 0` 返回轴长 0；`compute` 的 `Draw` 删除单抽循环，直接调用一次 |
+| 回归 | `ndarray/draw_test.mbt` 4 项（轴 0 行随索引、轴 1 列、三维中间轴、空/超采样与负 count）；`compute/draw_parity_wbtest.mbt` 2 项（整行/整列拷贝不变量） |
+| 变异 | M55（输出轴长）、M56（外层步长）、M60（零 count 守卫）全部 KILLED |
+| 状态 | 已修复，常绿 |
+
+| 项 | 内容 |
+| --- | --- |
+| 现象 | `@ndarray.one_hot(3, [3.0])` 不报错，返回全零行；负索引同样静默 |
+| 根因 | 越界分支只做 `if idx >= 0 && idx < depth { 写入 }`，没有 else 抛错；文档写的是「输入为整型索引」，未声明越界行为 |
+| 修复 | 越界抛 `InvalidArgument`；补「输入必须 1-D」「`depth >= 0`」守卫；签名改 `raise`，`pkg.generated.mbti` 同步；`compute` 的 `_one_hot` 重复校验删除 |
+| 回归 | `ndarray/one_hot_test.mbt` 2 项（高/负索引、二维输入、负 depth、空输入 `[0]`）；`compute` 既有的三条守卫断言继续通过（现由 ndarray 抛出） |
+| 变异 | M57（高索引守卫）、M58（秩守卫）、M59（负 depth 守卫）全部 KILLED |
+| 状态 | 已修复，常绿 |
+
+同批收口：
+
+| 项 | 内容 |
+| --- | --- |
+| `compute/eval.mbt` | `Draw` 不再循环 `count` 次单抽再 `concatenate`；`_one_hot` 整个删除（13 个覆盖单元），`eval.mbt` 保持 375/375 = 100% |
+| 语义对齐 | `Op::Draw` / `Op::OneHot` 与 `@ndarray` 现在只有一层调用，形状推断 oracle（`shape_oracle_wbtest.mbt`）继续覆盖两轴 Draw 与 OneHot |

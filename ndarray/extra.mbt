@@ -132,8 +132,15 @@ pub fn split(
 }
 
 ///|
-/// Draw n random slices along an axis.
-/// Returns (drawn_array, original_indices).
+/// Draw n random slices along an axis (sampling with replacement).
+/// Returns (drawn_array, original_indices); `drawn_array` has the same shape as
+/// `x` except that `shape[axis] == count`.
+///
+/// The selection is gathered directly: `get_slice`'s per-axis spec treats a
+/// multi-element array as the *range* `[start; stop]` / `[start; stop; step]`,
+/// so passing a list of drawn indices there silently turned `[0, 3, 1]` into a
+/// range and produced a different shape. Gathering by blocks of
+/// `prod(dims[axis+1..])` keeps duplicates and ordering intact.
 pub fn draw(
   x : Ndarray,
   count : Int32,
@@ -144,33 +151,60 @@ pub fn draw(
   if axis < 0 || axis >= rank {
     raise @core.OwlError::InvalidArgument("draw: axis out of bounds")
   }
+  if count < 0 {
+    raise @core.OwlError::InvalidArgument("draw: count must be non-negative")
+  }
   let dim_axis = dims[axis]
   let rng = @random.Rand::chacha8()
   let indices = Array::make(count, 0)
   for i in 0..<count {
     indices[i] = rng.int(limit=dim_axis)
   }
-  let index_list = Array::makei(rank, fn(i) {
-    if i == axis {
-      indices.copy()
-    } else {
-      []
+  let mut inner = 1
+  for i in (axis + 1)..<rank {
+    inner = inner * dims[i]
+  }
+  let mut outer = 1
+  for i in 0..<axis {
+    outer = outer * dims[i]
+  }
+  let out_shape = dims.copy()
+  out_shape[axis] = count
+  let data = FixedArray::make(outer * count * inner, 0.0)
+  for o in 0..<outer {
+    for i in 0..<count {
+      let src_base = (o * dim_axis + indices[i]) * inner
+      let dst_base = (o * count + i) * inner
+      for off in 0..<inner {
+        data[dst_base + off] = x.data[src_base + off]
+      }
     }
-  })
-  (get_slice(index_list, x), indices)
+  }
+  ({ shape: out_shape, data, }, indices)
 }
 
 ///|
 /// One-hot encoding. depth: number of classes.
 /// Input: 1D array of integer-valued indices. Output: 2D array of shape (len, depth).
-pub fn one_hot(depth : Int32, x : Ndarray) -> Ndarray {
+/// Indices outside `[0, depth)` raise instead of silently producing an all-zero
+/// row, which used to hide label bugs downstream.
+pub fn one_hot(depth : Int32, x : Ndarray) -> Ndarray raise {
+  if x.shape.length() != 1 {
+    raise @core.OwlError::InvalidArgument("one_hot: input must be 1-D")
+  }
+  if depth < 0 {
+    raise @core.OwlError::InvalidArgument("one_hot: depth must be non-negative")
+  }
   let n = x.data.length()
   let data = FixedArray::make(n * depth, 0.0)
   for i in 0..<n {
     let idx = x.data[i].to_int()
-    if idx >= 0 && idx < depth {
-      data[i * depth + idx] = 1.0
+    if idx < 0 || idx >= depth {
+      raise @core.OwlError::InvalidArgument(
+        "one_hot: index \{idx} out of range for depth \{depth}",
+      )
     }
+    data[i * depth + idx] = 1.0
   }
   { shape: [n, depth], data, }
 }

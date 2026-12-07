@@ -63,21 +63,15 @@ fn eval_node(
       // applies.
       @ndarray.split(inputs[0], parts, axis~)[0]
     Draw(axis, count) => {
-      // @ndarray.draw misuses its drawn index list as a slice range when
-      // count > 1 (nondeterministic output shape), so draw one slice at a
-      // time (shape [1, ...rest] with a length-1 axis) and concatenate the
-      // results along the axis.
+      // One draw call keeps duplicates and ordering; the result carries
+      // `count` along `axis` (see @ndarray.draw).
       if count < 1 {
         raise @core.OwlError::InvalidArgument("Draw requires a positive count")
       }
-      let slices = Array::make(count, inputs[0])
-      for i in 0..<count {
-        let (drawn, _) = @ndarray.draw(inputs[0], 1, axis~)
-        slices[i] = drawn
-      }
-      @ndarray.concatenate(slices, axis~)
+      let (drawn, _) = @ndarray.draw(inputs[0], count, axis~)
+      drawn
     }
-    OneHot(depth) => _one_hot(depth, inputs[0])
+    OneHot(depth) => @ndarray.one_hot(depth, inputs[0])
     Abs => @ndarray.abs(inputs[0])
     Neg => @ndarray.neg(inputs[0])
     Floor => @ndarray.map_elem(inputs[0], fn(v) { v.floor() })
@@ -536,26 +530,6 @@ fn _require_rank(
       "\{what} requires a \{expected}D input, got \{actual}D",
     )
   }
-}
-
-///|
-/// One-hot encode a 1D integer-valued array: row i is the one-hot vector of
-/// element i. Indices outside [0, depth) raise.
-fn _one_hot(depth : Int32, x : @ndarray.Ndarray) -> @ndarray.Ndarray raise {
-  if @ndarray.shape(x).length() != 1 {
-    raise @core.OwlError::InvalidArgument("OneHot requires a 1D input")
-  }
-  let bound = depth.to_double()
-  let n = @ndarray.numel(x)
-  for i in 0..<n {
-    let v = @ndarray.get(x, [i])
-    if v < 0.0 || v >= bound {
-      raise @core.OwlError::InvalidArgument(
-        "OneHot index \{v} out of range for depth \{depth}",
-      )
-    }
-  }
-  @ndarray.one_hot(depth, x)
 }
 
 ///|
