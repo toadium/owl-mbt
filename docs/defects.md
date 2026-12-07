@@ -229,3 +229,24 @@
 | 回归 | `ndarray/matrix_guard_test.mbt`（2 项）：负索引/越界/非 2-D 全部拒绝，正例逐元素核对，空选择保留列宽 |
 | 变异 | M43（`row` 丢负索引守卫）、M44（`rows` 丢负索引守卫）首轮即被杀 |
 | 附带 | `_lu_decompose` 的 `m` 参数从未被真正使用（按 `n*n` 分配、按 `m*n` 拷贝，`m > n` 会写穿缓冲区），随本版删除；四个调用方均只传 `n` |
+
+## 0.3.16 主动审计（svd 零奇异值列与秩守卫）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.16 检查 `linalg` 剩余缺口时读 `_svd_core`，发现归一化只对 `sigma > 0` 生效，与其文档的「U 列正交」矛盾 |
+| 现象 | 全零矩阵 / 秩亏矩阵的 `svd` 返回的 `U` 里零奇异值列为零向量，`UᵀU` 对角线出现 0；用 `U` 的列做投影或求零空间会得到零基 |
+| 最小复现 | `let (u, s, v) = svd(zeros([3, 2]))`，则 `u` 的第 0、1 列全为 0，而 `s = [0, 0]` |
+| 根因 | `linalg/svd.mbt`：`for j in 0..<n { if s[j] > 0.0 { ... normalize ... } }`，零奇异值列没有进入任何补齐逻辑；文档却承诺 U 列正交 |
+| 修复 | 对每个 `s[j] == 0` 的列，从标准基 `e_0..e_{m-1}` 里逐个候选做两遍 Gram–Schmidt（对除本列外的所有 U 列投影），取第一个残差范数 > 0.5 的候选归一化写入。零奇异值对 `A = U·diag(S)·Vᵀ` 无贡献，重建不变 |
+| 回归 | `linalg/svd_test.mbt`：「all-zero matrix yields zero singular values and orthonormal factors」（含重建全零）、「rank-deficient matrix keeps U column-orthonormal」（`[[1,1],[1,1]]`，`S = [2, 0]`，重建全 1）、「single row and single column degenerate shapes」 |
+| 变异 | M49（不做补齐）首轮被杀；M50 第一版（去掉 `/ nrm`）是等价变异，改「跳过投影」后才被杀 |
+| 状态 | 已修复，常绿 |
+
+同批收口（未逃逸）：
+
+| 现象 | 结论 |
+| --- | --- |
+| `is_triu` / `is_tril` / `is_diag` / `is_symmetric` 传一维向量直接读 `shape[1]` panic | 非 2-D 返回 `false`；向量既非三角也非对角，签名不变 |
+| `linalg.trace` / `ndarray.trace` 传一维向量 panic | 改 `raise InvalidArgument("trace: input must be 2-D")`，`compute` 的 `Trace` 节点本就先 `_require_rank` |
+| `ndarray.diag` 传一维向量 panic | 改 `raise InvalidArgument("diag: input must be 2-D")`，与 `get`/`set`、`row`/`rows` 守卫统一 |

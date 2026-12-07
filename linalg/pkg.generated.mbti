@@ -32,7 +32,7 @@ pub fn rank(@ndarray.Ndarray, tol? : Double) -> Int32 raise
 
 pub fn svd(@ndarray.Ndarray) -> (@ndarray.Ndarray, @ndarray.Ndarray, @ndarray.Ndarray) raise
 
-pub fn trace(@ndarray.Ndarray) -> Double
+pub fn trace(@ndarray.Ndarray) -> Double raise
 
 pub fn tridiag_solve(Array[Double], Array[Double], Array[Double], Array[Double]) -> Array[Double] raise
 

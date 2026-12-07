@@ -1,22 +1,32 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.15（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.16（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **798 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **804 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5513/5542 = 99.5%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **44 / 44 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5540/5569 = 99.5%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **50 / 50 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.15（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.16（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.15，linalg / compute / matrix 的 panic 面收口）
+## 本轮增强（0.3.16，谓词/trace/diag 的秩 panic 与 svd 零奇异值列）
+
+1. **四个谓词在一维输入上 panic**：`is_triu` / `is_tril` / `is_diag` / `is_symmetric` 首行就取 `shape[1]`，传向量即越界。现在先判秩，非 2-D 返回 `false`（向量既非三角也非对角，`false` 比中止进程合理），签名不变。
+2. **`trace` 在一维输入上 panic**：`linalg.trace` 与 `ndarray.trace` 同样读 `shape[1]`；改为 `raise InvalidArgument`。`compute` 的 `Trace` 节点早有 `_require_rank(..., 2, ...)`，调用链不受影响。
+3. **`ndarray.diag` 在一维输入上 panic**：改为 `raise InvalidArgument`，与 `get`/`set`（0.3.11）、`row`/`rows`（0.3.15）的守卫风格统一。
+4. **`svd` 的零奇异值列不是单位向量（契约不符）**：只归一化 `sigma > 0` 的列，零奇异值列留成零向量，`UᵀU` 出现 0 对角线，与文档「U 列正交」矛盾。现用标准基做两遍 Gram–Schmidt 补齐，保留残差范数 > 0.5 的第一个候选；零奇异值不参与重建，补齐不改变 `A = U·diag(S)·Vᵀ`。
+5. **测试 798 → 804 / 变异 44 → 50**：新增 6 项（谓词 1、trace 1、diag/trace 1、svd 3），新增 M45–M50。
+6. **覆盖率 5540/5569 = 99.5%**：`linalg/svd.mbt` 64/64 达 100%，`linalg/linalg.mbt` 184/187、`ndarray/matrix.mbt` 96/99。
+7. **一个等价变异被自己抓出来**：M50 第一版（去掉补齐列的 `/ nrm`）长期 SURVIVED——标准基候选范数本就是 1，除以它是恒等操作。换成「跳过 Gram–Schmidt 投影」并补 `[[1,1],[1,1]]` 秩亏用例后才 KILLED。变异点本身也要能被验证。
+
+## 上一轮（0.3.15，linalg / compute / matrix 的 panic 面收口）
 
 1. **`linsolve_lu` 一维右端项直接 panic（真实缺陷）**：先查 `b.shape[0] != n`（一维向量恰好通过），再读 `b.shape[1]` 取列数；一维 `shape` 只有一项，native 抛 `PanicError` 中止进程。现前置 `b.shape.length() != 2` 抛 `InvalidArgument`。复现脚本确认过：修前 `moon test` 整个进程 abort，不是断言失败。
 2. **`Row` 在零行二维输入上 panic（真实缺陷）**：`eval_node(Op::Row, [zeros([0, 2])])` 读第 0 行的空缓冲区越界。现 `shape[0] == 0` 抛 `InvalidArgument`，`_infer_shape_row` 同步对 `[0, c]` 返回 `[None]`（此前报 `[1, c]`，与 eval 能给出的结果矛盾）。
@@ -133,20 +143,20 @@
 | --- | --- | --- |
 | `algodiff/reverse.mbt` | 93.1%（27/29） | 遍历中 `_ => continue` 的通配分支（构造器穷尽所需） |
 | `algodiff/ops_arr.mbt` | 93.3%（56/60） | `primal_` 已穷尽 `F`/`Arr` 后的两处通配回退 + 两处可达分支未测 |
-| `ndarray/matrix.mbt` | 96.8%（92/95） | `of_rows`/`to_cols` 的空输入分支 |
+| `ndarray/matrix.mbt` | 97.0%（96/99） | `of_rows`/`to_cols` 的空输入分支 |
 | `algodiff/ops_arr2.mbt` | 96.7%（58/60） | 两条 `concatenate` 混合类型抛错分支，防御性但可达 |
 | `ndarray/iteration.mbt` | 96.7%（58/60） | 迭代器的空/越界分支 |
 | `ndarray/nn_pool.mbt` | 96.9%（63/65） | 池化窗口越界的防御分支 |
 | `maths/gamma.mbt` | 97.4%（38/39） | 极端参数下的 log-gamma 分支 |
 | `algodiff/api.mbt` | 97.6%（80/82） | `jacobian`/`hessian` 的错误参数 |
 | `ndarray/nn_backward_pool.mbt` | 98.1%（101/103） | 空窗口 `cnt == 0` 的两处防御分支（`Same` 填充下不可达） |
-| `linalg/linalg.mbt` | 98.3%（174/177） | 分解失败的错误返回路径 |
+| `linalg/linalg.mbt` | 98.4%（184/187） | 分解失败的错误返回路径 |
 | `ndarray/creation.mbt` | 98.5%（66/67） | 唯一未覆盖行无法被 caret 报告定位，待查 |
 | `ndarray/slicing.mbt` | 98.5%（66/67） | 切片边界回退 |
 | `stats/order.mbt` | 98.9%（94/95） | `quantile`/排序的空输入守卫 |
 | `compute/shape.mbt` | 99.5%（440/442） | 形状推断的两处非法组合 |
 | `neural/neuron.mbt` | 99.6%（222/223） | 单条激活/初始化分支 |
-> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5513/5542）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛 90% 为当前红线；全仓已达 99.5%（5540/5569）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 

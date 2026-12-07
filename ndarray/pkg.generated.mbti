@@ -98,7 +98,7 @@ pub fn create(Array[Int32], Double) -> Ndarray
 
 pub fn dawsn(Ndarray) -> Ndarray
 
-pub fn diag(Ndarray, k? : Int32) -> Ndarray
+pub fn diag(Ndarray, k? : Int32) -> Ndarray raise
 
 pub fn dilated_conv1d(Ndarray, Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
@@ -396,7 +396,7 @@ pub fn to_rows(Ndarray) -> Array[Ndarray]
 
 pub fn to_string(Ndarray, max_row? : Int32, max_col? : Int32) -> String
 
-pub fn trace(Ndarray) -> Double
+pub fn trace(Ndarray) -> Double raise
 
 pub fn transpose(Ndarray, axis? : Array[Int32]) -> Ndarray raise
 

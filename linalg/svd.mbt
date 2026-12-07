@@ -167,5 +167,43 @@ fn _svd_core(
       }
     }
   }
+  // 零奇异值列（全零矩阵、秩亏矩阵）没有自然方向，用标准基补齐，
+  // 使 U 仍然列正交（此前这些列留成零向量，与文档的列正交契约不符）。
+  // 零奇异值对 A = U·diag(S)·Vᵀ 没有贡献，改动 U 列不影响重建。
+  for j in 0..<n {
+    if s[j] == 0.0 {
+      let mut done = false
+      for cand in 0..<m {
+        if done {
+          break
+        }
+        let w = FixedArray::make(m, 0.0)
+        w[cand] = 1.0
+        // 对除本列外的所有列做两遍 Gram-Schmidt（列数少，成本可忽略）
+        for jj in 0..<n {
+          if jj != j {
+            let mut d = 0.0
+            for k in 0..<m {
+              d += w[k] * u[k * n + jj]
+            }
+            for k in 0..<m {
+              w[k] -= d * u[k * n + jj]
+            }
+          }
+        }
+        let mut nrm = 0.0
+        for k in 0..<m {
+          nrm += w[k] * w[k]
+        }
+        nrm = nrm.sqrt()
+        if nrm > 0.5 {
+          for k in 0..<m {
+            u[k * n + j] = w[k] / nrm
+          }
+          done = true
+        }
+      }
+    }
+  }
   (u, s, v)
 }

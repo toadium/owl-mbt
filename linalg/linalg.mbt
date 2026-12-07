@@ -1,7 +1,12 @@
 ///|
 /// Check if a matrix is upper triangular.
 /// Uses exact floating-point comparison (`!= 0.0`) for structural zeros.
+/// A non-2D input is not a triangular matrix, so it returns `false`
+/// (previously the rank was assumed and `shape[1]` panicked on vectors).
 pub fn is_triu(x : @ndarray.Ndarray) -> Bool {
+  if x.shape.length() != 2 {
+    return false
+  }
   let m = x.shape[0]
   let n = x.shape[1]
   for i in 0..<m {
@@ -17,7 +22,11 @@ pub fn is_triu(x : @ndarray.Ndarray) -> Bool {
 ///|
 /// Check if a matrix is lower triangular.
 /// Uses exact floating-point comparison (`!= 0.0`) for structural zeros.
+/// A non-2D input returns `false`.
 pub fn is_tril(x : @ndarray.Ndarray) -> Bool {
+  if x.shape.length() != 2 {
+    return false
+  }
   let m = x.shape[0]
   let n = x.shape[1]
   for i in 0..<m {
@@ -37,7 +46,11 @@ pub fn is_tril(x : @ndarray.Ndarray) -> Bool {
 /// Check if a matrix is symmetric.
 /// Uses exact floating-point comparison. For numerical matrices with rounding
 /// errors, consider a tolerance-based check.
+/// A non-2D input (including a vector) returns `false`.
 pub fn is_symmetric(x : @ndarray.Ndarray) -> Bool {
+  if x.shape.length() != 2 {
+    return false
+  }
   let m = x.shape[0]
   let n = x.shape[1]
   if m != n {
@@ -58,7 +71,11 @@ pub fn is_symmetric(x : @ndarray.Ndarray) -> Bool {
 /// Single-pass scan of all off-diagonal elements (more efficient than
 /// `is_triu(x) && is_tril(x)` which scans the matrix twice).
 /// Uses exact floating-point comparison for structural zeros.
+/// A non-2D input returns `false`.
 pub fn is_diag(x : @ndarray.Ndarray) -> Bool {
+  if x.shape.length() != 2 {
+    return false
+  }
   let m = x.shape[0]
   let n = x.shape[1]
   for i in 0..<m {
@@ -73,7 +90,12 @@ pub fn is_diag(x : @ndarray.Ndarray) -> Bool {
 
 ///|
 /// Trace of a matrix (sum of diagonal elements).
-pub fn trace(x : @ndarray.Ndarray) -> Double {
+/// Raises `InvalidArgument` for a non-2D input; a 1-D input used to reach
+/// `shape[1]` and panic.
+pub fn trace(x : @ndarray.Ndarray) -> Double raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("trace: input must be 2-D")
+  }
   let m = x.shape[0]
   let n = x.shape[1]
   let k = if m < n { m } else { n }

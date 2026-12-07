@@ -48,3 +48,24 @@ test "row and rows reject non-2D input" {
     _mg_raises(fn() raise { @ndarray.rows(cube, [0]) |> ignore }),
   )
 }
+
+///|
+test "diag and trace reject non-2D input" {
+  let v = @ndarray.of_array([1.0, 2.0], [2])
+  let cube = @ndarray.zeros([2, 2, 2])
+  @test.assert_eq(true, _mg_raises(fn() raise { @ndarray.diag(v) |> ignore }))
+  @test.assert_eq(true, _mg_raises(fn() raise { @ndarray.trace(v) |> ignore }))
+  @test.assert_eq(
+    true,
+    _mg_raises(fn() raise { @ndarray.trace(cube) |> ignore }),
+  )
+  // Positive controls: 2-D diagonal / trace unchanged.
+  let m = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [2, 2])
+  @test.assert_eq(1.0, @ndarray.diag(m).data[0])
+  @test.assert_eq(4.0, @ndarray.diag(m).data[1])
+  @test.assert_eq(5.0, @ndarray.trace(m))
+  @test.assert_eq(
+    6.0,
+    @ndarray.trace(@ndarray.of_array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3])),
+  )
+}

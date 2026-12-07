@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.16] - 2026-12-07
+
+### Fixed
+
+- **`svd` 的零奇异值列不是单位向量（契约不符）**：`_svd_core` 只对 `sigma > 0` 的列做归一化，零奇异值列（全零矩阵、秩亏矩阵）留成零向量，与文档写的「U 列正交」直接矛盾——`UᵀU` 出现 0 对角线，做投影/求零空间会得到零基。现在对每个零奇异值列用标准基做两遍 Gram–Schmidt 补齐，保留第一个残差范数 > 0.5 的候选；零奇异值对 `A = U·diag(S)·Vᵀ` 无贡献，因此补齐不改变重建结果。`linalg/svd.mbt` 覆盖率 64/64 = 100%。
+- **三角/对角/对称谓词在一维输入上 panic**：`is_triu` / `is_tril` / `is_diag` / `is_symmetric` 直接读 `shape[1]`，传向量即越界 panic。四者现在先判秩，非 2-D 返回 `false`（向量既不是三角矩阵也不是对角矩阵，返回 `false` 比中止进程更合理），签名不变。
+- **`trace` 在一维输入上 panic**：`linalg.trace` 与 `ndarray.trace` 同样读 `shape[1]`。两者改为 `raise InvalidArgument("trace: input must be 2-D")`；`compute` 的 `Trace` 节点本来就有 `_require_rank(..., 2, ...)`，调用链不受影响。
+- **`ndarray.diag` 在一维输入上 panic**：改为 `raise InvalidArgument("diag: input must be 2-D")`，与 0.3.11 起 `get`/`set`、0.3.15 起 `row`/`rows` 的守卫风格一致。
+
+### Added
+
+- `linalg/svd_test.mbt` 追加 2 项：全零 `3×2` 矩阵（`S = [0, 0]`、`U`/`V` 仍列正交、重建全零）、`1×3` 与 `3×1` 退化形状（`S = 5`、`u = [0.6, 0, 0.8]`、`rank = 1`）。
+- `linalg/linalg_edge_test.mbt` 追加 2 项：四个谓词对向量/三阶张量返回 `false` 且 2-D 正例不变；`trace(向量)` 抛 `InvalidArgument`、`trace(2×2)` 仍为 5。
+- `ndarray/matrix_guard_test.mbt` 追加 1 项：`diag`/`trace` 对一维与三阶输入抛错，`diag`/`trace` 的 2-D 正例不变（包括 `[2, 3]` 的 `trace = 6`）。
+- `scripts/mutation_test.mjs` 新增 M45–M50：`is_triu`/`is_diag` 秩守卫、`linalg.trace`/`diag` 秩守卫、零奇异值列补齐、补齐时的 Gram–Schmidt 投影，共 50 个变异点。
+
+### Verified
+
+- `moon test --target all`：804 测试 × 4 后端全绿（共 3216 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5540/5569 = 99.5%**（0.3.15 为 5513/5542）；`linalg/svd.mbt` 64/64 达 100%，`linalg/linalg.mbt` 184/187、`ndarray/matrix.mbt` 96/99。
+- 变异 **50/50 KILLED**。
+- 过程中 M50 第一版（去掉补齐列的归一化）被判为等价变异：标准基候选的范数本就是 1，除以 `nrm` 是恒等操作。换成「跳过 Gram–Schmidt 投影」后，新增的秩亏用例 `[[1,1],[1,1]]` 才真正杀掉它——说明变异点本身也需要被验证，不能只看 KILLED 数量。
+
 ## [0.3.15] - 2026-12-07
 
 ### Fixed

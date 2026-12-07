@@ -194,3 +194,33 @@ test "tridiag_solve validates shape and pivots" {
   @test.assert_eq(true, (x[1] - 1.0).abs() < 1.0e-12)
   @test.assert_eq(true, (x[2] - 1.0).abs() < 1.0e-12)
 }
+
+///|
+test "predicates answer false on non-2D input instead of panicking" {
+  let v = @ndarray.of_array([1.0, 2.0], [2])
+  let cube = @ndarray.zeros([2, 2, 2])
+  // A vector is not triangular / diagonal / symmetric; a rank-3 array neither.
+  @test.assert_eq(false, @linalg.is_triu(v))
+  @test.assert_eq(false, @linalg.is_tril(v))
+  @test.assert_eq(false, @linalg.is_diag(v))
+  @test.assert_eq(false, @linalg.is_symmetric(v))
+  @test.assert_eq(false, @linalg.is_triu(cube))
+  @test.assert_eq(false, @linalg.is_diag(cube))
+  // Positive controls keep their old answers.
+  @test.assert_eq(true, @linalg.is_diag(@ndarray.zeros([2, 2])))
+  @test.assert_eq(
+    true,
+    @linalg.is_triu(@ndarray.of_array([1.0, 2.0, 0.0, 3.0], [2, 2])),
+  )
+}
+
+///|
+test "trace rejects non-2D input" {
+  let v = @ndarray.of_array([1.0, 2.0], [2])
+  @test.assert_eq(
+    true,
+    _lg_raises_invalid(fn() raise { @linalg.trace(v) |> ignore }),
+  )
+  let m = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [2, 2])
+  @test.assert_eq(5.0, @linalg.trace(m))
+}

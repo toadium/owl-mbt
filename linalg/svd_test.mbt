@@ -154,3 +154,64 @@ test "svd: rejects non-2d and empty input" {
     _ => fail("expected raise for empty")
   }
 }
+
+///|
+test "svd: all-zero matrix yields zero singular values and orthonormal factors" {
+  let a = @ndarray.zeros([3, 2])
+  let (u, s, v) = @linalg.svd(a)
+  @test.assert_eq([3, 2], u.shape)
+  @test.assert_eq([2], s.shape)
+  @test.assert_eq([2, 2], v.shape)
+  @test.assert_eq(0.0, s.data[0])
+  @test.assert_eq(0.0, s.data[1])
+  // No rotation is performed on a zero matrix: Q starts as the identity.
+  assert_true(svd_check_orthonormal(u, 2))
+  assert_true(svd_check_orthonormal(v, 2))
+  let recon = @ndarray.dot(svd_scale_cols(u, s), @ndarray.transpose(v))
+  for i in 0..<3 {
+    for j in 0..<2 {
+      @test.assert_eq(0.0, recon.data[i * 2 + j])
+    }
+  }
+}
+
+///|
+test "svd: single row and single column degenerate shapes" {
+  // 1x3: m < n path.
+  let row = @ndarray.of_array([3.0, 0.0, 4.0], [1, 3])
+  let (u1, s1, v1) = @linalg.svd(row)
+  @test.assert_eq([1, 1], u1.shape)
+  @test.assert_eq([1], s1.shape)
+  @test.assert_eq([3, 1], v1.shape)
+  assert_true(svd_rel_err(s1.data[0], 5.0) < 1.0e-12)
+  // 3x1: m >= n path.
+  let col = @ndarray.of_array([3.0, 0.0, 4.0], [3, 1])
+  let (u2, s2, v2) = @linalg.svd(col)
+  @test.assert_eq([3, 1], u2.shape)
+  @test.assert_eq([1], s2.shape)
+  @test.assert_eq([1, 1], v2.shape)
+  assert_true(svd_rel_err(s2.data[0], 5.0) < 1.0e-12)
+  assert_true(svd_rel_err(u2.data[2], 0.8) < 1.0e-12)
+  // Rank of a rank-1 rectangular matrix is 1, and reconstruction holds.
+  @test.assert_eq(1, @linalg.rank(row))
+  let recon = @ndarray.dot(svd_scale_cols(u1, s1), @ndarray.transpose(v1))
+  assert_true(svd_rel_err(recon.data[1], 0.0) < 1.0e-12)
+}
+
+///|
+test "svd: rank-deficient matrix keeps U column-orthonormal" {
+  // Columns are identical, so sigma = [sqrt(2), 0]; the zero column has no
+  // natural direction and must be completed against the first one.
+  let a = @ndarray.of_array([1.0, 1.0, 1.0, 1.0], [2, 2])
+  let (u, s, v) = @linalg.svd(a)
+  assert_true(svd_rel_err(s.data[0], 2.0) < 1.0e-12)
+  @test.assert_eq(0.0, s.data[1])
+  assert_true(svd_check_orthonormal(u, 2))
+  assert_true(svd_check_orthonormal(v, 2))
+  let recon = @ndarray.dot(svd_scale_cols(u, s), @ndarray.transpose(v))
+  for i in 0..<2 {
+    for j in 0..<2 {
+      assert_true((recon.data[i * 2 + j] - 1.0).abs() < 1.0e-12)
+    }
+  }
+}

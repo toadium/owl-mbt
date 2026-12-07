@@ -57,6 +57,12 @@ const MUTATIONS = [
   { id: 'M42', file: 'compute/shape.mbt', old: '2 => if s[0] > 0 { [Some([1, s[1]])] } else { [None] }', new: '2 => if s[0] >= 0 { [Some([1, s[1]])] } else { [None] }', desc: 'Row infers [1, cols] for a zero-row input' },
   { id: 'M43', file: 'ndarray/matrix.mbt', old: '  if i < 0 || i >= r {', new: '  if i >= r {', desc: 'row() loses the negative-index guard' },
   { id: 'M44', file: 'ndarray/matrix.mbt', old: '    if idx < 0 || idx >= r {', new: '    if idx >= r {', desc: 'rows() loses the negative-index guard' },
+  { id: 'M45', file: 'linalg/linalg.mbt', old: 'pub fn is_triu(x : @ndarray.Ndarray) -> Bool {\n  if x.shape.length() != 2 {', new: 'pub fn is_triu(x : @ndarray.Ndarray) -> Bool {\n  if false {', desc: 'is_triu panics on a vector again' },
+  { id: 'M46', file: 'linalg/linalg.mbt', old: 'pub fn is_diag(x : @ndarray.Ndarray) -> Bool {\n  if x.shape.length() != 2 {', new: 'pub fn is_diag(x : @ndarray.Ndarray) -> Bool {\n  if false {', desc: 'is_diag panics on a vector again' },
+  { id: 'M47', file: 'linalg/linalg.mbt', old: '  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument("trace: input must be 2-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("trace: input must be 2-D")', desc: 'linalg.trace reads shape[1] of a vector' },
+  { id: 'M48', file: 'ndarray/matrix.mbt', old: '  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument("diag: input must be 2-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("diag: input must be 2-D")', desc: 'diag reads shape[1] of a vector' },
+  { id: 'M49', file: 'linalg/svd.mbt', old: '    if s[j] == 0.0 {', new: '    if false {', desc: 'zero singular values leave zero U columns' },
+  { id: 'M50', file: 'linalg/svd.mbt', old: '          if jj != j {', new: '          if false {', desc: 'fallback U column skips the Gram-Schmidt projection' },
 ];
 
 function run() {

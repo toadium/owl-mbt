@@ -60,7 +60,12 @@ pub fn rows(x : Ndarray, indices : Array[Int32]) -> Ndarray raise {
 
 ///|
 /// Extract diagonal.
-pub fn diag(x : Ndarray, k~ : Int32 = 0) -> Ndarray {
+/// Raises `InvalidArgument` for a non-2D input (a 1-D input used to reach
+/// `shape[1]` and panic; `diag` of a vector is not defined here).
+pub fn diag(x : Ndarray, k~ : Int32 = 0) -> Ndarray raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("diag: input must be 2-D")
+  }
   let rows = x.shape[0]
   let cols = x.shape[1]
   let kv = k
@@ -236,7 +241,11 @@ pub fn dot(x : Ndarray, y : Ndarray) -> Ndarray raise {
 
 ///|
 /// Trace of a 2D matrix.
-pub fn trace(x : Ndarray) -> Double {
+/// Raises `InvalidArgument` for a non-2D input.
+pub fn trace(x : Ndarray) -> Double raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("trace: input must be 2-D")
+  }
   let n = if x.shape[0] < x.shape[1] { x.shape[0] } else { x.shape[1] }
   let c = x.shape[1]
   let mut s = 0.0
