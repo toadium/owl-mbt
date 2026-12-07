@@ -14,7 +14,7 @@ fn _eg_raises(f : () -> Unit raise) -> Bool {
 }
 
 ///|
-fn _eg_arr(d : Array[Double], s : Array[Int32]) -> @ndarray.Ndarray {
+fn _eg_arr(d : Array[Double], s : Array[Int32]) -> @ndarray.Ndarray raise {
   @ndarray.of_array(d, s)
 }
 

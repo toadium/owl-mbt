@@ -292,9 +292,9 @@ pub fn not_nan(Ndarray) -> Bool
 
 pub fn numel(Ndarray) -> Int32
 
-pub fn of_array(Array[Double], Array[Int32]) -> Ndarray
+pub fn of_array(Array[Double], Array[Int32]) -> Ndarray raise
 
-pub fn of_arrays(Array[Array[Double]]) -> Ndarray
+pub fn of_arrays(Array[Array[Double]]) -> Ndarray raise
 
 pub fn of_cols(Array[Ndarray]) -> Ndarray raise
 

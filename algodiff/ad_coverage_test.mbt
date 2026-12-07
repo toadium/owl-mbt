@@ -14,7 +14,7 @@
 //    splitting, and the small `api.mbt` entry points.
 
 ///|
-fn _adc_const(data : Array[Double], shape : Array[Int32]) -> @algodiff.T {
+fn _adc_const(data : Array[Double], shape : Array[Int32]) -> @algodiff.T raise {
   @algodiff.pack_arr(@ndarray.of_array(data, shape))
 }
 

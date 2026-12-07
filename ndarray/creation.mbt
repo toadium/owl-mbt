@@ -120,8 +120,16 @@ pub fn sequential(
 
 ///|
 /// Create an ndarray from a flat array with given shape.
-pub fn of_array(arr : Array[Double], shape : Array[Int32]) -> Ndarray {
+/// The source must have exactly `numel(shape)` elements: a shorter array used
+/// to read past its end (native `PanicError`), a longer one silently dropped
+/// its tail. Both now raise `InvalidArgument`.
+pub fn of_array(arr : Array[Double], shape : Array[Int32]) -> Ndarray raise {
   let n = _numel_shape(shape)
+  if arr.length() != n {
+    raise @core.OwlError::InvalidArgument(
+      "of_array: source has \{arr.length()} elements but shape needs \{n}",
+    )
+  }
   let data = FixedArray::make(n, 0.0)
   for i in 0..<n {
     data[i] = arr[i]
@@ -131,9 +139,19 @@ pub fn of_array(arr : Array[Double], shape : Array[Int32]) -> Ndarray {
 
 ///|
 /// Create a 2D ndarray from an array of arrays (rows).
-pub fn of_arrays(arrays : Array[Array[Double]]) -> Ndarray {
+/// Every row must have the same length as the first one. A shorter row used to
+/// read past its end (native `PanicError`) and a longer one silently lost its
+/// tail; both now raise `InvalidArgument`. An empty list yields `[0, 0]`.
+pub fn of_arrays(arrays : Array[Array[Double]]) -> Ndarray raise {
   let rows = arrays.length()
   let cols = if rows > 0 { arrays[0].length() } else { 0 }
+  for i in 1..<rows {
+    if arrays[i].length() != cols {
+      raise @core.OwlError::InvalidArgument(
+        "of_arrays: row \{i} has \{arrays[i].length()} elements, row 0 has \{cols}",
+      )
+    }
+  }
   let n = rows * cols
   let data = FixedArray::make(n, 0.0)
   for i in 0..<rows {

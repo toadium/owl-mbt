@@ -3,7 +3,7 @@
 /// to cover eval_node, op_to_str, is_unary, is_binary, infer_shape branches.
 
 ///|
-fn _arr(d : Array[Double]) -> @ndarray.Ndarray {
+fn _arr(d : Array[Double]) -> @ndarray.Ndarray raise {
   @ndarray.of_array(d, [d.length()])
 }
 

@@ -7,7 +7,7 @@
 // edit to either side that breaks the pair cannot pass unnoticed.
 
 ///|
-fn _tc_arr(data : Array[Double], shape : Array[Int32]) -> Ndarray {
+fn _tc_arr(data : Array[Double], shape : Array[Int32]) -> Ndarray raise {
   of_array(data, shape)
 }
 

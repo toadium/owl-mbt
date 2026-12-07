@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.23] - 2026-12-08
+
+### Fixed
+
+- **`of_array` / `of_arrays` 不校验源数据长度（真实缺陷）**：`of_array([1.0, 2.0], [3])` 按 `numel(shape)` 逐个读源数组，源短一个元素就 `PanicError` 中止进程（探针确认）。反向的静默错误同样存在：源比形状长时多出来的元素被直接丢弃，调用者拿到的是「成功」但少了一截数据的数组。现在要求 `arr.length() == numel(shape)`，否则 `InvalidArgument("of_array: source has N elements but shape needs M")`。
+- **`of_arrays` 的参差行**：列数取首行长度，短行越界读（`PanicError`）、长行尾部被静默截断。现在逐行比对，不一致即 `InvalidArgument("of_arrays: row i has N elements, row 0 has M")`。
+- **两个函数签名改为 `raise`**：`ndarray/pkg.generated.mbti` 同步；仓库内 7 处测试辅助函数（`_adc_const`、`_bc_arr`、`_ba_mat`、`_tc_arr`、`_aud_mat`、`_arr`、`_eg_arr`）随之标注 `raise`。
+
+### Added
+
+- `ndarray/creation_guard_test.mbt`（2 项）：短源 / 长源 / 形状元素数为 0 的对齐检查；参差行（含首行为空）四组拒绝；合法 2×3、1×1、`[0,0]`、`[1,0]` 形状的值与形状核对。
+- `scripts/mutation_test.mjs` 新增 M80–M81（两处长度守卫），共 81 个变异点。
 ## [0.3.22] - 2026-12-07
 
 ### Fixed

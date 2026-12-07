@@ -92,6 +92,8 @@ const MUTATIONS = [
   { id: 'M77', file: 'ndarray/extra.mbt', old: "  if vec.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"copy_col_to: vec must be 1-D\")", desc: 'copy_col_to accepts a 2-D vector' },
   { id: 'M78', file: 'ndarray/matrix.mbt', old: "  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"to_rows: input must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"to_rows: input must be 2-D\")", desc: 'to_rows accepts any rank' },
   { id: 'M79', file: 'ndarray/matrix.mbt', old: "  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", desc: 'to_cols accepts any rank' },
+  { id: 'M80', file: 'ndarray/creation.mbt', old: "  if arr.length() != n {\n    raise @core.OwlError::InvalidArgument(", new: "  if false {\n    raise @core.OwlError::InvalidArgument(", desc: 'of_array trusts the source length' },
+  { id: 'M81', file: 'ndarray/creation.mbt', old: "    if arrays[i].length() != cols {\n      raise @core.OwlError::InvalidArgument(", new: "    if false {\n      raise @core.OwlError::InvalidArgument(", desc: 'of_arrays accepts ragged rows' },
 ];
 
 function run() {

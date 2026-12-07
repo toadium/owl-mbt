@@ -8,7 +8,7 @@
 // calls.
 
 ///|
-fn _bc_arr(n : Int32, shape : Array[Int32]) -> Ndarray {
+fn _bc_arr(n : Int32, shape : Array[Int32]) -> Ndarray raise {
   of_array(Array::make(n, 1.0), shape)
 }
 

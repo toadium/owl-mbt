@@ -4,7 +4,7 @@
 /// that fall outside the matrix.
 
 ///|
-fn _ba_mat() -> @ndarray.Ndarray {
+fn _ba_mat() -> @ndarray.Ndarray raise {
   @ndarray.of_array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3])
 }
 

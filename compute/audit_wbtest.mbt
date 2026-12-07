@@ -30,7 +30,7 @@ fn _aud_raises_invalid(f : () -> Unit raise) -> Bool {
 }
 
 ///|
-fn _aud_mat(d : Array[Double], r : Int32, c : Int32) -> @ndarray.Ndarray {
+fn _aud_mat(d : Array[Double], r : Int32, c : Int32) -> @ndarray.Ndarray raise {
   @ndarray.of_array(d, [r, c])
 }
 
