@@ -71,3 +71,14 @@
 | B6 | `compute` 的 `TransposeConv3d` 形状推导复用 `conv3d` 规则 | `rank == 3` 特判 | 删除特判，统一转置卷积公式并校验通道/步长 | `shape_oracle_wbtest.mbt` |
 
 证据：`ndarray/transpose_conv_wbtest.mbt`（解析值、形状规则、伴随恒等式、错误路径）、`ndarray/conv_grad_wbtest.mbt`（7 组有限差分）。此前遗留表中「未修」的两条已全部关闭，不再作为已知限制。
+
+### 0.3.6 已修复：NN 反向接口的参数校验缺口
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| C1 | `conv2d/3d_backward_{input,kernel}` 收到秩不符、`stride` 长度/符号不对、通道数不匹配的张量时越界 panic（native）或读越界内存 | 直接 `shape[0..rank+1]` 取维度，无任何前置校验，也非 `raise` 接口 | 新增 `ndarray/nn_backward_check.mbt::_check_conv_backward`（秩/空间维正数/卷积核 in_channel/batch/out_channel/stride），四个函数改 `raise` | `backward_check_wbtest.mbt` 13 条错误路径；变异 M20 |
+| C2 | `max/avg_pool{2,3}d_backward` 按 `padding/kernel/stride` 重算输出形状后直接读 `output_grad`，形状不符即越界读 | 只重算形状不校验，非 `raise` 接口 | `_check_pool_backward` 要求 `output_grad` 逐维等于推断形状，并校验 kernel/stride 正数、输出尺寸为正 | `backward_check_wbtest.mbt`；变异 M21、M22 |
+| C3 | `upsampling2d_backward` 对秩、`size`、梯度形状全无校验 | 直接 `shape[0..3]` 取维度 | 校验秩 4、`size` 长度 2 与正数、`output_grad` 等于 `[b, c*sc, r*sr, ch]` | `backward_check_wbtest.mbt`；`upsampling2d_backward basic` |
+| C4 | `nn_backward_conv.mbt` 覆盖率恒为 79.5%，看起来像测试欠账 | `_apply_perm` / `_transpose_axis` 是旧转置卷积遗留，已无调用 | 删除死代码 | 覆盖率 70/70 = 100% |
+
+证据：`ndarray/backward_check_wbtest.mbt`（3 项、13 条错误路径 + 正向对照）。错误断言已从「抛了 `InvalidArgument`」升级为「错误消息命中具体守卫」：M20 首轮存活就是因为它只断言类型，而越界读恰好也抛了同类错误。

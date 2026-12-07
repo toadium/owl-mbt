@@ -7,7 +7,7 @@ N 维数组：创建、算术、广播、切片、矩阵乘法、转置、FFT �
 ## 安装
 
 ```bash
-moon add walkzzz/owl_mbt@0.3.5
+moon add walkzzz/owl_mbt@0.3.6
 ```
 
 ```moonbit
@@ -60,6 +60,7 @@ let p = @ndarray.dot(m, a)              // 单位阵 * a = a
 - `reshape` 校验元素总数与负维；`-1` 只允许出现一次，按元素数反推。
 - 转置卷积与卷积互为伴随：`transpose_conv` 的输出长度为 `Same: in*stride`、`Valid: (in-1)*stride + k`，左/上 padding 为 `max(0, k-stride)/2`。`transpose_conv*_backward_{input,kernel}` 需要显式传入与正向一致的 `padding`。
 - 卷积、膨胀卷积、转置卷积、平均池化的反向均由中心差分测试校验；`max_pool*_backward` 按 argmax 路由（次梯度）。
+- 全部 NN 反向接口先校验参数再计算：`conv*_backward_*`、`max/avg_pool*_backward`、`upsampling2d_backward` 对秩、`stride`/`kernel` 正数、通道与前向一致、`output_grad` 形状不符时抛 `InvalidArgument`，不会越界 panic；池化反向要求 `output_grad` 与按 `padding/kernel/stride` 推断出的输出形状逐维相等。
 - 多数算子提供 `_inplace` 变体，会修改输入，注意别名共享。
 - CNN 池化/卷积为纯 MoonBit 实现，不含 C FFI。
 

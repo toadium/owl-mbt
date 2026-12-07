@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.3.6] - 2026-12-07
+
+### Fixed
+
+- **卷积、池化、上采样反向接口缺少参数校验**。`conv{2,3}d_backward_{input,kernel}`、`max/avg_pool{2,3}d_backward`、`upsampling2d_backward` 直接按 `shape[0..rank+1]` 取维度并按下标读 `output_grad`：传入秩不符、`stride` 长度或符号不对、通道数不匹配、`output_grad` 形状不符的张量时，会越界 panic（native）或静默算出错误梯度。现在统一由 `ndarray/nn_backward_check.mbt` 校验，畸形输入抛 `InvalidArgument` 并带定位信息。
+- **池化反向不核对 `output_grad` 形状**。池化输出形状由 `padding / kernel / stride` 重算得出，之前不检验 `output_grad` 是否与之一致；现逐维比较，不一致即拒绝，避免用错位缓冲算出一个"看起来正常"的梯度。
+- **`nn_backward_conv.mbt` 残留死代码**。`_apply_perm` 与 `_transpose_axis` 是旧转置卷积实现的辅助函数，0.3.5 重写后已无调用，却仍计入覆盖率分母（该文件因此恒为 79.5%）；删除后该文件 100% 覆盖。
+
+### Added
+
+- `ndarray/backward_check_wbtest.mbt`（3 项）：conv / pool / upsampling 反向的 13 条错误路径，外加正向对照确保校验不误伤合法调用。
+- `conv_grad_wbtest.mbt` 新增 `dilated_conv3d` 在 `rate=[1,1,1]` 时与 `conv3d` 的正反向等价性（同时覆盖 `_downsample_kernel3d` 的直通分支）。
+- `transpose_conv_wbtest.mbt` 新增卷积核秩与 `output_grad` 秩的错误路径。
+- 新增错误消息断言助手：错误路径不再只断言"抛了 `InvalidArgument`"，而是断言消息命中具体守卫（否则一个越界读恰好抛错也能让测试变绿，M20 首次运行即因此存活）。
+
+### Changed
+
+- **破坏性**：`conv2d/conv3d_backward_{input,kernel}`、`max/avg_pool2d/3d_backward`、`upsampling2d_backward` 改为 `raise`。`conv1d`、`max/avg_pool1d` 与膨胀卷积反向本来就 `raise`，调用方无需改动。
+
+### Verified
+
+- `moon test --target all`：636 测试 × 4 后端全绿（共 2544 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5058/5532 = 91.4%**；`nn_backward_conv.mbt` 70/70、`nn_backward_check.mbt` 44/44、`nn_backward_dilated.mbt` 44/44、`nn_backward_transpose.mbt` 144/144 均为 100%，`nn_backward_pool.mbt` 101/103 = 98.1%。
+- 变异 **22/22 KILLED**（新增 M20 conv 梯度秩校验、M21 池化输出形状校验、M22 池化空输出校验）。M20 与 M22 首轮 SURVIVED，改为断言错误消息 / 空梯度缓冲后才变 KILLED。
+
 ## [0.3.5] - 2026-12-07
 
 ### Fixed

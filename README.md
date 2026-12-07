@@ -4,13 +4,13 @@
 
 **Owl 科学计算库的纯 MoonBit 移植**
 
-无 C FFI · 多后端兼容 (Native/Wasm/JS) · 632 测试全通过
+无 C FFI · 多后端兼容 (Native/Wasm/JS) · 636 测试全通过
 
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-632%20passed-brightgreen)]()
-[![Coverage](https://img.shields.io/badge/coverage-91.0%25%20(core)-brightgreen)](docs/assessment.md)
-[![Mutation](https://img.shields.io/badge/mutation-10%2F10%20KILLED-brightgreen)](scripts/mutation_test.mjs)
+[![Tests](https://img.shields.io/badge/Tests-636%20passed-brightgreen)]()
+[![Coverage](https://img.shields.io/badge/coverage-91.4%25%20(core)-brightgreen)](docs/assessment.md)
+[![Mutation](https://img.shields.io/badge/mutation-22%2F22%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-WasmGC%20live%20demo-3b82f6)](https://toadium.github.io/owl-mbt/)
@@ -67,7 +67,7 @@ node scripts/serve_pages.mjs          # http://127.0.0.1:8080/
 | 移植范围 | `owl-base` 包（纯 OCaml，34,326 行），不含 C 绑定层 |
 | 本项目许可证 | LGPL-2.1+（与上游一致，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)） |
 | 代码规模 | 24,778 行 MoonBit（101 个文件；不含测试 14,179 行 / 74 个文件） |
-| 测试 | 632 个，全部通过（四后端） |
+| 测试 | 636 个，全部通过（四后端） |
 | mooncakes | `walkzzz/owl_mbt` |
 
 ## 包结构
@@ -148,7 +148,7 @@ moon run examples/stats_demo     # 统计与分布采样
 
 ```sh
 moon check   # 类型检查
-moon test    # 运行测试（632 个）
+moon test    # 运行测试（636 个）
 moon fmt     # 格式化
 moon info    # 生成接口
 ```
@@ -196,8 +196,8 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **91.0%（5000/5496，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.7% 为旧口径，已废弃
-- 变异测试：`node scripts/mutation_test.mjs` 15/15 KILLED（kde/erf/bessel/special/countmin/matrix 与 compute 的广播/点积/归约/环检测/标量幂顺序）
+- 测试覆盖率：核心逻辑 **91.4%（5058/5532，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.7% 为旧口径，已废弃
+- 变异测试：`node scripts/mutation_test.mjs` **22/22 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、reshape 与反向参数校验）
 - 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射；缺陷台账见 [docs/defects.md](docs/defects.md)
 
 ## 维护与反馈

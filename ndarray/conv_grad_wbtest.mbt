@@ -249,6 +249,35 @@ test "dilated_conv2d backward matches finite differences" {
 }
 
 ///|
+test "dilated_conv3d with rate 1 equals conv3d" {
+  // rate 1 must be a pure pass-through on both the forward and backward side;
+  // this also pins the early return in `_downsample_kernel3d`.
+  let a = of_array(_cg_fill(24, 21.0), [1, 3, 2, 2, 2])
+  let k = of_array(_cg_fill(48, 22.0), [2, 2, 2, 2, 3])
+  let rate = [1, 1, 1]
+  let y = dilated_conv3d(a, k, [1, 1, 1], rate, padding=@core.Padding::Valid)
+  let y_ref = conv3d(a, k, [1, 1, 1], padding=@core.Padding::Valid)
+  assert_eq(y_ref.shape.length(), y.shape.length())
+  for i in 0..<y.shape.length() {
+    assert_eq(y_ref.shape[i], y.shape[i])
+  }
+  for i in 0..<y.data.length() {
+    _cg_assert_close("dil3d y[\{i}]", y_ref.data[i], y.data[i])
+  }
+  let g = of_array(_cg_grad(y.data.length(), 23.0), y.shape)
+  let da = dilated_conv3d_backward_input(a, k, [1, 1, 1], rate, g)
+  let da_ref = conv3d_backward_input(a, k, [1, 1, 1], g)
+  for i in 0..<da.data.length() {
+    _cg_assert_close("dil3d da[\{i}]", da_ref.data[i], da.data[i])
+  }
+  let dk = dilated_conv3d_backward_kernel(a, k, [1, 1, 1], rate, g)
+  let dk_ref = conv3d_backward_kernel(a, k, [1, 1, 1], g)
+  for i in 0..<dk.data.length() {
+    _cg_assert_close("dil3d dk[\{i}]", dk_ref.data[i], dk.data[i])
+  }
+}
+
+///|
 test "avg_pool2d backward matches finite differences" {
   let a = of_array(_cg_fill(32, 16.0), [1, 4, 4, 2])
   let y = avg_pool2d(a, [2, 2], [2, 2], padding=@core.Padding::Same)

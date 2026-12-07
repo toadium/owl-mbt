@@ -475,6 +475,23 @@ test "transpose_conv rejects malformed arguments" {
       )
     }),
   )
+  // kernel with the wrong rank
+  assert_true(
+    _tc_raises_invalid(fn() raise {
+      let _ = transpose_conv1d(x, _tc_arr([1.0, 0.0, 1.0], [1, 3, 1, 1]), [1])
+    }),
+  )
+  // output_grad with the wrong rank
+  assert_true(
+    _tc_raises_invalid(fn() raise {
+      let _ = transpose_conv1d_backward_input(
+        x,
+        k,
+        [1],
+        _tc_arr([1.0, 1.0, 1.0], [1, 3, 1, 1]),
+      )
+    }),
+  )
   // reshape now rejects an explicit shape with a different element count
   assert_true(_tc_raises_invalid(fn() raise { let _ = reshape(out, [2, 2]) }))
   assert_true(

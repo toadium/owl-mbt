@@ -9,7 +9,8 @@ pub fn max_pool2d_backward(
   kernel : Array[Int32],
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 2, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -81,6 +82,7 @@ pub fn max_pool1d_backward(
   stride : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 1, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -110,7 +112,8 @@ pub fn max_pool3d_backward(
   kernel : Array[Int32],
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 3, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -190,7 +193,8 @@ pub fn avg_pool2d_backward(
   kernel : Array[Int32],
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 2, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -266,6 +270,7 @@ pub fn avg_pool1d_backward(
   stride : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 1, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -295,7 +300,8 @@ pub fn avg_pool3d_backward(
   kernel : Array[Int32],
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_pool_backward(input, kernel, stride, output_grad, 3, padding)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -388,8 +394,44 @@ pub fn upsampling2d_backward(
   input : Ndarray,
   size : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
   let input_shp = input.shape
+  if input_shp.length() != 4 {
+    raise @core.OwlError::InvalidArgument(
+      "upsampling2d_backward: input must have rank 4, got \{input_shp.length()}",
+    )
+  }
+  if size.length() != 2 {
+    raise @core.OwlError::InvalidArgument(
+      "upsampling2d_backward: size length must be 2, got \{size.length()}",
+    )
+  }
+  for i in 0..<2 {
+    if size[i] <= 0 {
+      raise @core.OwlError::InvalidArgument(
+        "upsampling2d_backward: size[\{i}] must be positive, got \{size[i]}",
+      )
+    }
+  }
+  let grad_shp = output_grad.shape
+  if grad_shp.length() != 4 {
+    raise @core.OwlError::InvalidArgument(
+      "upsampling2d_backward: output_grad must have rank 4, got \{grad_shp.length()}",
+    )
+  }
+  let expected = [
+    input_shp[0],
+    input_shp[1] * size[0],
+    input_shp[2] * size[1],
+    input_shp[3],
+  ]
+  for i in 0..<4 {
+    if grad_shp[i] != expected[i] {
+      raise @core.OwlError::InvalidArgument(
+        "upsampling2d_backward: output_grad axis \{i} is \{grad_shp[i]}, expected \{expected[i]}",
+      )
+    }
+  }
   let batches = input_shp[0]
   let input_cols = input_shp[1]
   let input_rows = input_shp[2]

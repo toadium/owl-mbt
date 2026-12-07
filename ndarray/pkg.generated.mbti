@@ -46,11 +46,11 @@ pub fn avg_pool1d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], N
 
 pub fn avg_pool2d(Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding) -> Ndarray
 
-pub fn avg_pool2d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray
+pub fn avg_pool2d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn avg_pool3d(Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding) -> Ndarray
 
-pub fn avg_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray
+pub fn avg_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn bernoulli(Array[Int32], p? : Double) -> Ndarray
 
@@ -72,15 +72,15 @@ pub fn conv1d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarra
 
 pub fn conv2d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
-pub fn conv2d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn conv2d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
 
-pub fn conv2d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn conv2d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn conv3d(Ndarray, Ndarray, Array[Int32], padding? : @core.Padding) -> Ndarray raise
 
-pub fn conv3d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn conv3d_backward_input(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
 
-pub fn conv3d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn conv3d_backward_kernel(Ndarray, Ndarray, Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn copy(Ndarray) -> Ndarray
 
@@ -260,11 +260,11 @@ pub fn max_pool1d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], N
 
 pub fn max_pool2d(Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding) -> Ndarray
 
-pub fn max_pool2d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray
+pub fn max_pool2d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn max_pool3d(Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding) -> Ndarray
 
-pub fn max_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray
+pub fn max_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn mean_(Ndarray) -> Double raise
 
@@ -422,7 +422,7 @@ pub fn uniform(Array[Int32], a? : Double, b? : Double) -> Ndarray
 
 pub fn upsampling2d(Ndarray, Array[Int32]) -> Ndarray raise
 
-pub fn upsampling2d_backward(Ndarray, Array[Int32], Ndarray) -> Ndarray
+pub fn upsampling2d_backward(Ndarray, Array[Int32], Ndarray) -> Ndarray raise
 
 pub fn zeros(Array[Int32]) -> Ndarray
 

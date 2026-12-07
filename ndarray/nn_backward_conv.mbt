@@ -1,41 +1,12 @@
 ///|
-/// Apply a permutation to an index array.
-fn _apply_perm(arr : Array[Int32], perm : Array[Int32]) -> Array[Int32] {
-  Array::makei(arr.length(), fn(i) { arr[perm[i]] })
-}
-
-///|
-/// Transpose with explicit axis permutation.
-fn _transpose_axis(x : Ndarray, perm : Array[Int32]) -> Ndarray {
-  let n = x.shape.length()
-  let new_shape = Array::makei(n, fn(i) { x.shape[perm[i]] })
-  let old_strides = calc_strides(x.shape)
-  let new_strides = calc_strides(new_shape)
-  let total = _numel_shape(x.shape)
-  let data = FixedArray::make(total, 0.0)
-  let old_idx = Array::make(n, 0)
-  let mut should_stop = false
-  while !should_stop {
-    let new_idx = _apply_perm(old_idx, perm)
-    let old_flat = flat_index(old_idx, old_strides)
-    let new_flat = flat_index(new_idx, new_strides)
-    data[new_flat] = x.data[old_flat]
-    if !next_index(old_idx, x.shape) {
-      should_stop = true
-    }
-  }
-  { shape: new_shape, data, }
-}
-
-///|
 /// conv2d backward input (gradient w.r.t. input).
-/// Used by transpose_conv2d.
 pub fn conv2d_backward_input(
   input : Ndarray,
   kernel : Ndarray,
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 2)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -106,7 +77,8 @@ pub fn conv2d_backward_kernel(
   kernel : Ndarray,
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 2)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -173,7 +145,8 @@ pub fn conv3d_backward_input(
   kernel : Ndarray,
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 3)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -268,7 +241,8 @@ pub fn conv3d_backward_kernel(
   kernel : Ndarray,
   stride : Array[Int32],
   output_grad : Ndarray,
-) -> Ndarray {
+) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 3)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -352,6 +326,7 @@ pub fn conv1d_backward_input(
   stride : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 1)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]
@@ -383,6 +358,7 @@ pub fn conv1d_backward_kernel(
   stride : Array[Int32],
   output_grad : Ndarray,
 ) -> Ndarray raise {
+  _check_conv_backward(input, kernel, stride, output_grad, 1)
   let input_shp = input.shape
   let batches = input_shp[0]
   let input_cols = input_shp[1]

@@ -32,6 +32,9 @@ const MUTATIONS = [
   { id: 'M17', file: 'ndarray/nn_backward_transpose.mbt', old: '@core.Padding::Valid => (input - 1) * stride + kernel', new: '@core.Padding::Valid => input * stride + kernel', desc: 'transpose conv valid output extent off by one stride' },
   { id: 'M18', file: 'ndarray/nn_backward_dilated.mbt', old: 'let upsampled = _upsample_kernel2d(kernel, rate)\n  let grad = conv2d_backward_kernel(input, upsampled, stride, output_grad)', new: 'let upsampled = _upsample_kernel2d(kernel, rate)\n  let grad = conv2d_backward_kernel(input, kernel, stride, output_grad)', desc: 'dilated kernel gradient taken on the original kernel' },
   { id: 'M19', file: 'ndarray/shape_ops.mbt', old: 'if total != n {', new: 'if false && total != n {', desc: 'reshape element-count check disabled' },
+  { id: 'M20', file: 'ndarray/nn_backward_check.mbt', old: 'if grad_shape.length() != expected {\n    raise @core.OwlError::InvalidArgument(\n      "conv backward: output_grad must have rank', new: 'if false && grad_shape.length() != expected {\n    raise @core.OwlError::InvalidArgument(\n      "conv backward: output_grad must have rank', desc: 'conv backward grad-rank guard disabled' },
+  { id: 'M21', file: 'ndarray/nn_backward_check.mbt', old: 'if grad_shape[i] != expected_shape[i] {', new: 'if false && grad_shape[i] != expected_shape[i] {', desc: 'pool backward output-shape guard disabled' },
+  { id: 'M22', file: 'ndarray/nn_backward_check.mbt', old: 'if out <= 0 {', new: 'if out < 0 {', desc: 'pool backward empty-output guard loosened' },
 ];
 
 function run() {
