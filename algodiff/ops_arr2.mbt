@@ -37,11 +37,10 @@ pub fn concatenate(arrs : Array[T], axis~ : Int32 = 0) -> T raise {
   if arrs.length() == 1 {
     return arrs[0]
   }
-  let all_primal = true
-  let _ = all_primal
   let first = arrs[0]
   match first {
-    F(_) => first
+    F(_) =>
+      raise @core.OwlError::InvalidArgument("concatenate: expects array inputs")
     Arr(_) => {
       let primal_arrs = []
       for a in arrs {

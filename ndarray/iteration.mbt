@@ -102,6 +102,10 @@ pub fn fold(
 
 ///|
 /// Scan (cumulative operation) along an axis.
+///
+/// `f(index, acc, cur)` receives the 1-based coordinate along `axis` of the
+/// element being produced, the previous (already scanned) value and the current
+/// raw value. Each lane along `axis` is scanned independently.
 pub fn scani(
   f : (Int32, Double, Double) -> Double,
   x : Ndarray,
@@ -109,25 +113,29 @@ pub fn scani(
 ) -> Ndarray {
   let n = x.shape.length()
   let ax = if axis < 0 { n - 1 } else { axis }
-  let st = calc_strides(x.shape)
-  let sz = slice_size(x)
-  let m = _numel_shape(x.shape) / sz[ax]
-  let stride = st[ax]
   let total = _numel_shape(x.shape)
+  let ax_len = if n == 0 { 1 } else { x.shape[ax] }
+  let stride = if n == 0 { 1 } else { calc_strides(x.shape)[ax] }
   let data = FixedArray::make(total, 0.0)
   for i in 0..<total {
     data[i] = x.data[i]
   }
-  let mut start_x = 0
-  let mut start_y = stride
-  let mut k = 0
-  for _ in 0..<m {
-    for j in 0..<(sz[ax] - stride) {
-      data[start_y + j] = f(k, data[start_x + j], data[start_y + j])
-      k += 1
+  // One lane is a run of `ax_len` elements spaced `stride` apart; lanes tile
+  // the buffer in contiguous blocks of `ax_len * stride` elements.
+  if ax_len > 1 && stride > 0 {
+    let block = ax_len * stride
+    let mut base = 0
+    while base < total {
+      for off in 0..<stride {
+        let mut idx = base + off
+        for j in 1..<ax_len {
+          let cur = idx + stride
+          data[cur] = f(j, data[idx], data[cur])
+          idx = cur
+        }
+      }
+      base += block
     }
-    start_x += sz[ax]
-    start_y += sz[ax]
   }
   { shape: x.shape.copy(), data, }
 }

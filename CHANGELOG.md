@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.11] - 2026-12-07
+
+### Fixed
+
+- **`ndarray.scani` / `ndarray.scan` 是空操作（真实缺陷）**：内层循环上界 `sz[ax] - stride` 恒为 0（`slice_size` 与 `calc_strides` 在轴上永远相等），循环体从未执行，累加扫描退化成数组拷贝——`scan(+ , [1,2,3,4])` 返回原数组。现按「每条沿轴 lane 独立扫描」重写：lane 起点按 `ax_len * stride` 块铺开，每步 `data[cur] = f(j, data[idx], data[cur])`，`j` 为 1 基轴坐标。
+- **`ndarray.get` / `ndarray.set` 只校验扁平下标，不校验每一维（真实缺陷）**：`get(a, [0, 3, 0])` 在形状 `[2,3,4]` 上扁平化为 12，仍然 `< 24`，于是静默读到另一个元素（`set` 则写错位置）。现新增 `_check_index`，逐维校验 `0 <= index[i] < shape[i]`，越界抛 `InvalidArgument`。
+- **`algodiff.concatenate` 对全标量输入静默返回第一个值**：`concatenate([F(1), F(2)])` 既不是拼接也不可能拼接，却返回 `1`；现在抛 `InvalidArgument("concatenate: expects array inputs")`。单元素列表仍原样返回。
+
+### Changed
+
+- 删除 `ndarray.creation` 的私有 `slice_size`（`scani` 重写后无调用者，且与 `calc_strides` 重复）与 `algodiff.concatenate` 里未被读取的 `all_primal` 变量。
+
+### Added
+
+- `ndarray/scan_edge_test.mbt`（6 项）：1-D / 矩阵 axis 0 / 矩阵末轴 / 3-D 中间轴 / 1 基坐标参数 / 长度 1 轴不扫描。
+- `ndarray/access_edge_test.mbt`（5 项）：3-D `get`/`set` 的展开路径、秩不符、逐维越界（含新守卫的别名用例）、`matrix @ vector`、`dot` 不支持秩。
+- `stats/order_edge_test.mbt`（5 项）：`kendall_tau` 的 discordant 计数与短输入守卫、`rank` 三种 ties 策略、`minmax_i` / `min` / `max` 空数组守卫。
+- `misc/dataframe_edge_test.mbt`（7 项）：字符串首列、空列列表、三个原始列访问器、空列均值、`col_min` 的下降序列、含 int/string 列的 `dataframe_to_string`。
+- `maths/number_theory_edge_test.mbt`（3 项）：`powmod` 定义域与 `m==1 && b==0`、`fermat_fact` 偶数输入与多步搜索、`is_prime` 的大数基组（`2^31-1` 与 `2147483645`）。
+- `algodiff/scalar_fallback_test.mbt`（2 项）：`transpose` / `reshape` / `flatten` / `get_slice` 的标量直通，`concatenate` 拒绝标量。
+- `scripts/mutation_test.mjs` 新增 M30（scan 跳过首步）、M31（逐维索引守卫禁用）、M32（concatenate 静默接受标量），共 32 个变异点。
+
+### Verified
+
+- `moon test --target all`：710 测试 × 4 后端全绿（共 2840 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5398/5541 = 97.4%**（0.3.10 为 96.6%）；`misc/dataframe.mbt` 74/74、`maths/number_theory.mbt` 50/50 达 100%，`stats/order.mbt` 93/95、`ndarray/creation.mbt` 68/71、`ndarray/matrix.mbt` 83/87。
+- 变异 **32/32 KILLED**（M30–M32 首轮即被杀）。
+
 ## [0.3.10] - 2026-12-07
 
 ### Fixed

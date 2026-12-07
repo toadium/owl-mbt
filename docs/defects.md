@@ -91,6 +91,21 @@
 
 证据：`algodiff/ad_coverage_test.mbt`（14 项）。差分断言是「相对 1e-4 逐元素对比」，ReLU 在 `0.7/1.1/1.6/2.2` 上的旧实现会给出 `fd 1.0 / ad 0`，不是靠手写常数而是靠有限差分自动暴露。
 
+### 0.3.11 已修复：累计扫描空操作与多维索引别名
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| C10 | `ndarray.scani` / `ndarray.scan` 返回输入原值，累加扫描完全没发生（`scan(+, [1,2,3,4])` 得 `[1,2,3,4]`，应为 `[1,3,6,10]`） | 内层循环上界写成 `sz[ax] - stride`，而 `slice_size` 与 `calc_strides` 在轴上分量恒等，上界恒为 0；既有测试只断言 `data[0]`（未变化元素），掩盖了空操作 | 按「每条沿轴 lane 独立扫描」重写：lane 起点按 `ax_len * stride` 块铺开，每步 `data[cur] = f(j, data[idx], data[cur])`，`j` 为 1 基轴坐标；删除不再使用的私有 `slice_size` | `ndarray/scan_edge_test.mbt`（1-D / axis 0 / 末轴 / 3-D 中间轴 / 坐标参数 / 长度 1 轴，6 项）；变异 M30 |
+| C11 | `ndarray.get` / `ndarray.set` 只比较扁平下标，`[0, 3, 0]` 在形状 `[2,3,4]` 上读到/写到另一个元素（静默别名） | 先 `flat_index` 再只校验 `0 <= idx < numel`，没有任何逐维校验；越界的某一维会被其他维的进位吸收 | 新增 `_check_index(shape, index)`，在扁平化之前逐维校验 `0 <= index[i] < shape[i]`，越界抛 `InvalidArgument("index out of bounds")` | `ndarray/access_edge_test.mbt` 的逐维越界用例（3-D `[0,3,0]`、`[0,0,5]`、`[2,0,0]`，1-D `[2]`）；变异 M31 |
+
+### 0.3.11 主动审计（契约收紧与死代码）
+
+| 现象 | 结论 |
+| --- | --- |
+| `algodiff.concatenate` 对全标量输入返回第一个值 | 既非拼接也无意义；改为抛 `InvalidArgument("concatenate: expects array inputs")`，单元素列表仍原样返回；变异 M32 |
+| `algodiff.concatenate` 里的 `all_primal` 赋值后只被 `let _ =` 读取 | 死变量，删除 |
+| `ndarray.creation` 的 `slice_size` 与 `calc_strides` 重复 | `scani` 重写后无调用者，删除（同时把该文件 10 行分母移出，真实覆盖率上升） |
+
 ### 0.3.10 已修复：网络图 API 的参数守卫与输出节点
 
 | 编号 | 现象 | 根因 | 修复 | 回归 |

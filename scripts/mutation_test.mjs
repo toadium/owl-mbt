@@ -42,6 +42,9 @@ const MUTATIONS = [
   { id: 'M27', file: 'ndarray/extra.mbt', old: 'if ind < 0 || ind >= rows {', new: 'if false && (ind < 0 || ind >= rows) {', desc: 'copy_row_to index guard disabled' },
   { id: 'M28', file: 'neural/graph.mbt', old: 'if us.length() != nn.topo.val.length() {', new: 'if false && us.length() != nn.topo.val.length() {', desc: 'update_network parameter block guard disabled' },
   { id: 'M29', file: 'neural/graph.mbt', old: 'nn.outputs.val = [sink]', new: 'nn.outputs.val = []', desc: 'run does not record network outputs' },
+  { id: 'M30', file: 'ndarray/iteration.mbt', old: 'for j in 1..<ax_len {', new: 'for j in 2..<ax_len {', desc: 'scan skips the first step of each lane' },
+  { id: 'M31', file: 'ndarray/creation.mbt', old: 'if index[i] < 0 || index[i] >= shape[i] {', new: 'if false && (index[i] < 0 || index[i] >= shape[i]) {', desc: 'per-dimension index guard disabled' },
+  { id: 'M32', file: 'algodiff/ops_arr2.mbt', old: 'raise @core.OwlError::InvalidArgument("concatenate: expects array inputs")', new: 'first', desc: 'concatenate silently accepts scalars' },
 ];
 
 function run() {

@@ -11,16 +11,15 @@ pub fn numel(x : Ndarray) -> Int32 {
 }
 
 ///|
-/// Return the slice sizes (cumulative product from right).
-fn slice_size(x : Ndarray) -> Array[Int32] {
-  let n = x.shape.length()
-  let result = Array::make(n, 1)
-  let mut i = n - 2
-  while i >= 0 {
-    result[i] = result[i + 1] * x.shape[i + 1]
-    i -= 1
+/// Validate every index component against the matching shape dimension.
+/// Without this, indices such as `[0, 3, 0]` on shape `[2, 3, 4]` flatten to a
+/// valid offset and silently alias a different element.
+fn _check_index(shape : Array[Int32], index : Array[Int32]) -> Unit raise {
+  for i in 0..<index.length() {
+    if index[i] < 0 || index[i] >= shape[i] {
+      raise @core.OwlError::InvalidArgument("index out of bounds")
+    }
   }
-  result
 }
 
 ///|
@@ -32,6 +31,7 @@ pub fn get(x : Ndarray, index : Array[Int32]) -> Double raise {
       "get: index rank \{index.length()} != array rank \{nd}",
     )
   }
+  _check_index(x.shape, index)
   // Fast paths for 1D and 2D (avoid calc_strides allocation)
   let idx = match nd {
     1 => index[0]
@@ -56,6 +56,7 @@ pub fn set(x : Ndarray, index : Array[Int32], value : Double) -> Unit raise {
       "set: index rank \{index.length()} != array rank \{nd}",
     )
   }
+  _check_index(x.shape, index)
   // Fast paths for 1D and 2D (avoid calc_strides allocation)
   let idx = match nd {
     1 => index[0]
