@@ -714,30 +714,30 @@ test "wb infer_shape_concatenate" {
 test "wb infer_shape_dot" {
   // 2D x 2D
   let input2d = [[_some([2, 3])], [_some([3, 4])]]
-  let result = infer_shape(Op::Dot(true, true), input2d)
+  let result = infer_shape(Op::Dot(false, false), input2d)
   @test.assert_eq(1, result.length())
   match result[0] {
     Some(s) => @test.assert_eq([2, 4], s)
     None => @test.assert_eq(true, false)
   }
-  // 1D x 1D
+  // 1D x 1D: @ndarray.dot returns a shape-[1] array, not a rank-0 one.
   let input1d = [[_some([3])], [_some([3])]]
-  let result2 = infer_shape(Op::Dot(true, true), input1d)
+  let result2 = infer_shape(Op::Dot(false, false), input1d)
   @test.assert_eq(1, result2.length())
   match result2[0] {
-    Some(s) => @test.assert_eq(0, s.length())
+    Some(s) => @test.assert_eq([1], s)
     None => @test.assert_eq(true, false)
   }
   // Mismatched dims
   let input_mix = [[_some([2])], [_some([3, 4])]]
-  let result3 = infer_shape(Op::Dot(true, true), input_mix)
+  let result3 = infer_shape(Op::Dot(false, false), input_mix)
   @test.assert_eq(1, result3.length())
   // With None
   let none_input = [[_none()], [_some([3, 4])]]
-  let result4 = infer_shape(Op::Dot(true, true), none_input)
+  let result4 = infer_shape(Op::Dot(false, false), none_input)
   @test.assert_eq(1, result4.length())
   // Insufficient inputs
-  let result5 = infer_shape(Op::Dot(true, true), [])
+  let result5 = infer_shape(Op::Dot(false, false), [])
   @test.assert_eq(1, result5.length())
 }
 
@@ -980,11 +980,11 @@ test "wb eval values: scalar arithmetic" {
   let sdiv = eval_node(Op::ScalarDiv, [x, s])
   @test.assert_eq(2.0, sdiv.data[0])
   let spow = eval_node(Op::ScalarPow, [x, s])
-  @test.assert_eq(1.0, spow.data[0])
-  @test.assert_eq(9.0, spow.data[2])
+  @test.assert_eq(2.0, spow.data[0])
+  @test.assert_eq(8.0, spow.data[2])
   let ppow = eval_node(Op::PowScalar, [x, s])
-  @test.assert_eq(2.0, ppow.data[0])
-  @test.assert_eq(8.0, ppow.data[2])
+  @test.assert_eq(1.0, ppow.data[0])
+  @test.assert_eq(9.0, ppow.data[2])
   let sa2 = eval_node(Op::ScalarAtan2, [x, s])
   @test.assert_eq(true, (sa2.data[0] - 1.1071487).abs() < 1.0e-6)
   let a2s = eval_node(Op::Atan2Scalar, [x, s])

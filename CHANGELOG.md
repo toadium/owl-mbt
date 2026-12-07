@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.4] - 2026-12-07
+
+### Fixed
+
+- **compute：`Dot(transa, transb)` 的 payload 此前完全被忽略**。`eval_node` 先按标志转置操作数再调 `@ndarray.dot`；`_infer_shape_dot` 采用同一规则：1D×1D → `[1]`（与 `@ndarray.dot` 一致，此前误报 `[]`）、1D×2D → `[n]`、2D×1D → `[m]`、2D×2D → `[m, n]`，内维不匹配或秩 >2 返回 `None`。
+- **compute：`SumReduce(axes)` 忽略轴列表**。求值改用 `@ndarray.sum_reduce(x, axis=axes)`（空轴=保秩全 1，非空轴=被归约轴置 1），形状推导按同一语义逐轴置 1；越界轴返回 `None`。
+- **compute：广播形状不校验兼容性**。`_broadcast_shapes` 现在返回 `Option`，`[2,3] + [4,5]` 推为 `None` 而不是错误的 `[4,5]`；任一侧形状未知时也返回 `None`，不再拿另一侧冒充结果。
+- **compute：`FMA(x,y,z)` 只按前两个输入推导形状**，且 `is_binary(FMA)` 误报为二元。现按三个输入共同广播，并从 `is_binary` 中移除。
+- **compute：`Reshape` 无条件回填 `s`**。现在解析 `-1`（以元素数反推）、拒绝多个 `-1`/负维/元素数不匹配；`Reshape([-1])` 的推断形状为真实维度而非 `-1`。
+- **compute：秩敏感算子直接下标 `shape[1]` 会 panic**。`RowNum`/`ColNum`/`Trace`/`Inv` 在形状推导中要求 2D（`Inv` 还要求方阵），`eval_node` 对 `Trace`/`Inv` 及全部 Conv/TransposeConv/MaxPool/AvgPool 增加秩校验，畸形输入抛 `InvalidArgument` 而非越界 panic。
+- **compute：`ScalarPow` / `PowScalar` 操作数顺序颠倒**。按 Owl 语义统一为 `ScalarPow = s ** v`、`PowScalar = v ** s`（与 `ScalarSub`/`ScalarDiv`/`ScalarAtan2` 的“标量在前”约定一致）。
+- **compute：依赖成环不会报错**。新增 `has_cycle(graph)`，`eval_graph` 检测到环时抛 `InvalidArgument`（README 此前声称会抛 `OwlError`，实际只在取不到父值时失败）。
+- **compute：`eval_node` 输入不足时越界 panic**。新增算子最小输入数校验（`FMA`/`ClipByValue` 为 3，二元与标量二元为 2），少连一条边会得到明确错误。
+- **ndarray：`dot` 的内维未校验**。1D×1D、1D×2D、2D×1D 三条分支补齐长度校验（2D×2D 原本已有），避免静默越界读；`reshape` 推断 `-1` 时校验整除。
+
+### Added
+
+- `compute/audit_wbtest.mbt`（18 项）：`-1` 重塑、`SumReduce` 轴语义、广播不兼容、`FMA` 三输入、秩校验、`Dot` 四种秩组合与 `transa`/`transb`、rank-0 转置、环检测、多输出、中间值覆盖、手动 `invalidate`、欠连线报错、17 个构造器全覆盖。
+- `compute/value_oracle_wbtest.mbt`（5 项）：逐元素值 oracle——二元算术/比较/`Hypot`/`Atan2`、一元 12 个算子、标量算子操作数顺序、`ClipByValue`/`ClipByL2norm`、广播节点“推断形状 == 求值形状”。
+- `scripts/mutation_test.mjs` 新增 5 个 compute 变异点（广播兼容、1D 点积形状、`sum_reduce` 轴、环检测、`PowScalar` 顺序），共 15 个。
+
+### Verified
+
+- 616 测试 × 4 后端全绿（native / wasm / wasm-gc / js，共 2464 次执行）；compute 包 91 项。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 4922/5397 = 91.2%（门槛 90%）；compute 1005/1043 = 96.4%，`constructors.mbt` 17/17。
+- 变异 15/15 KILLED；docs 6/6；pages 自检通过。
+
 ## [0.3.3] - 2026-12-07
 
 ### Fixed

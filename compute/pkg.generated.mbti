@@ -24,6 +24,8 @@ pub fn get_nodes(Graph) -> Array[Node]
 
 pub fn get_outputs(Graph) -> Array[Node]
 
+pub fn has_cycle(Graph) -> Bool
+
 pub fn infer_shape(Op, Array[Array[Array[Int32]?]]) -> Array[Array[Int32]?]
 
 pub fn infer_shapes(Graph) -> Unit

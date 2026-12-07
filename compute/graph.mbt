@@ -78,9 +78,8 @@ pub fn node_op(n : Node) -> Op {
 
 ///|
 /// Connect nodes: parent -> child.
-/// Note: does not check for duplicate edges. Calling connect(p, c) multiple
-/// times will add redundant edges, which may cause redundant computation
-/// or incorrect results in binary ops that index into inputs by position.
+/// The same parent may be connected twice on purpose: a binary op such as
+/// `Add(x, x)` is expressed by `connect(x, add)` twice.
 pub fn connect(parent : Node, child : Node) -> Unit {
   child.prev.val.push(parent)
   parent.next.val.push(child)
@@ -234,4 +233,27 @@ fn collect_ancestors(nodes : Array[Node], total_nodes : Int32) -> Array[Node] {
 /// Topological sort of all nodes reachable from outputs.
 pub fn topological_sort(graph : Graph) -> Array[Node] {
   collect_ancestors(graph.output.val, graph.counter.val)
+}
+
+///|
+/// Whether the sub-graph reachable from the graph outputs contains a
+/// dependency cycle. `topological_sort` breaks cycles by construction (a node
+/// is emitted only once), so a cycle shows up as an edge whose parent is
+/// emitted at or after the child.
+pub fn has_cycle(graph : Graph) -> Bool {
+  let topo = topological_sort(graph)
+  let total = graph.counter.val
+  let pos = Array::make(total, -1)
+  for i in 0..<topo.length() {
+    pos[topo[i].id.val] = i
+  }
+  for i in 0..<topo.length() {
+    for p in topo[i].prev.val {
+      let pid = p.id.val
+      if pid >= 0 && pid < total && pos[pid] >= i {
+        return true
+      }
+    }
+  }
+  false
 }

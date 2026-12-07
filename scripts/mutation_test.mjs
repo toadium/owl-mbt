@@ -23,6 +23,11 @@ const MUTATIONS = [
   { id: 'M08', file: 'misc/countmin.mbt', old: 'if l <= 0 || w <= 0 {', new: 'if l < 0 || w < 0 {', desc: 'cms zero-dimension guard loosened' },
   { id: 'M09', file: 'ndarray/matrix.mbt', old: 'data[i] = x.data[r * cols + c]', new: 'data[i] = x.data[i]', desc: 'diag ignores offsets' },
   { id: 'M10', file: 'ndarray/matrix.mbt', old: 'data[j] = x.data[i * cols + j]', new: 'data[j] = x.data[j]', desc: 'row extraction ignores row index' },
+  { id: 'M11', file: 'compute/shape.mbt', old: 'if d0 != d1 && d0 != 1 && d1 != 1 {', new: 'if false && d0 != 1 && d1 != 1 {', desc: 'broadcast compatibility check disabled' },
+  { id: 'M12', file: 'compute/shape.mbt', old: 'if a[0] == b[0] {\n          [Some([1])]\n        } else {', new: 'if a[0] == b[0] {\n          [Some([2])]\n        } else {', desc: 'dot 1D x 1D shape changed' },
+  { id: 'M13', file: 'compute/eval.mbt', old: 'SumReduce(axis) => @ndarray.sum_reduce(inputs[0], axis~)', new: 'SumReduce(_) => @ndarray.sum(inputs[0])', desc: 'sum_reduce ignores axes' },
+  { id: 'M14', file: 'compute/eval.mbt', old: 'if has_cycle(graph) {', new: 'if false && has_cycle(graph) {', desc: 'cycle detection disabled' },
+  { id: 'M15', file: 'compute/eval.mbt', old: '// Owl semantics: the scalar is the exponent, i.e. v ** s.\n      let s = _scalar2(inputs)\n      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(v, s) })', new: '// Owl semantics: the scalar is the exponent, i.e. v ** s.\n      let s = _scalar2(inputs)\n      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(s, v) })', desc: 'PowScalar operand order flipped' },
 ];
 
 function run() {

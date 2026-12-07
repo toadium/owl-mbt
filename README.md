@@ -4,12 +4,12 @@
 
 **Owl 科学计算库的纯 MoonBit 移植**
 
-无 C FFI · 多后端兼容 (Native/Wasm/JS) · 597 测试全通过
+无 C FFI · 多后端兼容 (Native/Wasm/JS) · 616 测试全通过
 
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-597%20passed-brightgreen)]()
-[![Coverage](https://img.shields.io/badge/coverage-90.7%25%20(core)-brightgreen)](docs/assessment.md)
+[![Tests](https://img.shields.io/badge/Tests-616%20passed-brightgreen)]()
+[![Coverage](https://img.shields.io/badge/coverage-91.2%25%20(core)-brightgreen)](docs/assessment.md)
 [![Mutation](https://img.shields.io/badge/mutation-10%2F10%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
@@ -21,7 +21,7 @@
 
 ## 概述
 
-owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**97 个 MoonBit 源文件、22,790 行（含测试；库代码 13,594 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
+owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**99 个 MoonBit 源文件、23,524 行（含测试；库代码 13,718 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
 
 > **生态定位**：MoonBit 生态中唯一的科学计算库，与 moonbitstack/moondate（日期时间）、connect0459/almanac（日期时间）属完全不同领域，无功能重叠。
 
@@ -66,8 +66,8 @@ node scripts/serve_pages.mjs          # http://127.0.0.1:8080/
 | 原项目许可证 | LGPL-2.1+ |
 | 移植范围 | `owl-base` 包（纯 OCaml，34,326 行），不含 C 绑定层 |
 | 本项目许可证 | LGPL-2.1+（与上游一致，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)） |
-| 代码规模 | 22,790 行 MoonBit（97 个文件；不含测试 13,594 行 / 74 个文件） |
-| 测试 | 597 个，全部通过（四后端） |
+| 代码规模 | 23,524 行 MoonBit（99 个文件；不含测试 13,718 行 / 74 个文件） |
+| 测试 | 616 个，全部通过（四后端） |
 | mooncakes | `walkzzz/owl_mbt` |
 
 ## 包结构
@@ -148,7 +148,7 @@ moon run examples/stats_demo     # 统计与分布采样
 
 ```sh
 moon check   # 类型检查
-moon test    # 运行测试（597 个）
+moon test    # 运行测试（616 个）
 moon fmt     # 格式化
 moon info    # 生成接口
 ```
@@ -196,9 +196,9 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **90.7%（4742/5227，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.7% 为旧口径，已废弃
-- 变异测试：`node scripts/mutation_test.mjs` 10/10 KILLED（kde/erf/bessel/special/countmin/matrix 关键分支）
-- 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效；缺陷台账见 [docs/defects.md](docs/defects.md)
+- 测试覆盖率：核心逻辑 **91.2%（4922/5397，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.7% 为旧口径，已废弃
+- 变异测试：`node scripts/mutation_test.mjs` 15/15 KILLED（kde/erf/bessel/special/countmin/matrix 与 compute 的广播/点积/归约/环检测/标量幂顺序）
+- 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射；缺陷台账见 [docs/defects.md](docs/defects.md)
 
 ## 维护与反馈
 

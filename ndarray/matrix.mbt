@@ -131,6 +131,11 @@ pub fn dot(x : Ndarray, y : Ndarray) -> Ndarray raise {
         // inner product
         1 => {
           let n = x.data.length()
+          if y.data.length() != n {
+            raise @core.OwlError::InvalidArgument(
+              "dot: vector lengths must match",
+            )
+          }
           let mut s = 0.0
           for i in 0..<n {
             s += x.data[i] * y.data[i]
@@ -140,6 +145,9 @@ pub fn dot(x : Ndarray, y : Ndarray) -> Ndarray raise {
         // vector @ matrix
         2 => {
           let n = x.data.length()
+          if y.shape[0] != n {
+            raise @core.OwlError::InvalidArgument("dot: dimension mismatch")
+          }
           let m = y.shape[1]
           let data = FixedArray::make(m, 0.0)
           for j in 0..<m {
@@ -160,6 +168,9 @@ pub fn dot(x : Ndarray, y : Ndarray) -> Ndarray raise {
         1 => {
           let r = x.shape[0]
           let c = x.shape[1]
+          if y.data.length() != c {
+            raise @core.OwlError::InvalidArgument("dot: dimension mismatch")
+          }
           let data = FixedArray::make(r, 0.0)
           for i in 0..<r {
             let mut s = 0.0

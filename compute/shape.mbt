@@ -21,7 +21,7 @@ pub fn infer_shape(
     Set(_) => _infer_shape_01(input_shapes)
     Copy => _infer_shape_01(input_shapes)
     Reset => _infer_shape_01(input_shapes)
-    Reshape(s) => [Some(s.copy())]
+    Reshape(s) => _infer_shape_reshape(s, input_shapes)
     Reverse => _infer_shape_01(input_shapes)
     Tile(reps) => _infer_shape_repeat(reps, input_shapes)
     Repeat(reps) => _infer_shape_repeat(reps, input_shapes)
@@ -59,7 +59,7 @@ pub fn infer_shape(
     | ClipByValue => _infer_shape_01(input_shapes)
     Min(kd, ax) | Max(kd, ax) | Sum(kd, ax) | LogSumExp(kd, ax) =>
       _infer_shape_fold(kd, ax, input_shapes)
-    SumReduce(_) => [Some([1])]
+    SumReduce(axis) => _infer_shape_sum_reduce(axis, input_shapes)
     MinPrime
     | MaxPrime
     | SumPrime
@@ -76,13 +76,13 @@ pub fn infer_shape(
     | Sub
     | Mul
     | Div
-    | FMA
     | EltEqual
     | EltNotEqual
     | EltLess
     | EltGreater
     | EltLessEqual
     | EltGreaterEqual => _infer_shape_broadcast(input_shapes)
+    FMA => _infer_shape_broadcast_n(input_shapes)
     AddScalar
     | SubScalar
     | MulScalar
@@ -122,13 +122,13 @@ pub fn infer_shape(
     AvgPool3d(padding, kernel, stride) =>
       _infer_shape_pool(3, padding, kernel, stride, input_shapes)
     UpSampling2d(scale) => _infer_shape_upsampling(scale, input_shapes)
-    RowNum | ColNum => [Some([1])]
+    RowNum | ColNum => _infer_shape_row_col(input_shapes)
     Row => _infer_shape_row(input_shapes)
     Rows(idxs) => _infer_shape_rows(idxs, input_shapes)
     CopyRowTo | CopyColTo => _infer_shape_01(input_shapes)
-    Dot(_, _) => _infer_shape_dot(input_shapes)
-    Inv => _infer_shape_01(input_shapes)
-    Trace => [Some([1])]
+    Dot(transa, transb) => _infer_shape_dot(transa, transb, input_shapes)
+    Inv => _infer_shape_inv(input_shapes)
+    Trace => _infer_shape_trace(input_shapes)
     Transpose(axis) => _infer_shape_transpose(axis, input_shapes)
     ToRows | OfRows => _infer_shape_01(input_shapes)
     FusedAdagrad(_, _) => _infer_shape_01(input_shapes)
@@ -159,10 +159,148 @@ fn _infer_shape_broadcast(
   let s0 = if input_shapes[0].length() > 0 { input_shapes[0][0] } else { None }
   let s1 = if input_shapes[1].length() > 0 { input_shapes[1][0] } else { None }
   match (s0, s1) {
-    (Some(a), Some(b)) => [Some(_broadcast_shapes(a, b))]
-    (Some(a), None) => [Some(a.copy())]
-    (None, Some(b)) => [Some(b.copy())]
-    (None, None) => [None]
+    (Some(a), Some(b)) =>
+      match _broadcast_shapes(a, b) {
+        Some(s) => [Some(s)]
+        None => [None]
+      }
+    _ => [None]
+  }
+}
+
+///|
+/// Shape of `FMA(a, b, c)`: all three operands are broadcast together.
+fn _infer_shape_broadcast_n(
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let mut acc = _input_shape(input_shapes, 0)
+  if acc is None {
+    return [None]
+  }
+  for i in 1..<input_shapes.length() {
+    match (acc, _input_shape(input_shapes, i)) {
+      (Some(a), Some(b)) =>
+        match _broadcast_shapes(a, b) {
+          Some(s) => acc = Some(s)
+          None => return [None]
+        }
+      _ => return [None]
+    }
+  }
+  match acc {
+    Some(s) => [Some(s)]
+    None => [None]
+  }
+}
+
+///|
+/// Shape of `Reshape(new_shape)`. `ndarray.reshape` accepts a single `-1`
+/// placeholder; resolve it from the element count when it is known.
+fn _infer_shape_reshape(
+  new_shape : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  let mut unknown = 0
+  let mut product : Int32 = 1
+  for d in new_shape {
+    if d == -1 {
+      unknown += 1
+    } else if d < 0 {
+      return [None]
+    } else {
+      product = product * d
+    }
+  }
+  if unknown > 1 {
+    return [None]
+  }
+  if unknown == 0 {
+    return [Some(new_shape.copy())]
+  }
+  match _input_shape(input_shapes, 0) {
+    Some(s) => {
+      let total = _shape_numel(s)
+      if product == 0 || total % product != 0 {
+        return [None]
+      }
+      let dim = total / product
+      [Some(new_shape.copy().map(fn(d) { if d == -1 { dim } else { d } }))]
+    }
+    None => [None]
+  }
+}
+
+///|
+fn _shape_numel(s : Array[Int32]) -> Int32 {
+  let mut n : Int32 = 1
+  for d in s {
+    n = n * d
+  }
+  n
+}
+
+///|
+/// Shape of `SumReduce(axes)`, mirroring `@ndarray.sum_reduce`: with an empty
+/// axis list the rank is preserved and every dimension becomes 1; otherwise
+/// each reduced axis becomes 1 (dims are kept).
+fn _infer_shape_sum_reduce(
+  axes : Array[Int32],
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    None => [None]
+    Some(s) => {
+      let rank = s.length()
+      let out = s.copy()
+      if axes.length() == 0 {
+        for i in 0..<rank {
+          out[i] = 1
+        }
+        return [Some(out)]
+      }
+      for ax in axes {
+        if ax < 0 || ax >= rank {
+          return [None]
+        }
+        out[ax.to_int()] = 1
+      }
+      [Some(out)]
+    }
+  }
+}
+
+///|
+fn _infer_shape_row_col(
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    Some(s) => if s.length() == 2 { [Some([1])] } else { [None] }
+    None => [None]
+  }
+}
+
+///|
+fn _infer_shape_trace(
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    Some(s) => if s.length() == 2 { [Some([1])] } else { [None] }
+    None => [None]
+  }
+}
+
+///|
+fn _infer_shape_inv(
+  input_shapes : Array[Array[Array[Int32]?]],
+) -> Array[Array[Int32]?] {
+  match _input_shape(input_shapes, 0) {
+    Some(s) =>
+      if s.length() == 2 && s[0] == s[1] {
+        [Some(s.copy())]
+      } else {
+        [None]
+      }
+    None => [None]
   }
 }
 
@@ -662,28 +800,62 @@ fn _infer_shape_transpose_conv(
 
 ///|
 fn _infer_shape_dot(
+  transa : Bool,
+  transb : Bool,
   input_shapes : Array[Array[Array[Int32]?]],
 ) -> Array[Array[Int32]?] {
   if input_shapes.length() < 2 {
     return [None]
   }
-  let s0 = if input_shapes[0].length() > 0 { input_shapes[0][0] } else { None }
-  let s1 = if input_shapes[1].length() > 0 { input_shapes[1][0] } else { None }
-  match (s0, s1) {
-    (Some(a), Some(b)) =>
-      if a.length() >= 2 && b.length() >= 2 {
-        [Some([a[0], b[1]])]
-      } else if a.length() == 1 && b.length() == 1 {
-        [Some([])]
+  match (_input_shape(input_shapes, 0), _input_shape(input_shapes, 1)) {
+    (Some(a0), Some(b0)) => {
+      let a = if transa { _transpose_shape(a0) } else { a0 }
+      let b = if transb { _transpose_shape(b0) } else { b0 }
+      let ra = a.length()
+      let rb = b.length()
+      // Mirrors @ndarray.dot: 1D*1D -> [1], 1D*2D -> [n], 2D*1D -> [m],
+      // 2D*2D -> [m, n]; everything else is unsupported.
+      if ra == 1 && rb == 1 {
+        if a[0] == b[0] {
+          [Some([1])]
+        } else {
+          [None]
+        }
+      } else if ra == 1 && rb == 2 {
+        if a[0] == b[0] {
+          [Some([b[1]])]
+        } else {
+          [None]
+        }
+      } else if ra == 2 && rb == 1 {
+        if a[1] == b[0] {
+          [Some([a[0]])]
+        } else {
+          [None]
+        }
+      } else if ra == 2 && rb == 2 {
+        if a[1] == b[0] {
+          [Some([a[0], b[1]])]
+        } else {
+          [None]
+        }
       } else {
         [None]
       }
+    }
     _ => [None]
   }
 }
 
 ///|
-fn _broadcast_shapes(s0 : Array[Int32], s1 : Array[Int32]) -> Array[Int32] {
+/// Reverse the dimensions, matching `@ndarray.transpose`'s default permutation.
+fn _transpose_shape(s : Array[Int32]) -> Array[Int32] {
+  let n = s.length()
+  Array::makei(n, fn(i) { s[n - 1 - i] })
+}
+
+///|
+fn _broadcast_shapes(s0 : Array[Int32], s1 : Array[Int32]) -> Array[Int32]? {
   let n = if s0.length() > s1.length() { s0.length() } else { s1.length() }
   let result = Array::make(n, 1)
   let offset0 = n - s0.length()
@@ -691,9 +863,13 @@ fn _broadcast_shapes(s0 : Array[Int32], s1 : Array[Int32]) -> Array[Int32] {
   for i in 0..<n {
     let d0 = if i >= offset0 { s0[i - offset0] } else { 1 }
     let d1 = if i >= offset1 { s1[i - offset1] } else { 1 }
+    if d0 != d1 && d0 != 1 && d1 != 1 {
+      // Incompatible: numpy/Owl semantics cannot broadcast these dims.
+      return None
+    }
     result[i] = if d0 > d1 { d0 } else { d1 }
   }
-  result
+  Some(result)
 }
 
 ///|

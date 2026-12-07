@@ -314,7 +314,8 @@ pub fn is_unary(op : Op) -> Bool {
 }
 
 ///|
-/// Check if an op is a binary element-wise operation.
+/// Check if an op is a binary element-wise operation. `FMA` is ternary
+/// (`x * y + z`) and is therefore deliberately excluded.
 pub fn is_binary(op : Op) -> Bool {
   match op {
     Add
@@ -326,7 +327,6 @@ pub fn is_binary(op : Op) -> Bool {
     | Hypot
     | Min2
     | Max2
-    | FMA
     | EltEqual
     | EltNotEqual
     | EltLess

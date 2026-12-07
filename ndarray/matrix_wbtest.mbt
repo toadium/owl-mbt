@@ -60,3 +60,38 @@ test "matrix: dot product and trace" {
   assert_eq(c.data[3], 50.0)
   assert_true((trace(a) - 5.0).abs() < 1.0e-12)
 }
+
+///|
+test "matrix: dot rejects inner-dimension mismatch" {
+  // 1D x 1D with different lengths.
+  let u = of_array([1.0, 2.0], [2])
+  let v = of_array([1.0, 2.0, 3.0], [3])
+  let mut raised = false
+  try ignore(dot(u, v)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 1D x 2D where the vector length does not match the row count.
+  let m = of_arrays([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+  raised = false
+  try ignore(dot(u, m)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 2D x 1D where the row length does not match the vector length.
+  let n = of_arrays([[1.0, 2.0], [3.0, 4.0]])
+  raised = false
+  try ignore(dot(n, v)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+}

@@ -44,3 +44,24 @@
 | `Conv1d/2d/3d`、`MaxPool/AvgPool 1d/2d/3d`、`UpSampling2d`、`TransposeConv1d/2d/3d` | 透传 | 按 `ndarray` 实际布局与 padding/stride 推导（转置卷积 3D 与 `ndarray.transpose_conv3d` 的实现保持一致） |
 
 证据：`compute/shape_oracle_wbtest.mbt` 对每类算子断言「推断形状 == 求值形状」，并校验求值后节点自身形状与值同步。
+
+## 0.3.4 主动审计（未逃逸，测试缺口补齐）
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| A1 | `Dot(true,true)` 与 `Dot(false,false)` 结果相同；1D×1D 推断为 `[]`、求值为 `[1]` | `eval`/`infer` 均写死 `Dot(_, _)` | 按标志转置操作数；形状按 `@ndarray.dot` 的四种秩组合推导并校验内维 | `audit_wbtest.mbt` 点积用例；变异 M12 |
+| A2 | `SumReduce([0])` 求和整张量并得 `[1]`，与 `ndarray.sum_reduce` 保秩语义不符 | payload 被忽略，`eval` 直接 `sum(x)` | 求值走 `sum_reduce(axis=)`；推断逐轴置 1，空轴全 1 | `audit_wbtest.mbt` 轴语义；变异 M13 |
+| A3 | `[2,3] + [4,5]` 推断为 `[4,5]`，求值才报错 | 广播只取 `max`，不校验兼容性 | `_broadcast_shapes` 返回 `Option`，任一侧 `None` 也返回 `None` | `audit_wbtest.mbt` 不兼容广播；变异 M11 |
+| A4 | `FMA(x,y,z)` 形状只看前两个输入 | 归入二元广播分支 | 新增 `_infer_shape_broadcast_n` 三输入折叠；`is_binary(FMA)` 改为 `false` | `audit_wbtest.mbt` FMA 用例 |
+| A5 | `Reshape([-1])` 推断出字面 `-1`；错误尺寸静默保留旧缓冲区 | 无条件回填 `s` | 解析 `-1`、拒绝多 `-1`/负维/元素数不匹配 | `audit_wbtest.mbt` 重塑用例 |
+| A6 | 1D 输入给 `Trace`/`Inv` 会越界 panic；`RowNum` 非 2D 推断仍报 `[1]` | 直接下标 `shape[1]` | 推断返回 `None`，求值先校验秩；conv/pool 同样加秩校验 | `audit_wbtest.mbt` 秩校验用例 |
+| A7 | `ScalarPow` 实为 `v ** s`，`PowScalar` 实为 `s ** v` | 两个分支操作数写反 | 纠正为 `s ** v` / `v ** s`，与 `ScalarSub`/`ScalarDiv`/`ScalarAtan2` 一致 | `value_oracle_wbtest.mbt`；变异 M15 |
+| A8 | 依赖成环时 `eval_graph` 不报错，只报“取不到父值” | 拓扑排序靠 `visited` 静默断环 | 新增 `has_cycle(graph)`，`eval_graph` 先检测并抛 `InvalidArgument` | `audit_wbtest.mbt` 环检测；变异 M14 |
+| A9 | 二元节点少连一条边时 `eval_node` 越界 panic | 无输入个数校验 | `_required_inputs` 按算子返回 1/2/3 并校验 | `audit_wbtest.mbt` 欠连线报错 |
+
+### 已知遗留（不在 compute 层，未在本轮修复）
+
+| 项 | 事实 | 影响 |
+| --- | --- | --- |
+| `ndarray.reshape` 不校验元素总数 | 传入与元素数不符的 `new_shape` 会保留原数据长度（`data.length != 产品`） | compute 层已用 `_resolve_reshape` 拦截；直接调用 `ndarray.reshape` 仍可能得到不一致数组 |
+| `transpose_conv1d_backward_input/kernel` | 1D 包装沿用了 2D 的调用约定，最后一处 `reshape` 的元素数与目标 kernel 形状不一致（`[1,1,5,1]` → `[3,1,1]`），说明这两个 1D 反传实现的语义与命名尚需重写 | 现有测试仅断言长度为 4/大于 0，未覆盖数值正确性；已记入待办，不宣称已实现正确反传 |

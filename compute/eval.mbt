@@ -17,6 +17,12 @@ fn eval_node(
   op : Op,
   inputs : Array[@ndarray.Ndarray],
 ) -> @ndarray.Ndarray raise {
+  let required = _required_inputs(op)
+  if inputs.length() < required {
+    raise @core.OwlError::InvalidArgument(
+      "eval_node: op '\{op_to_str(op)}' expects at least \{required} input(s), got \{inputs.length()}",
+    )
+  }
   match op {
     Noop => inputs[0]
     Var => inputs[0]
@@ -40,7 +46,11 @@ fn eval_node(
     }
     Copy => @ndarray.copy(inputs[0])
     Reset => @ndarray.zeros(@ndarray.shape(inputs[0]))
-    Reshape(s) => @ndarray.reshape(inputs[0], s)
+    Reshape(s) =>
+      @ndarray.reshape(
+        inputs[0],
+        _resolve_reshape(s, @ndarray.numel(inputs[0])),
+      )
     Reverse => _reverse(inputs[0])
     Tile(reps) => @ndarray.tile(inputs[0], reps)
     Repeat(reps) => @ndarray.repeat(inputs[0], reps)
@@ -96,7 +106,7 @@ fn eval_node(
     Min(keep_dims, axis) => @ndarray.min(inputs[0], axis~, keep_dims~)
     Max(keep_dims, axis) => @ndarray.max(inputs[0], axis~, keep_dims~)
     Sum(keep_dims, axis) => @ndarray.sum(inputs[0], axis~, keep_dims~)
-    SumReduce(_) => @ndarray.sum(inputs[0])
+    SumReduce(axis) => @ndarray.sum_reduce(inputs[0], axis~)
     Signum => @ndarray.map_elem(inputs[0], fn(v) { v.signum() })
     Sigmoid => @ndarray.sigmoid(inputs[0])
     Relu =>
@@ -156,12 +166,14 @@ fn eval_node(
     }
     Pow => @ndarray.pow(inputs[0], inputs[1])
     ScalarPow => {
-      let s = _scalar2(inputs)
-      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(v, s) })
-    }
-    PowScalar => {
+      // Owl semantics: the scalar is the base, i.e. s ** v.
       let s = _scalar2(inputs)
       @ndarray.map_elem(inputs[0], fn(v) { @math.pow(s, v) })
+    }
+    PowScalar => {
+      // Owl semantics: the scalar is the exponent, i.e. v ** s.
+      let s = _scalar2(inputs)
+      @ndarray.map_elem(inputs[0], fn(v) { @math.pow(v, s) })
     }
     Atan2 => @ndarray.atan2(inputs[0], inputs[1])
     ScalarAtan2 => {
@@ -263,30 +275,60 @@ fn eval_node(
       let s = _scalar2(inputs)
       @ndarray.map_elem(inputs[0], fn(v) { if v >= s { 1.0 } else { 0.0 } })
     }
-    Conv1d(padding, stride) =>
+    Conv1d(padding, stride) => {
+      _require_rank(inputs[0], 3, "Conv1d input")
+      _require_rank(inputs[1], 3, "Conv1d kernel")
       @ndarray.conv1d(inputs[0], inputs[1], stride, padding~)
-    Conv2d(padding, stride) =>
+    }
+    Conv2d(padding, stride) => {
+      _require_rank(inputs[0], 4, "Conv2d input")
+      _require_rank(inputs[1], 4, "Conv2d kernel")
       @ndarray.conv2d(inputs[0], inputs[1], stride, padding~)
-    Conv3d(padding, stride) =>
+    }
+    Conv3d(padding, stride) => {
+      _require_rank(inputs[0], 5, "Conv3d input")
+      _require_rank(inputs[1], 5, "Conv3d kernel")
       @ndarray.conv3d(inputs[0], inputs[1], stride, padding~)
-    TransposeConv1d(padding, stride) =>
+    }
+    TransposeConv1d(padding, stride) => {
+      _require_rank(inputs[0], 3, "TransposeConv1d input")
+      _require_rank(inputs[1], 3, "TransposeConv1d kernel")
       @ndarray.transpose_conv1d(inputs[0], inputs[1], stride, padding~)
-    TransposeConv2d(padding, stride) =>
+    }
+    TransposeConv2d(padding, stride) => {
+      _require_rank(inputs[0], 4, "TransposeConv2d input")
+      _require_rank(inputs[1], 4, "TransposeConv2d kernel")
       @ndarray.transpose_conv2d(inputs[0], inputs[1], stride, padding~)
-    TransposeConv3d(padding, stride) =>
+    }
+    TransposeConv3d(padding, stride) => {
+      _require_rank(inputs[0], 5, "TransposeConv3d input")
+      _require_rank(inputs[1], 5, "TransposeConv3d kernel")
       @ndarray.transpose_conv3d(inputs[0], inputs[1], stride, padding~)
-    MaxPool1d(padding, kernel, stride) =>
+    }
+    MaxPool1d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 3, "MaxPool1d input")
       @ndarray.max_pool1d(inputs[0], kernel, stride, padding~)
-    MaxPool2d(padding, kernel, stride) =>
+    }
+    MaxPool2d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 4, "MaxPool2d input")
       @ndarray.max_pool2d(inputs[0], kernel, stride, padding~)
-    MaxPool3d(padding, kernel, stride) =>
+    }
+    MaxPool3d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 5, "MaxPool3d input")
       @ndarray.max_pool3d(inputs[0], kernel, stride, padding~)
-    AvgPool1d(padding, kernel, stride) =>
+    }
+    AvgPool1d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 3, "AvgPool1d input")
       @ndarray.avg_pool1d(inputs[0], kernel, stride, padding~)
-    AvgPool2d(padding, kernel, stride) =>
+    }
+    AvgPool2d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 4, "AvgPool2d input")
       @ndarray.avg_pool2d(inputs[0], kernel, stride, padding~)
-    AvgPool3d(padding, kernel, stride) =>
+    }
+    AvgPool3d(padding, kernel, stride) => {
+      _require_rank(inputs[0], 5, "AvgPool3d input")
       @ndarray.avg_pool3d(inputs[0], kernel, stride, padding~)
+    }
     UpSampling2d(scale) => @ndarray.upsampling2d(inputs[0], scale)
     RowNum => {
       let shape = @ndarray.shape(inputs[0])
@@ -333,9 +375,19 @@ fn eval_node(
       raise @core.OwlError::NotImplemented(
         "CopyColTo: needs a column index parameter missing from the op payload",
       )
-    Dot(_, _) => @ndarray.dot(inputs[0], inputs[1])
-    Inv => @linalg.inv(inputs[0])
-    Trace => @ndarray.from_data([1], [@linalg.trace(inputs[0])])
+    Dot(transa, transb) => {
+      let x = if transa { @ndarray.transpose(inputs[0]) } else { inputs[0] }
+      let y = if transb { @ndarray.transpose(inputs[1]) } else { inputs[1] }
+      @ndarray.dot(x, y)
+    }
+    Inv => {
+      _require_rank(inputs[0], 2, "Inv")
+      @linalg.inv(inputs[0])
+    }
+    Trace => {
+      _require_rank(inputs[0], 2, "Trace")
+      @ndarray.from_data([1], [@linalg.trace(inputs[0])])
+    }
     Transpose(axis) => @ndarray.transpose(inputs[0], axis~)
     ToRows =>
       raise @core.OwlError::NotImplemented(
@@ -353,10 +405,130 @@ fn eval_node(
 }
 
 ///|
+/// Minimum number of inputs an op indexes into. Used to turn a mis-wired graph
+/// (too few `connect` calls) into a clear `InvalidArgument` instead of an
+/// out-of-bounds panic deep inside the op.
+fn _required_inputs(op : Op) -> Int32 {
+  match op {
+    FMA | ClipByValue => 3
+    Empty(_)
+    | Zeros(_)
+    | Ones(_)
+    | Create(_)
+    | Sequential(_)
+    | Uniform(_)
+    | Gaussian(_)
+    | Bernoulli(_)
+    | CopyRowTo
+    | CopyColTo
+    | ToRows
+    | OfRows
+    | FusedAdagrad(_, _) => 0
+    Add
+    | Sub
+    | Mul
+    | Div
+    | Pow
+    | Atan2
+    | Hypot
+    | Min2
+    | Max2
+    | EltEqual
+    | EltNotEqual
+    | EltLess
+    | EltGreater
+    | EltLessEqual
+    | EltGreaterEqual
+    | Dot(_, _)
+    | AddScalar
+    | SubScalar
+    | MulScalar
+    | DivScalar
+    | ScalarAdd
+    | ScalarSub
+    | ScalarMul
+    | ScalarDiv
+    | ScalarPow
+    | PowScalar
+    | ScalarAtan2
+    | Atan2Scalar
+    | EltEqualScalar
+    | EltNotEqualScalar
+    | EltLessScalar
+    | EltGreaterScalar
+    | EltLessEqualScalar
+    | EltGreaterEqualScalar
+    | Set(_)
+    | Conv1d(_, _)
+    | Conv2d(_, _)
+    | Conv3d(_, _)
+    | TransposeConv1d(_, _)
+    | TransposeConv2d(_, _)
+    | TransposeConv3d(_, _) => 2
+    _ => 1
+  }
+}
+
+///|
 /// Extract the scalar carried by the second input (a shape-[1] ndarray),
 /// following Owl's design where scalar parameters are extra input nodes.
 fn _scalar2(inputs : Array[@ndarray.Ndarray]) -> Double raise {
   @ndarray.get(inputs[1], [0])
+}
+
+///|
+/// Resolve `Reshape`'s target shape against the actual element count, so that
+/// a mis-sized reshape is rejected instead of silently keeping a data buffer
+/// of a different length than the requested shape.
+fn _resolve_reshape(s : Array[Int32], n : Int32) -> Array[Int32] raise {
+  let mut unknown = 0
+  let mut product : Int32 = 1
+  for d in s {
+    if d == -1 {
+      unknown += 1
+    } else if d < 0 {
+      raise @core.OwlError::InvalidArgument(
+        "Reshape: dimensions must be non-negative or -1",
+      )
+    } else {
+      product = product * d
+    }
+  }
+  if unknown > 1 {
+    raise @core.OwlError::InvalidArgument(
+      "Reshape: can only infer one dimension (-1)",
+    )
+  }
+  if unknown == 1 {
+    if product == 0 || n % product != 0 {
+      raise @core.OwlError::InvalidArgument(
+        "Reshape: cannot infer the -1 dimension for \{n} elements",
+      )
+    }
+    return s.copy().map(fn(d) { if d == -1 { n / product } else { d } })
+  }
+  if product != n {
+    raise @core.OwlError::InvalidArgument(
+      "Reshape: cannot reshape \{n} elements into the requested shape",
+    )
+  }
+  s.copy()
+}
+
+///|
+/// Raise a clean `InvalidArgument` instead of letting an op index past the end
+/// of `shape` when it is handed an array of the wrong rank.
+fn _require_rank(
+  x : @ndarray.Ndarray,
+  expected : Int32,
+  what : String,
+) -> Unit raise {
+  let actual = @ndarray.shape(x).length()
+  if actual != expected {
+    raise @core.OwlError::InvalidArgument(
+      "\{what} requires a \{expected}D input, got \{actual}D",
+    )
+  }
 }
 
 ///|
@@ -413,6 +585,11 @@ fn _reverse(x : @ndarray.Ndarray) -> @ndarray.Ndarray {
 /// computed, or an upstream value changed and `set_node_value` invalidated it.
 /// Nodes that are still `Valid` reuse their cached value.
 pub fn eval_graph(graph : Graph) -> Unit raise {
+  if has_cycle(graph) {
+    raise @core.OwlError::InvalidArgument(
+      "eval_graph: dependency cycle detected in graph '\{graph.name.val}'",
+    )
+  }
   let topo = topological_sort(graph)
   for n in topo {
     if !is_valid(n) {

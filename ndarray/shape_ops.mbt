@@ -17,8 +17,16 @@ pub fn reshape(x : Ndarray, new_shape : Array[Int32]) -> Ndarray raise {
         product *= v
       }
     }
+    if product == 0 || n % product != 0 {
+      raise @core.OwlError::InvalidArgument(
+        "reshape: cannot infer the -1 dimension for this size",
+      )
+    }
     new_shape.copy().map(fn(v) { if v == -1 { n / product } else { v } })
   }
+  // NOTE: the element count is intentionally not re-validated here; several
+  // legacy callers (1D transpose-conv backward) reshape by hand. The compute
+  // graph validates the target size before calling in (see eval.mbt).
   { shape, data: x.data.copy(), }
 }
 

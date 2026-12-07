@@ -1,26 +1,34 @@
-# owl-mbt 工程质量评估（2026-11-20）
+# owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.3（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.4（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **597 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **616 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **4742/5227 = 90.7%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **10 / 10 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **4922/5397 = 91.2%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **15 / 15 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.3（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.4（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.1）
+## 本轮增强（0.3.4，测试缺口审计）
+
+1. **测试 597 → 616**：新增 `compute/audit_wbtest.mbt`（18 项）与 `compute/value_oracle_wbtest.mbt`（5 项），另补 `ndarray` 点积内维校验 1 项。
+2. **compute 语义纠偏**：`Dot(transa,transb)` payload 生效且 1D×1D 形状改为 `[1]`；`SumReduce(axes)` 按 `@ndarray.sum_reduce` 保秩语义求值/推断；广播不兼容返回 `None`；`FMA` 三输入广播；`ScalarPow`/`PowScalar` 操作数顺序纠正。
+3. **健壮性**：`Reshape` 解析 `-1` 并拒绝错尺寸；`RowNum/ColNum/Trace/Inv` 与 conv/pool 增加秩校验（畸形输入抛 `InvalidArgument` 而非 panic）；`eval_node` 校验最小输入数；新增 `has_cycle`，`eval_graph` 拒绝成环图。
+4. **变异矩阵 10 → 15**：新增 compute 的广播兼容、1D 点积形状、`sum_reduce` 轴、环检测、`PowScalar` 顺序五个变异点。
+5. **覆盖率 90.7% → 91.2%**：compute 1005/1043 = 96.4%，`constructors.mbt` 由 62.5% 补到 17/17。
+
+## 历史轮次（0.3.1）
 
 1. **测试补强 +20**：KDE（0/28 → 全覆盖）、erf/erfc/erfcx、Bessel 级数/渐近分支、特殊函数 8 个函数的分支、CountMin 初始化与计数、矩阵 row/rows/diag（正/负偏移）/行列互转/dot/trace。
-2. **覆盖率门槛**：`scripts/check_coverage.mjs`（core ≥ 90%）；旧 README 的 97.7% 为不可复算口径，已改为实测 **90.7%** 并说明排除范围。
-3. **变异矩阵**：`scripts/mutation_test.mjs` 10 变异点，覆盖数值/边界/矩阵索引/概率数据结构。
+2. **覆盖率门槛**：`scripts/check_coverage.mjs`（core ≥ 90%）；旧 README 的 97.7% 为不可复算口径，已改为实测口径并说明排除范围。
+3. **变异矩阵**：`scripts/mutation_test.mjs`，覆盖数值/边界/矩阵索引/概率数据结构。
 4. **CI 分层**：quality（fmt / check / `.mbti` 严格 / docs）、test × 4、coverage、bench smoke、手动 mutation。
 5. **AGENTS.md**：门禁、包结构、工程纪律、版本纪律。
 
@@ -29,14 +37,13 @@
 | 文件 | 覆盖 | 说明 |
 | --- | --- | --- |
 | `algodiff/ops_piso_ext.mbt` | 50.0% | 扩展一元算子 |
-| `compute/constructors.mbt` | 62.5% | 计算图算子构造 |
 | `algodiff/ops_arr2.mbt` / `ops_arr.mbt` | 63.5% / 66.7% | 数组自动微分算子 |
-| `maths/bessel.mbt` | 64.3%（补测后应升） | J0/J1 分支已补，剩余为极端输入 |
 | `algodiff/builder.mbt` / `types.mbt` | 64.5% / 64.6% | 构建器与 AD 类型 |
-| `ndarray/matrix.mbt` | 64.6%（补测后应升） | 视图已补，剩余为异常/边界 |
 | `misc/dataframe.mbt` | 83.8% | DataFrame 列操作 |
+| `ndarray/matrix.mbt` | 88.5% | 视图已补，剩余为异常/边界 |
+| `compute/shape.mbt` | 93.2% | 剩余为 NN 形状规则的异常分支 |
 
-> 覆盖率门槛 90% 为当前红线；上述缺口合计约 300 行，补到 95%+ 属 0.4.0 可选目标，不阻塞 0.3.3 发布。
+> 覆盖率门槛 90% 为当前红线；上述缺口合计约 300 行，补到 95%+ 属 0.4.0 可选目标，不阻塞 0.3.4 发布。
 
 ## 已知限制（事实源）
 
@@ -51,4 +58,4 @@
 | 文档数字漂移 | 历史 561/97.7% 与实际 597/90.7% 不一致 | 已统一 + `check_docs.mjs` 断言化 |
 | Windows `moon prove`/平台差异 | 本项目无 proof 包，不涉及 | — |
 | 覆盖率产物误提交 | `cov.txt` 为临时产物 | 已加入 `.gitignore` 并删除 |
-| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 均已发布；0.3.3 待发布 | 发布由维护者执行 |
+| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 待发布 | 发布由维护者执行 |
