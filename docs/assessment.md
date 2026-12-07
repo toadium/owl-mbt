@@ -1,22 +1,31 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.9（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.10（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **678 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **684 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5327/5535 = 96.2%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **27 / 27 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5347/5536 = 96.6%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **29 / 29 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.9（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.10（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.9，ndarray 复制/打印边界与 linalg 错误契约）
+## 本轮增强（0.3.10，网络图 API 的参数守卫与输出节点）
+
+1. **`update_network` 参数块数不校验（真实缺陷）**：`us` 长度短于拓扑长度时 `us[i]` 直接下标越界（native 即 panic），长于拓扑时多余块被静默忽略；现在前置 `us.length() != topo.length()` 校验并抛 `InvalidArgument`，签名相应改为 `raise`。
+2. **`Network.outputs` 从未赋值（真实缺陷）**：`get_outputs` 是公开 API，但 `outputs` 只在 `make_network` 里初始化为空数组，此后无任何写入点，调用方永远拿到 `[]`。现在 `run` 在算出 sink 后写入 `outputs = [sink]`（`forward` / `backward` 都经 `run`，训练与推理一致）。
+3. **删除 `run` 的不可达分支**：`topo` 非空时每个节点都会写 `output`，sink 的 `None` 分支永不可达；改为复用 `collect_output([sink])[0]`，既消掉死分支又保留「无输出即 `InvalidArgument`」契约。
+4. **neural 白盒测试**：新增 `neural/graph_wbtest.mbt`（6 项），覆盖 `to_name` 全部 10 个变体（`Add` / `Concatenate` 无公开构造器，用包内结构体字面量补上）、`get_roots` / `get_outputs` 的前后状态、`collect_output` 的未运行报错、`act_typ=Some` 自动追加激活节点、重复 `add_node` 不重复加边、`update_network` 的过短/过长/正确三种长度。
+5. **测试 678 → 684 / 变异 27 → 29**：新增 6 项测试与 M28（`update_network` 参数块守卫禁用）、M29（`run` 不记录输出节点）。
+6. **覆盖率 96.2% → 96.6%**：`neural/graph.mbt` 从缺口 15 行到 129/129 = 100%；全仓 5327/5535 → 5347/5536。
+
+## 上一轮（0.3.9，ndarray 复制/打印边界与 linalg 错误契约）
 
 1. **`copy_row_to` / `copy_col_to` 的目标索引没有守卫（真实缺陷）**：两个函数只校验向量长度，随后用 `ind * cols + j` / `i * cols + ind` 直接写缓冲，`ind` 越界时写到矩阵之外（native 越界即 panic，等价于写坏缓冲）。现按 `rows` / `cols` 校验 `0 <= ind < len`，越界抛 `InvalidArgument`。
 2. **删除 `linalg.qr` 的不可达分支**：`norm == 0.0` 已提前 `continue`，且 `alpha = ±norm` 保证 Householder 向量非零，因此 `v_norm_sqr == 0.0` 的 `continue` 永远不会执行；删除并把该不变量写成注释。
@@ -25,7 +34,7 @@
 5. **测试 667 → 678 / 变异 24 → 27**：新增 11 项测试与 M25（`copy_` 尺寸守卫）、M26（`linsolve_lu` 右端行守卫）、M27（`copy_row_to` 索引守卫）。
 6. **覆盖率 95.6% → 96.2%**：`ndarray/extra.mbt` 125/142 → 144/144 = 100%，`linalg/linalg.mbt` → 172/175 = 98.3%；全仓 5291/5534 → 5327/5535。
 
-## 上一轮（0.3.8，形状推断守卫与直方图错误契约）
+## 更早轮次（0.3.8，形状推断守卫与直方图错误契约）
 
 1. **形状推断的守卫契约**：新增 `compute/shape_guard_wbtest.mbt`（10 项），把「推断必须答 `None`，而不是看起来合理但错的形状」写成断言——concatenate（轴越界/空输入列表/秩不一致/非轴维不一致/已知+未知混合）、stack（轴越界与负轴归一化/空列表/秩或形状不一致）、tile / repeat / split（重复次数秩或负值、切分越界/空/求和不符）、draw / one_hot / row / rows（轴越界/零计数/秩不符/索引越界或负值）、conv1d / max_pool2d 窗口（步长或核秩不符、窗口大于输入）、transpose_conv1d（步长秩、非正步长、通道不符）、dot（1D/2D 四种组合、transa/transb、内维不符、秩 3 不支持），并补两张坏图确认「未知形状保持未知 + `eval_graph` 抛 `InvalidArgument`」。
 2. **直方图空数据不再是未检查下标**：`hist_sorted` / `hist_weighted_sorted` 原先在 `x` 为空时直接读 `x[0]` 定初始箱位（未检查的数组下标，拿不到任何可解释结果）；现在前置 `InvalidArgument("…: empty data")`，与其余直方图入口的错误契约一致。
@@ -80,11 +89,12 @@
 | 文件 | 覆盖 | 说明 |
 | --- | --- | --- |
 | `algodiff/ops_piso_ext.mbt` | 81.8% | 数组 `matmul` 已补四种操作数与正反向，剩余为错误/边角分支 |
-| `algodiff/ops_arr2.mbt` | 88.9% | `concatenate`/`split` 的错误路径 |
 | `misc/dataframe.mbt` | 83.8% | DataFrame 列操作 |
+| `ndarray/creation.mbt` | 87.0% | `arange` / 序列构造的非法参数分支 |
+| `algodiff/ops_arr2.mbt` | 88.9% | `concatenate`/`split` 的错误路径 |
 | `ndarray/matrix.mbt` | 88.5% | 视图已补，剩余为异常/边界 |
 
-> 覆盖率门槛 90% 为当前红线；全仓已达 96.2%，剩余缺口集中在 `neural/graph.mbt`（网络图访问器与训练循环）与零散的防御分支，属 0.4.0 可选目标，不阻塞发布。algodiff 本轮整体从 74.9%–82.4% 拉到 81.8%–99.3%（`ops_siso` 99.3%、`ops_piso` 98.3%、`builder` 95.9%、`api` 93.9%）。NN 反向链路已无缺口：`nn_backward_conv` / `nn_backward_check` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支），`nn_backward_transpose` 98.6%。
+> 覆盖率门槛 90% 为当前红线；全仓已达 96.6%，`neural/graph.mbt` 本轮从 15 行缺口补到 129/129 = 100%，剩余缺口只分布在上述边角文件与零散的防御分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路已无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` / `nn_backward_conv` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 
@@ -99,4 +109,4 @@
 | 文档数字漂移 | 历史 561/97.7% 与实际 597/90.7% 不一致 | 已统一 + `check_docs.mjs` 断言化 |
 | Windows `moon prove`/平台差异 | 本项目无 proof 包，不涉及 | — |
 | 覆盖率产物误提交 | `cov.txt` 为临时产物 | 已加入 `.gitignore` 并删除 |
-| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 / 0.3.6 / 0.3.7 / 0.3.8 / 0.3.9 待发布 | 发布由维护者执行 |
+| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 / 0.3.6 / 0.3.7 / 0.3.8 / 0.3.9 / 0.3.10 待发布 | 发布由维护者执行 |

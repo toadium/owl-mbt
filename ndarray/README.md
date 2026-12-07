@@ -7,7 +7,7 @@ N 维数组：创建、算术、广播、切片、矩阵乘法、转置、FFT �
 ## 安装
 
 ```bash
-moon add walkzzz/owl_mbt@0.3.9
+moon add walkzzz/owl_mbt@0.3.10
 ```
 
 ```moonbit

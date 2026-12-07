@@ -40,6 +40,8 @@ const MUTATIONS = [
   { id: 'M25', file: 'ndarray/extra.mbt', old: 'if out.data.length() != x.data.length() {', new: 'if false && out.data.length() != x.data.length() {', desc: 'copy_ size guard disabled' },
   { id: 'M26', file: 'linalg/linalg.mbt', old: 'if b.shape[0] != n {', new: 'if false && b.shape[0] != n {', desc: 'linsolve_lu rhs row guard disabled' },
   { id: 'M27', file: 'ndarray/extra.mbt', old: 'if ind < 0 || ind >= rows {', new: 'if false && (ind < 0 || ind >= rows) {', desc: 'copy_row_to index guard disabled' },
+  { id: 'M28', file: 'neural/graph.mbt', old: 'if us.length() != nn.topo.val.length() {', new: 'if false && us.length() != nn.topo.val.length() {', desc: 'update_network parameter block guard disabled' },
+  { id: 'M29', file: 'neural/graph.mbt', old: 'nn.outputs.val = [sink]', new: 'nn.outputs.val = []', desc: 'run does not record network outputs' },
 ];
 
 function run() {

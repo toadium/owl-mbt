@@ -90,7 +90,7 @@ pub fn get_roots(nn : Network) -> Array[Node] {
 }
 
 ///|
-/// 获取网络的输出节点数组。
+/// 获取网络的输出节点数组（首次 `run`/`forward` 后填充为拓扑尾部节点；此前为空）。
 pub fn get_outputs(nn : Network) -> Array[Node] {
   nn.outputs.val
 }
@@ -209,7 +209,15 @@ fn mkadj_network(nn : Network) -> Array[Array[@algodiff.T]] raise {
 
 ///|
 /// 用参数数组更新网络中各神经元的参数。
-pub fn update_network(nn : Network, us : Array[Array[@algodiff.T]]) -> Unit {
+pub fn update_network(
+  nn : Network,
+  us : Array[Array[@algodiff.T]],
+) -> Unit raise {
+  if us.length() != nn.topo.val.length() {
+    raise @core.OwlError::InvalidArgument(
+      "update_network: expected \{nn.topo.val.length()} parameter blocks, got \{us.length()}",
+    )
+  }
   for i in 0..<nn.topo.val.length() {
     update_neuron(nn.topo.val[i].neuron.val, us[i])
   }
@@ -228,11 +236,8 @@ pub fn run(x : @algodiff.T, nn : Network) -> @algodiff.T raise {
     n.output.val = Some(output)
   }
   let sink = nn.topo.val[nn.topo.val.length() - 1]
-  match sink.output.val {
-    Some(o) => o
-    None =>
-      raise @core.OwlError::InvalidArgument("run: sink node has no output")
-  }
+  nn.outputs.val = [sink]
+  collect_output([sink])[0]
 }
 
 ///|

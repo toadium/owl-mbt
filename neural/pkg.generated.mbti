@@ -99,7 +99,7 @@ pub fn run_neuron(Array[@algodiff.T], Neuron, train? : Bool) -> @algodiff.T rais
 
 pub fn to_name(Neuron) -> String
 
-pub fn update_network(Network, Array[Array[@algodiff.T]]) -> Unit
+pub fn update_network(Network, Array[Array[@algodiff.T]]) -> Unit raise
 
 pub fn update_neuron(Neuron, Array[@algodiff.T]) -> Unit
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.3.10] - 2026-12-07
+
+### Fixed
+
+- **`neural.update_network` 不校验参数块数量**：`us` 短于拓扑长度时 `us[i]` 直接下标越界（native 即 panic），长于拓扑时多余块被静默丢弃。现在前置 `us.length() != nn.topo.val.length()` 校验并抛 `InvalidArgument`，签名相应改为 `raise`（此前只能靠 panic 失败）。
+- **`Network.outputs` 从未赋值，`get_outputs` 恒返回空数组**：`outputs` 只在 `make_network` 里初始化为 `[]`，此后没有任何写入点，公开的 `get_outputs(nn)` 对任何构建好的网络都拿不到输出节点。现在 `run` 在算出 sink 后写入 `outputs = [sink]`，`forward` 与 `backward` 都经 `run`，训练/推理路径一致。
+
+### Changed
+
+- **删除 `run` 的不可达分支**：`topo` 非空时每个节点都会写 `output`，sink 的 `None` 分支永不成立；改为复用 `collect_output([sink])[0]`，保留「无输出即 `InvalidArgument`」契约的同时消掉死分支。
+
+### Added
+
+- `neural/graph_wbtest.mbt`（6 项，白盒）：`to_name` 覆盖全部 10 个 `Neuron` 变体（`Add` / `Concatenate` 无公开构造器，用包内结构体字面量构造）；`get_roots` / `get_outputs` 在 `run` 前后的状态；`collect_output` 对未运行节点报错、运行后取值；`add_node(act_typ=Some(...))` 追加激活节点（拓扑 +2、`size` +2、`prev` 指向被包裹节点）；重复 `add_node` 不重复加边；`update_network` 的过短/过长/正确三种长度。
+- `scripts/mutation_test.mjs` 新增 M28（`update_network` 参数块守卫禁用）、M29（`run` 不记录输出节点），共 29 个变异点。
+
+### Verified
+
+- `moon test --target all`：684 测试 × 4 后端全绿（共 2736 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5347/5536 = 96.6%**（0.3.9 为 96.2%）；`neural/graph.mbt` 从 15 行缺口到 **129/129 = 100%**。
+- 变异 **29/29 KILLED**（M28/M29 首轮即被杀）。
+
 ## [0.3.9] - 2026-12-07
 
 ### Fixed

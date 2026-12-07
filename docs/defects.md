@@ -91,6 +91,19 @@
 
 证据：`algodiff/ad_coverage_test.mbt`（14 项）。差分断言是「相对 1e-4 逐元素对比」，ReLU 在 `0.7/1.1/1.6/2.2` 上的旧实现会给出 `fd 1.0 / ad 0`，不是靠手写常数而是靠有限差分自动暴露。
 
+### 0.3.10 已修复：网络图 API 的参数守卫与输出节点
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| C8 | `neural.update_network(nn, us)` 传入的 `us` 短于拓扑长度时，`us[i]` 直接下标越界（native 即 panic）；长于拓扑时多余参数块被静默忽略 | 循环体假设调用方给足块数，无长度校验 | 前置 `us.length() != nn.topo.val.length()` 校验，抛 `InvalidArgument("update_network: expected N parameter blocks, got M")`；签名改为 `raise` | `neural/graph_wbtest.mbt` 的「validates block count」（过短/过长两路 + 正确长度正路）；变异 M28 |
+| C9 | 公开的 `neural.get_outputs(nn)` 对任何构建好的网络都返回 `[]` | `Network.outputs` 只在 `make_network` 里初始化为空数组，全仓没有任何写入点；`run` 只在本地持有 sink | `run` 在算出 sink 后写入 `nn.outputs.val = [sink]`（`forward` / `backward` 均经 `run`） | `neural/graph_wbtest.mbt` 的「track entry and sink」（运行前空、运行后为 sink）；变异 M29 |
+
+### 0.3.10 主动审计（删除不可达分支）
+
+| 现象 | 结论 |
+| --- | --- |
+| `neural.run` 里 `match sink.output.val { None => raise }` 永不成立 | 循环对 `topo` 每个节点都写 `output`，sink 是其中之一；改为 `collect_output([sink])[0]`，复用已有的「无输出即 `InvalidArgument`」路径，`neural/graph.mbt` 达 129/129 = 100% |
+
 ### 0.3.9 已修复：矩阵整行/整列拷贝缺少索引守卫
 
 | 编号 | 现象 | 根因 | 修复 | 回归 |

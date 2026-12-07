@@ -1,6 +1,6 @@
 name = "walkzzz/owl_mbt"
 
-version = "0.3.9"
+version = "0.3.10"
 
 readme = "README.md"
 
