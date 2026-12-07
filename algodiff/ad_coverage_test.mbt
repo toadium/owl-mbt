@@ -546,11 +546,15 @@ test "ad: api entry points return consistent pairs" {
     @algodiff.matmul(x, @algodiff.pack_arr(w))
   }
   let j = @algodiff.jacobian(f, _adc_const([1.0, 0.0], [1, 2]))
+  let ja = @algodiff.unpack_arr(j)
+  // J = d y / d x has shape [m, n] = [3, 2] and row-major data w^T.
+  @test.assert_eq([3, 2], ja.shape)
   let jd = _adc_to_arr(j)
   assert_eq(6, jd.length())
   _adc_close("jacobian wide[0,0]", 1.0, jd[0])
-  _adc_close("jacobian wide[0,2]", 3.0, jd[2])
-  _adc_close("jacobian wide[1,0]", 4.0, jd[3])
+  _adc_close("jacobian wide[0,1]", 4.0, jd[1])
+  _adc_close("jacobian wide[1,0]", 2.0, jd[2])
+  _adc_close("jacobian wide[2,1]", 6.0, jd[5])
   // hessian_prime on sum(x*x) returns (primal, 2I). The implementation nests
   // reverse mode inside jacobian, so the input must be a 2D row vector.
   let (hv, hess) = @algodiff.hessian_prime(

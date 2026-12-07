@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.3.14] - 2026-12-07
+
+### Fixed
+
+- **非方阵 `jacobian` 返回转置形状**（本版主缺陷）：`algodiff/api.mbt` 的 `jacobian_prime` 在 `m > n` 分支把 n 个 JVP（各自 `[1, m]`）直接 `concatenate(axis=0)` 拼成 `[n, m]`；`m <= n` 分支把 m 个 JTV（各自 `[1, n]`）拼成 `[m, n]` 后又 `transpose` 成 `[n, m]`。两条路径实际都返回 J^T，只有方阵时 shape 相同才被掩盖，`hessian` 又因 H 对称一直正确。现在两个分支统一输出 `[m, n]` 的 J（`m > n` 补 `transpose`，`m <= n` 去掉 `transpose`），并在文档注明“shape `[m, n]`（outputs × inputs），与 Owl 一致”。
+- 既有用例 `algodiff/ad_coverage_test.mbt` 的 wide jacobian 段原本断言的是 J^T 布局（`jd[2] = 3`、`jd[3] = 4`），随本次修复改为断言 `shape == [3, 2]` 与 J 的行主序值（`jd[1] = 4`、`jd[2] = 2`、`jd[5] = 6`）——这条断言此前把错误方向“锁死”了。
+
+### Changed
+
+- `misc/countmin.mbt` 的 `cms_incr`/`cms_count` 删掉 `if raw < 0 { raw + s.w }` 回绕：`_hash31` 末尾 `& _bigprime`（2^31 - 1）已保证非负，两条负索引分支恒假。改为直接 `_hash31(x, ai, bi) % s.w` 并加注释说明为何不需要回绕。该文件覆盖率随之达 35/35 = 100%。
+
+### Added
+
+- `algodiff/jacobian_shape_test.mbt`（3 项）：tall `[3, 2]` 的 J 行主序 `[1, 4, 2, 5, 3, 6]`、wide `[1, 2]` 的 `[3, 2]` 形状、方阵非对称映射 `w^T = [[1, 3], [2, 4]]` 且 `hessian` 仍为 `2I`。
+- `ndarray/branch_arms_test.mbt`（4 项）：`get_slice` 负索引 `[[-1]]`、显式降序步长 `[[], [2, 0, -1]]`、无步长时按边界自动降序 `[[1, 0]]`；`scan` 在单元素 lane 上返回原样副本；`diag` 的 `k = ±5` 越界返回空与 `k = ±1` 正例；`trace` 的 tall `[4, 1]` 与 wide `[1, 4]`。
+- `stats/branch_arms_test.mbt`（4 项）：单元素 `variance`/`std` 为 0；`kendall_tau` 长度 < 2 抛错、完全一致对为 1.0；`sort(inc=false)` 降序；`gamma(-0.5)`、`log_gamma(-1.5)`、`log_gamma(-0.25)` 的负半轴反射值（用 Python `math.lgamma` 独立核对）。
+- `neural/neuron_parts_wbtest.mbt` 的 dropout 用例补一条 `train=false` 标量直通断言（不新增测试计数）。
+- `scripts/mutation_test.mjs` 新增 M39（非方阵 jacobian 丢掉 `transpose` 回到 J^T），共 39 个变异点。
+
+### Verified
+
+- `moon test --target all`：794 测试 × 4 后端全绿（共 3176 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5499/5528 = 99.5%**（0.3.13 为 5498/5532 = 99.4%；分母下降 4 因为删掉 count-min 两处死分支、jacobian 两处 `if` 合并）。`misc/countmin.mbt` 35/35、`ndarray/matrix.mbt` 84/87、`ndarray/slicing.mbt` 66/67。
+- 变异 **39/39 KILLED**（M39 首轮即被杀）。
+- 剩余未覆盖点仍是“构造器穷尽所需的通配/防御分支”（`ops_arr` 的 `primal_` 兜底、`reverse` 遍历的 `_ => continue`、`nn_backward_pool` 在 `Same` 填充下不可达的 `cnt == 0`），已在 `docs/assessment.md` 缺口表逐条标注，未用排除注释绕过门槛；`moon coverage report -f full_summary` 仍报 29 个“表达式/区域”级缺口，而 `-f caret` 只列 10 行，无工具可定位到行。
+
 ## [0.3.13] - 2026-12-07
 
 ### Fixed

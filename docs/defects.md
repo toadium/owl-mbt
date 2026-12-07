@@ -184,3 +184,24 @@
 | `relu_mask` 对 `DF`/`DR` 输入返回全零 | 原 `match primal_(x)` 的 `_` 分支不可达，嵌套节点被当未知类型。改为按构造器递归，前向/反向节点现在得到 primal 的真实子梯度；M37 锁定 |
 | `compute/graph.invalidate` 的 `stack.pop()` 配 `None => ()` | 栈非空由 while 保证，`None` 恒不可达；改用 `stack.remove(len - 1)` |
 | `concatenate` 前向分支对 `cp` 再 `match` | 两侧输入都是纯数组，`cp` 必为 `Arr`，分支是死代码；直接沿用最后一个前向操作数的 tag |
+
+## 0.3.14 主动审计（非方阵 jacobian 方向错误）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.14 覆盖率排查时，发现 `algodiff/ad_coverage_test.mbt` 的 wide jacobian 断言里 `jd[2] = 3` 与 `x·w` 的行主序不符，顺藤查出实现方向错误 |
+| 现象 | `jacobian(f, x)` 在输入维数与输出维数不相等时返回 J^T（形状 `[n, m]`），调用方按 `J[out][in]` 索引会整体错位；方阵时形状相同，错误被完全掩盖 |
+| 最小复现 | `f(x) = x·w`，`x: [1,2]`、`w = [[1,2],[3,4],[5,6]]`（`w^T = [[1,3,5],[2,4,6]]`），期望 `[3,2]` 的 `[[1,2],[3,4],[5,6]]`；实测返回 `[2,3]` 的 `[[1,3,5],[2,4,6]]` |
+| 根因 | `algodiff/api.mbt` 的 `jacobian_prime`：`m > n` 分支把 n 个 JVP（各自 `[1, m]`）直接 `concatenate(axis=0)`，得到 `[n, m]`；`m <= n` 分支把 m 个 JTV（各自 `[1, n]`）拼成 `[m, n]` 后又 `transpose` 成 `[n, m]`。两条路径都被写成“输出 J^T”，说明当初是按转置语义下的断言反向对齐的 |
+| 修复 | `m > n` 改为 `transpose(concatenate(jvps, axis=0))`；`m <= n` 去掉 `transpose`，直接 `concatenate`。两分支统一返回 `[m, n]` 的 J，`jacobian_prime` 文档补「shape `[m, n]`（outputs × inputs），与 Owl 一致」 |
+| 回归 | `algodiff/jacobian_shape_test.mbt`（3 项）：tall `[3,2]` 断言 `[1,4,2,5,3,6]`、wide `[1,2]` 断言 `[3,2]`、方阵非对称 `w^T = [[1,3],[2,4]]` 断言 J 为 `w^T` 且 `hessian` 仍 `2I`；`algodiff/ad_coverage_test.mbt` 的 wide 段改为 `shape == [3,2]`、`jd[1] = 4`、`jd[2] = 2`、`jd[5] = 6` |
+| 变异 | M39（`m > n` 分支丢掉 `transpose`，退回 J^T）首轮即被杀 |
+| 状态 | 已修复，常绿 |
+
+同批清理（未逃逸）：
+
+| 现象 | 结论 |
+| --- | --- |
+| `misc/countmin.mbt` 的 `cms_incr`/`cms_count` 各有一条 `if raw < 0 { raw + s.w }` | `_hash31` 末尾 `& _bigprime`（2^31 - 1）已保证非负，两条分支恒假；改为直接取模并加注释，该文件覆盖率达 35/35 |
+| `ndarray` 的 `get_slice` 负索引/降序步长、`diag` 越界偏移、`trace` 的 tall/wide 形状长期无用例 | 补 `ndarray/branch_arms_test.mbt`（4 项），行为与预期一致，属测试缺口而非实现缺陷 |
+| `stats` 的 `gamma`/`log_gamma` 负半轴反射、单样本方差、`kendall_tau` 长度守卫无用例 | 补 `stats/branch_arms_test.mbt`（4 项），常数用 Python `math.lgamma` 独立核对 |

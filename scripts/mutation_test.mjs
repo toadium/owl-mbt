@@ -51,6 +51,7 @@ const MUTATIONS = [
   { id: 'M36', file: 'algodiff/ops_piso.mbt', old: '    y = sum(y, axis=0, keep_dims=false)', new: '    y = sum(y, axis=1, keep_dims=false)', desc: 'broadcast leading-dim reduction uses the wrong axis' },
   { id: 'M37', file: 'algodiff/ops_siso.mbt', old: '    DF(ap, _, _) => relu_mask(ap)', new: '    DF(_, _, _) => F(0.0)', desc: 'relu mask drops forward nodes' },
   { id: 'M38', file: 'algodiff/ops_piso.mbt', old: '  let mut k = dim - 1', new: '  let mut k = 0', desc: 'stretched axes are reduced in the wrong order' },
+  { id: 'M39', file: 'algodiff/api.mbt', old: '    transpose(concatenate(jvps, axis=0))', new: '    concatenate(jvps, axis=0)', desc: 'non-square jacobian keeps the transposed shape' },
 ];
 
 function run() {

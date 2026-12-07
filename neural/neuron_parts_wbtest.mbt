@@ -33,6 +33,9 @@ test "dropout passes a scalar through in training mode" {
   let arr = @algodiff.pack_arr(@ndarray.ones([2]))
   let out2 = run_neuron([arr], Dropout(dropout_create(0.5)), train=false)
   @test.assert_eq([2], @algodiff.unpack_arr(out2).shape)
+  // Scalar input in inference mode takes the `else` arm directly.
+  let out3 = run_neuron([s], Dropout(dropout_create(0.5)), train=false)
+  @test.assert_eq(2.5, @algodiff.unpack_flt(out3))
 }
 
 ///|

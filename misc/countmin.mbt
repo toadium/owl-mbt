@@ -56,8 +56,8 @@ pub fn cms_init(epsilon : Double, delta : Double) -> CountMinSketch raise {
 pub fn cms_incr(s : CountMinSketch, x : Int32) -> Unit {
   for i in 0..<s.hash_fns.length() {
     let (_, ai, bi) = s.hash_fns[i]
-    let raw = _hash31(x, ai, bi) % s.w
-    let idx = if raw < 0 { raw + s.w } else { raw }
+    // _hash31 masks with 2^31-1, so the remainder is already in [0, w).
+    let idx = _hash31(x, ai, bi) % s.w
     s.tbl.val[i][idx] = s.tbl.val[i][idx] + 1
   }
 }
@@ -68,8 +68,7 @@ pub fn cms_count(s : CountMinSketch, x : Int32) -> Int32 {
   let mut min_val = 2147483647
   for i in 0..<s.hash_fns.length() {
     let (_, ai, bi) = s.hash_fns[i]
-    let raw = _hash31(x, ai, bi) % s.w
-    let idx = if raw < 0 { raw + s.w } else { raw }
+    let idx = _hash31(x, ai, bi) % s.w
     if s.tbl.val[i][idx] < min_val {
       min_val = s.tbl.val[i][idx]
     }

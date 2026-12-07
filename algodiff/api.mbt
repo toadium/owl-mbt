@@ -89,6 +89,7 @@ pub fn jacobianTv(f : (T) -> T raise, x : T, v : T) -> T raise {
 /// Assumes input and output are 2D row vectors of shape `[1, n]` and `[1, m]`.
 /// For 1D inputs, `m` or `n` defaults to 1. For 3D+ inputs, only the second
 /// dimension is used and higher dimensions are ignored.
+/// The jacobian has shape `[m, n]` (outputs x inputs), matching `Owl`.
 pub fn jacobian_prime(f : (T) -> T raise, x : T) -> (T, T) raise {
   let y = f(x)
   let y_shape = shape(y)
@@ -97,6 +98,7 @@ pub fn jacobian_prime(f : (T) -> T raise, x : T) -> (T, T) raise {
   let n = if x_shape.length() >= 2 { x_shape[1] } else { 1 }
   let jvps : Array[T] = []
   if m > n {
+    // One JVP per input basis vector: the columns of J, stacked as J^T.
     for i in 0..<n {
       let v_arr = @ndarray.zeros([1, n])
       @ndarray.set(v_arr, [0, i], 1.0)
@@ -104,6 +106,7 @@ pub fn jacobian_prime(f : (T) -> T raise, x : T) -> (T, T) raise {
       jvps.push(jvp)
     }
   } else {
+    // One JTV per output basis vector: the rows of J.
     for i in 0..<m {
       let v_arr = @ndarray.zeros([1, m])
       @ndarray.set(v_arr, [0, i], 1.0)
@@ -112,9 +115,9 @@ pub fn jacobian_prime(f : (T) -> T raise, x : T) -> (T, T) raise {
     }
   }
   let z = if m > n {
-    concatenate(jvps, axis=0)
-  } else {
     transpose(concatenate(jvps, axis=0))
+  } else {
+    concatenate(jvps, axis=0)
   }
   (primal(y), z)
 }
