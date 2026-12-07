@@ -296,9 +296,9 @@ pub fn of_array(Array[Double], Array[Int32]) -> Ndarray
 
 pub fn of_arrays(Array[Array[Double]]) -> Ndarray
 
-pub fn of_cols(Array[Ndarray]) -> Ndarray
+pub fn of_cols(Array[Ndarray]) -> Ndarray raise
 
-pub fn of_rows(Array[Ndarray]) -> Ndarray
+pub fn of_rows(Array[Ndarray]) -> Ndarray raise
 
 pub fn one_hot(Int32, Ndarray) -> Ndarray
 

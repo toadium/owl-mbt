@@ -250,3 +250,23 @@
 | `is_triu` / `is_tril` / `is_diag` / `is_symmetric` 传一维向量直接读 `shape[1]` panic | 非 2-D 返回 `false`；向量既非三角也非对角，签名不变 |
 | `linalg.trace` / `ndarray.trace` 传一维向量 panic | 改 `raise InvalidArgument("trace: input must be 2-D")`，`compute` 的 `Trace` 节点本就先 `_require_rank` |
 | `ndarray.diag` 传一维向量 panic | 改 `raise InvalidArgument("diag: input must be 2-D")`，与 `get`/`set`、`row`/`rows` 守卫统一 |
+
+## 0.3.17 主动审计（of_rows/of_cols 的行长契约）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.17 走查 `ndarray/matrix.mbt` 剩余缺口时，看到 `of_rows` 用 `arrs[0].shape[0]` 当列宽 |
+| 现象 | 传入的「行」不是一维时，`shape[0]` 与数据长度不一致：`of_rows([of_array([1,2],[1,2]), of_array([3],[1])])` 返回 `[2, 1]`，第二个元素被静默丢弃；长度不齐时 `of_cols` 读穿短缓冲区 panic |
+| 最小复现 | 上面两行；探针在 `linalg/probe_test.mbt`（临时文件，已删）里跑出 `of_rows ragged: [2, 1]` 与 `of_cols` 的 `PanicError` |
+| 根因 | `ndarray/matrix.mbt` 的 `of_rows`/`of_cols` 把「元素个数」与「元素长度」混用：列宽取 `shape[0]` 而不是数据长度，且没有校验每个元素一维、等长 |
+| 修复 | 两者统一要求元素一维且长度一致，否则 `InvalidArgument`；空列表返回 `[0, 0]`；签名改 `raise`，`pkg.generated.mbti` 同步 |
+| 回归 | `ndarray/matrix_guard_test.mbt` 的「of_rows and of_cols require 1-D rows of equal length」：等长正例逐元素核对、空列表、行长不齐、首个元素二维、后续元素二维五类输入 |
+| 变异 | M51–M54（首元素/后续元素的秩守卫）全部 KILLED；M51/M54 首跑 SURVIVED，因为用例只把二维元素放在第二个位置，补单元素用例后才杀掉 |
+| 状态 | 已修复，常绿 |
+
+同批锁定（行为正确、此前无用例）：
+
+| 项 | 内容 |
+| --- | --- |
+| 0×0 矩阵 | `det = 1`（空乘积）、`logdet = 0`、`rank = 0`、`trace = 0`、`lu`/`inv`/`chol`/`qr` 均 `[0, 0]`、`linsolve_lu(0×0, 0×1) = [0, 1]` |
+| 回归 | `linalg/linalg_edge_test.mbt` 的「0x0 matrices follow the empty-product convention instead of panicking」逐条断言，避免后续重构把空输入“优化”成抛错或 panic |

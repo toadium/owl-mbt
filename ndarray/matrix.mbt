@@ -103,9 +103,26 @@ pub fn to_rows(x : Ndarray) -> Array[Ndarray] {
 
 ///|
 /// Convert array of row ndarrays to 2D array.
-pub fn of_rows(arrs : Array[Ndarray]) -> Ndarray {
+/// Every element must be a 1-D vector of the same length; otherwise the result
+/// would either drop tail elements (the old code took the *row count* of the
+/// first element as the column width) or read past a shorter row. Both cases
+/// now raise `InvalidArgument`. An empty list yields `[0, 0]`.
+pub fn of_rows(arrs : Array[Ndarray]) -> Ndarray raise {
   let r = arrs.length()
-  let c = if r > 0 { arrs[0].shape[0] } else { 0 }
+  if r == 0 {
+    return { shape: [0, 0], data: FixedArray::make(0, 0.0), }
+  }
+  if arrs[0].shape.length() != 1 {
+    raise @core.OwlError::InvalidArgument("of_rows: rows must be 1-D")
+  }
+  let c = arrs[0].shape[0]
+  for i in 1..<r {
+    if arrs[i].shape.length() != 1 || arrs[i].shape[0] != c {
+      raise @core.OwlError::InvalidArgument(
+        "of_rows: rows must all have the same length",
+      )
+    }
+  }
   let data = FixedArray::make(r * c, 0.0)
   for i in 0..<r {
     for j in 0..<c {
@@ -131,9 +148,25 @@ pub fn to_cols(x : Ndarray) -> Array[Ndarray] {
 
 ///|
 /// Convert array of column ndarrays to 2D array.
-pub fn of_cols(arrs : Array[Ndarray]) -> Ndarray {
+/// Same contract as `of_rows`: every element must be a 1-D vector of equal
+/// length, otherwise `InvalidArgument` (a ragged column used to read past the
+/// shorter buffer). An empty list yields `[0, 0]`.
+pub fn of_cols(arrs : Array[Ndarray]) -> Ndarray raise {
   let c = arrs.length()
-  let r = if c > 0 { arrs[0].shape[0] } else { 0 }
+  if c == 0 {
+    return { shape: [0, 0], data: FixedArray::make(0, 0.0), }
+  }
+  if arrs[0].shape.length() != 1 {
+    raise @core.OwlError::InvalidArgument("of_cols: columns must be 1-D")
+  }
+  let r = arrs[0].shape[0]
+  for j in 1..<c {
+    if arrs[j].shape.length() != 1 || arrs[j].shape[0] != r {
+      raise @core.OwlError::InvalidArgument(
+        "of_cols: columns must all have the same length",
+      )
+    }
+  }
   let data = FixedArray::make(r * c, 0.0)
   for j in 0..<c {
     for i in 0..<r {

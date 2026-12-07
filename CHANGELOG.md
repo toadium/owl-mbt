@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.17] - 2026-12-07
+
+### Fixed
+
+- **`of_rows` / `of_cols` 用首个元素的「行数」当行长（真实缺陷）**：两者都写 `let c = arrs[0].shape[0]`。传入 `[1, 2]` 这种一维长度 2、但要按「一行两列」解释的元素时，`shape[0]` 是 1，于是结果变成 `[n, 1]`,第二列被**静默丢弃**（探针实测 `of_rows([of_array([1,2],[1,2]), of_array([3],[1])])` 返回 `[2, 1]` 且值错位）；长度不齐时则读穿短缓冲区直接 panic（`of_cols` 探针确认）。
+- 现在两者都要求「每个元素必须是一维、且长度一致」，否则 `raise InvalidArgument`（`of_rows: rows must be 1-D` / `rows must all have the same length`，`of_cols` 对应列语义）；空列表明确返回 `[0, 0]`。签名改为 `raise`，`pkg.generated.mbti` 同步。
+
+### Added
+
+- `ndarray/matrix_guard_test.mbt` 追加 1 项：等长一维行的正例（逐元素核对）、空列表 `[0, 0]`、行长不齐/首个元素为二维/后续元素为二维四类输入全部抛错。
+- `linalg/linalg_edge_test.mbt` 追加 1 项 **0×0 契约**：`det = 1`（空乘积）、`logdet = 0`、`rank = 0`、`trace = 0`、`lu`/`inv`/`chol`/`qr` 均返回 `[0, 0]`、`linsolve_lu(0×0, [0,1])` 返回 `[0, 1]`——这些行为本来就是对的，但此前没有任何用例，属于随时可能被“修坏”的隐性契约。
+- `scripts/mutation_test.mjs` 新增 M51–M54：`of_rows`/`of_cols` 对首元素与后续元素的秩守卫，共 54 个变异点。
+
+### Verified
+
+- `moon test --target all`：806 测试 × 4 后端全绿（共 3224 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5552/5579 = 99.5%**（0.3.16 为 5540/5569）；`ndarray/matrix.mbt` 96 → 108/109、`linalg/linalg.mbt` 184/187。
+- 变异 **54/54 KILLED**。M51/M54 第一次跑时 SURVIVED：用例只把二维元素放在**第二个**位置，被「后续元素」守卫接住了，首元素守卫没被测到；补上 `of_rows([matrix_row])` 单元素用例后才杀掉。
+
 ## [0.3.16] - 2026-12-07
 
 ### Fixed

@@ -224,3 +224,24 @@ test "trace rejects non-2D input" {
   let m = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [2, 2])
   @test.assert_eq(5.0, @linalg.trace(m))
 }
+
+///|
+test "0x0 matrices follow the empty-product convention instead of panicking" {
+  let z = @ndarray.zeros([0, 0])
+  // det of the empty product is 1, log|det| is 0.
+  @test.assert_eq(1.0, @linalg.det(z))
+  @test.assert_eq(0.0, @linalg.logdet(z))
+  @test.assert_eq(0, @linalg.rank(z))
+  @test.assert_eq(0.0, @linalg.trace(z))
+  let (l, u, piv) = @linalg.lu(z)
+  @test.assert_eq([0, 0], l.shape)
+  @test.assert_eq([0, 0], u.shape)
+  @test.assert_eq(0, piv.length())
+  @test.assert_eq([0, 0], @linalg.inv(z).shape)
+  @test.assert_eq([0, 0], @linalg.chol(z).shape)
+  let (q, r) = @linalg.qr(z)
+  @test.assert_eq([0, 0], q.shape)
+  @test.assert_eq([0, 0], r.shape)
+  // Solving an empty system with one right-hand side keeps the column count.
+  @test.assert_eq([0, 1], @linalg.linsolve_lu(z, @ndarray.zeros([0, 1])).shape)
+}

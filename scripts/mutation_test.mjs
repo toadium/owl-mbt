@@ -63,6 +63,10 @@ const MUTATIONS = [
   { id: 'M48', file: 'ndarray/matrix.mbt', old: '  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument("diag: input must be 2-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("diag: input must be 2-D")', desc: 'diag reads shape[1] of a vector' },
   { id: 'M49', file: 'linalg/svd.mbt', old: '    if s[j] == 0.0 {', new: '    if false {', desc: 'zero singular values leave zero U columns' },
   { id: 'M50', file: 'linalg/svd.mbt', old: '          if jj != j {', new: '          if false {', desc: 'fallback U column skips the Gram-Schmidt projection' },
+  { id: 'M51', file: 'ndarray/matrix.mbt', old: '  if arrs[0].shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument("of_rows: rows must be 1-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("of_rows: rows must be 1-D")', desc: 'of_rows accepts a 2-D row' },
+  { id: 'M52', file: 'ndarray/matrix.mbt', old: '    if arrs[i].shape.length() != 1 || arrs[i].shape[0] != c {', new: '    if arrs[i].shape[0] != c {', desc: 'of_rows skips the rank check on later rows' },
+  { id: 'M53', file: 'ndarray/matrix.mbt', old: '    if arrs[j].shape.length() != 1 || arrs[j].shape[0] != r {', new: '    if arrs[j].shape[0] != r {', desc: 'of_cols skips the rank check on later columns' },
+  { id: 'M54', file: 'ndarray/matrix.mbt', old: '  if arrs[0].shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument("of_cols: columns must be 1-D")', new: '  if false {\n    raise @core.OwlError::InvalidArgument("of_cols: columns must be 1-D")', desc: 'of_cols accepts a 2-D column' },
 ];
 
 function run() {
