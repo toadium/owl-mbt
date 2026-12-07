@@ -41,9 +41,6 @@ pub fn get(x : Ndarray, index : Array[Int32]) -> Double raise {
       flat_index(index, st)
     }
   }
-  if idx < 0 || idx >= x.data.length() {
-    raise @core.OwlError::InvalidArgument("index out of bounds")
-  }
   x.data[idx]
 }
 
@@ -65,9 +62,6 @@ pub fn set(x : Ndarray, index : Array[Int32], value : Double) -> Unit raise {
       let st = calc_strides(x.shape)
       flat_index(index, st)
     }
-  }
-  if idx < 0 || idx >= x.data.length() {
-    raise @core.OwlError::InvalidArgument("index out of bounds")
   }
   x.data[idx] = value
 }

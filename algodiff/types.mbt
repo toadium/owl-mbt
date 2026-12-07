@@ -116,11 +116,14 @@ pub fn adjval(x : T) -> T raise {
 
 ///|
 /// Get the shape of an AD node.
-pub fn shape(x : T) -> Array[Int32] raise {
-  match primal_(x) {
+pub fn shape(x : T) -> Array[Int32] {
+  // Recursing on the constructors keeps the match exhaustive: `primal_`
+  // always bottoms out at `F` or `Arr`, so a wildcard arm would be dead code.
+  match x {
     F(_) => []
     Arr(ap) => ap.shape
-    _ => raise @core.OwlError::InvalidArgument("shape: not a valid node")
+    DF(ap, _, _) => shape(ap)
+    DR(ap, _, _, _, _, _) => shape(ap)
   }
 }
 

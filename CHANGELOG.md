@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.3.12] - 2026-12-07
+
+### Changed
+
+- **`algodiff.shape` 去掉不可达分支**：原来 `match primal_(x) { F | Arr | _ => raise }`，而 `primal_` 必然递归到 `F`/`Arr`，`_` 分支永不执行。改为按构造器递归（`DF`/`DR` 各自下沉一层），`shape` 因此不再需要 `raise`，`arr_shape` 的 `raise` 也一并去掉。
+- **`algodiff.copy_primal_` 去掉不可达分支并改为递归剥离**：`match primal(x)` 之后的 `_` 分支同样不可达。改为按构造器匹配，嵌套 `DF`/`DR` 递归剥离，返回值不再与输入的 primal 数组共享引用（此前 `_` 分支的注释已承认只剥一层）。
+- 删除 `ndarray.get` / `ndarray.set` 中逐维校验之后的扁平范围检查（`idx < 0 || idx >= data.length()`），该检查在 `_check_index` 之后恒为假，属 0.3.11 自身引入的死分支。
+
+### Added
+
+- `algodiff/piso_matmul_test.mbt`（3 项）：双标量 `matmul`（`ff_aa`）、同节点前向 `matmul(v, v)`（`df_dab`，梯度 `2x`）、标量×前向节点（`df_da` 混合）。
+- `algodiff/primal_edge_test.mbt`（6 项）：标量 `arr_shape` 为空、`is_float`/`is_arr` 穿透 `DF`（含 Owl 语义下 `is_arr` 对标量返回 `true` 的怪癖）、`adjref`/`reset_zero` 拒绝前向节点、`copy_primal_` 剥离前向节点、反向节点上的 `adjref`/`shape`/`copy_primal_`。
+- `algodiff/softplus_edge_test.mbt`（2 项）：`x < -20` 的 `exp(x)` 饱和分支、`x = 0` 的中间区间精度。
+- `stats/quantile_edge_test.mbt`（2 项）：`p < 0` / `p > 1` 抛 `InvalidArgument`、空数组经 `quantile`/`percentile`/`median` 三条入口抛错。
+- `stats/gamma_prng_edge_test.mbt`（3 项）：Marsaglia-Tsang 的 `shape < 1` 分支（200 次 `std_gamma_rvs(0.5)`，均值≈0.5）、`shape >= 1` 的 log 检验接受分支（400 次 `std_gamma_rvs(2.0)`，均值≈2.0）、`prng_self_init` 重置后取值落在 `[0,1)`。
+- `ndarray/fft_guard_test.mbt`（4 项）：`ifft` 拒绝非 1-D、长度不匹配、非 2 的幂，以及 4 点 `fft`→`ifft` 往返。
+- `misc/log_format_test.mbt`（3 项）：Debug/Warn/Fatal 各自的 ANSI 颜色码、`colorful = false` 的纯文本回退、级别阈值过滤。
+- `misc/utils_edge_test.mbt`（1 项）：`approx_equal_rel` 的两个 `max(|a|,|b|)` 分支、大数吸收、真正不相等的用例。
+- `scripts/mutation_test.mjs` 新增 M33（quantile 上界守卫）、M34（ifft 的 2 的幂守卫）、M35（softplus 负饱和），共 35 个变异点。
+
+### Verified
+
+- `moon test --target all`：734 测试 × 4 后端全绿（共 2936 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5432/5539 = 98.1%**（0.3.11 为 97.4%）；`algodiff/ops_piso_ext.mbt` 22/22、`algodiff/ops_siso_ext.mbt` 49/49、`algodiff/types.mbt` 80/80、`algodiff/creation.mbt` 21/21、`misc/log.mbt` 37/37、`misc/utils.mbt` 36/36、`stats/dist.mbt` 67/67、`stats/quantile.mbt` 21/21、`stats/prng.mbt` 26/26、`ndarray/fft.mbt` 37/37 全部达 100%。
+- 变异 **35/35 KILLED**（M33–M35 首轮即被杀）。
+
 ## [0.3.11] - 2026-12-07
 
 ### Fixed

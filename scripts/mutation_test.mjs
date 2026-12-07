@@ -45,6 +45,9 @@ const MUTATIONS = [
   { id: 'M30', file: 'ndarray/iteration.mbt', old: 'for j in 1..<ax_len {', new: 'for j in 2..<ax_len {', desc: 'scan skips the first step of each lane' },
   { id: 'M31', file: 'ndarray/creation.mbt', old: 'if index[i] < 0 || index[i] >= shape[i] {', new: 'if false && (index[i] < 0 || index[i] >= shape[i]) {', desc: 'per-dimension index guard disabled' },
   { id: 'M32', file: 'algodiff/ops_arr2.mbt', old: 'raise @core.OwlError::InvalidArgument("concatenate: expects array inputs")', new: 'first', desc: 'concatenate silently accepts scalars' },
+  { id: 'M33', file: 'stats/quantile.mbt', old: 'if p < 0.0 || p > 1.0 {', new: 'if p < 0.0 {', desc: 'quantile upper probability bound dropped' },
+  { id: 'M34', file: 'ndarray/fft.mbt', old: 'if n < 1 || (n & (n - 1)) != 0 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', new: 'if n < 1 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', desc: 'ifft power-of-two guard disabled' },
+  { id: 'M35', file: 'algodiff/ops_siso_ext.mbt', old: '} else if v < -20.0 {\n        F(@math.exp(v))', new: '} else if v < -20.0 {\n        F(0.0)', desc: 'softplus negative saturation zeroed' },
 ];
 
 function run() {

@@ -91,6 +91,14 @@
 
 证据：`algodiff/ad_coverage_test.mbt`（14 项）。差分断言是「相对 1e-4 逐元素对比」，ReLU 在 `0.7/1.1/1.6/2.2` 上的旧实现会给出 `fd 1.0 / ad 0`，不是靠手写常数而是靠有限差分自动暴露。
 
+### 0.3.12 主动审计（不可达分支与死检查）
+
+| 现象 | 结论 |
+| --- | --- |
+| `algodiff.shape` 的 `_ => raise "shape: not a valid node"` 永不执行 | `primal_` 递归到 `F`/`Arr` 才返回，`match` 的 `_` 恒不可达；改为按构造器递归（`DF`/`DR` 各下沉一层），`shape` / `arr_shape` 去掉 `raise`；新增反向节点 `shape` 用例 |
+| `algodiff.copy_primal_` 的 `_ => primal(x)` 永不执行，且注释自承只剥一层、内部引用共享 | 改为按构造器递归剥离，返回值不再与输入数组共享引用；新增前向/反向节点 `copy_primal_` 用例（`algodiff/primal_edge_test.mbt`） |
+| `ndarray.get` / `set` 在 `_check_index` 之后的 `idx < 0 || idx >= data.length()` 恒为假 | 0.3.11 引入逐维校验后遗留的死检查，删除；原有逐维越界用例仍覆盖 M31 |
+
 ### 0.3.11 已修复：累计扫描空操作与多维索引别名
 
 | 编号 | 现象 | 根因 | 修复 | 回归 |

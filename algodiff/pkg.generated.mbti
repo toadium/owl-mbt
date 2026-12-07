@@ -17,7 +17,7 @@ pub fn adjref(T) -> @ref.Ref[T] raise
 
 pub fn adjval(T) -> T raise
 
-pub fn arr_shape(T) -> Array[Int32] raise
+pub fn arr_shape(T) -> Array[Int32]
 
 pub fn concatenate(Array[T], axis? : Int32) -> T raise
 
@@ -111,7 +111,7 @@ pub fn reverse_push(T, T) -> Unit raise
 
 pub fn reverse_reset(T) -> Unit raise
 
-pub fn shape(T) -> Array[Int32] raise
+pub fn shape(T) -> Array[Int32]
 
 pub fn sigmoid(T) -> T raise
 
