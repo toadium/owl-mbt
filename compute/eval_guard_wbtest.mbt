@@ -56,6 +56,19 @@ test "eval Row rejects rank > 2" {
 }
 
 ///|
+test "eval Row rejects a 2-D input with zero rows" {
+  let empty = @ndarray.zeros([0, 2])
+  // Row used to read row 0 of an empty buffer (panic); it must raise instead.
+  @test.assert_eq(
+    true,
+    _eg_raises(fn() raise { eval_node(Op::Row, [empty]) |> ignore }),
+  )
+  // Shape inference must not claim the impossible `[1, 2]` either.
+  @test.assert_eq([None], infer_shape(Op::Row, [[Some([0, 2])]]))
+  @test.assert_eq([Some([1, 2])], infer_shape(Op::Row, [[Some([3, 2])]]))
+}
+
+///|
 test "eval Rows requires 2D input" {
   let v = _eg_arr([1.0, 2.0], [2])
   @test.assert_eq(

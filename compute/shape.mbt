@@ -596,7 +596,9 @@ fn _infer_shape_row(
     Some(s) =>
       match s.length() {
         1 => [Some([1, s[0]])]
-        2 => [Some([1, s[1]])]
+        // A 2-D input with zero rows has no row 0 to take: report `None`
+        // instead of the impossible `[1, cols]`.
+        2 => if s[0] > 0 { [Some([1, s[1]])] } else { [None] }
         _ => [None]
       }
   }

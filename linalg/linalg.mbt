@@ -96,11 +96,10 @@ pub fn trace(x : @ndarray.Ndarray) -> Double {
 /// handle it, e.g. `det` turns it into a result of 0.0).
 fn _lu_decompose(
   a : FixedArray[Double],
-  m : Int32,
   n : Int32,
 ) -> (FixedArray[Double], Array[Int32], Int32) raise {
   let lu_data = FixedArray::make(n * n, 0.0)
-  for i in 0..<m {
+  for i in 0..<n {
     for j in 0..<n {
       lu_data[i * n + j] = a[i * n + j]
     }
@@ -172,7 +171,7 @@ pub fn lu(
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("lu: matrix must be square")
   }
-  let (lu_data, indx, _) = _lu_decompose(a.data, n, n)
+  let (lu_data, indx, _) = _lu_decompose(a.data, n)
   let l_data = FixedArray::make(n * n, 0.0)
   for i in 0..<n {
     l_data[i * n + i] = 1.0
@@ -195,9 +194,7 @@ pub fn det(a : @ndarray.Ndarray) -> Double raise {
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("det: matrix must be square")
   }
-  let (lu_data, _, nswaps) = _lu_decompose(a.data, n, n) catch {
-    _ => return 0.0
-  }
+  let (lu_data, _, nswaps) = _lu_decompose(a.data, n) catch { _ => return 0.0 }
   let sign = if nswaps % 2 == 0 { 1.0 } else { -1.0 }
   let mut result = sign
   for i in 0..<n {
@@ -217,7 +214,7 @@ pub fn logdet(a : @ndarray.Ndarray) -> Double raise {
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("logdet: matrix must be square")
   }
-  let (lu_data, _, _) = _lu_decompose(a.data, n, n) catch {
+  let (lu_data, _, _) = _lu_decompose(a.data, n) catch {
     _ => raise @core.OwlError::InvalidArgument("logdet: singular matrix")
   }
   let mut result = 0.0
@@ -288,6 +285,8 @@ pub fn inv(a : @ndarray.Ndarray) -> @ndarray.Ndarray raise {
 /// Solve Ax = b using LU decomposition.
 /// a: n×n matrix, b: n×m matrix (m columns of right-hand sides).
 /// Returns x: n×m solution matrix.
+/// A 1-D `b` is rejected (`InvalidArgument`) rather than silently panicking on
+/// `b.shape[1]`; reshape it to `[n, 1]` to solve for a single vector.
 pub fn linsolve_lu(
   a : @ndarray.Ndarray,
   b : @ndarray.Ndarray,
@@ -296,11 +295,14 @@ pub fn linsolve_lu(
   if a.shape[1] != n {
     raise @core.OwlError::InvalidArgument("linsolve_lu: A must be square")
   }
+  if b.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("linsolve_lu: b must be a 2-D matrix")
+  }
   if b.shape[0] != n {
     raise @core.OwlError::InvalidArgument("linsolve_lu: dimension mismatch")
   }
   let m = b.shape[1]
-  let (lu_data, indx, _) = _lu_decompose(a.data, n, n) catch {
+  let (lu_data, indx, _) = _lu_decompose(a.data, n) catch {
     _ => raise @core.OwlError::InvalidArgument("linsolve_lu: singular matrix")
   }
   let x_data = FixedArray::make(n * m, 0.0)

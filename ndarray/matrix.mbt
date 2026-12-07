@@ -12,7 +12,17 @@ pub fn col_num(x : Ndarray) -> Int32 {
 
 ///|
 /// Extract a single row.
-pub fn row(x : Ndarray, i : Int32) -> Ndarray {
+/// Raises `InvalidArgument` for a non-2D input and `OutOfRange` when `i` is
+/// outside `0 ..< row_num(x)`; previously the index was used unguarded and a
+/// bad value read past the buffer.
+pub fn row(x : Ndarray, i : Int32) -> Ndarray raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("row: input must be 2-D")
+  }
+  let r = x.shape[0]
+  if i < 0 || i >= r {
+    raise @core.OwlError::OutOfRange(index=i, bound=r)
+  }
   let cols = x.shape[1]
   let data = FixedArray::make(cols, 0.0)
   for j in 0..<cols {
@@ -23,16 +33,29 @@ pub fn row(x : Ndarray, i : Int32) -> Ndarray {
 
 ///|
 /// Extract multiple rows.
-pub fn rows(x : Ndarray, indices : Array[Int32]) -> Ndarray {
+/// Every index is validated (`OutOfRange`) before any element is read, so a bad
+/// index can no longer read past the buffer; non-2D input raises
+/// `InvalidArgument`.
+pub fn rows(x : Ndarray, indices : Array[Int32]) -> Ndarray raise {
+  if x.shape.length() != 2 {
+    raise @core.OwlError::InvalidArgument("rows: input must be 2-D")
+  }
   let cols = x.shape[1]
-  let r = indices.length()
-  let data = FixedArray::make(r * cols, 0.0)
-  for k in 0..<r {
+  let r = x.shape[0]
+  for k in 0..<indices.length() {
+    let idx = indices[k]
+    if idx < 0 || idx >= r {
+      raise @core.OwlError::OutOfRange(index=idx, bound=r)
+    }
+  }
+  let out = indices.length()
+  let data = FixedArray::make(out * cols, 0.0)
+  for k in 0..<out {
     for j in 0..<cols {
       data[k * cols + j] = x.data[indices[k] * cols + j]
     }
   }
-  { shape: [r, cols], data, }
+  { shape: [out, cols], data, }
 }
 
 ///|

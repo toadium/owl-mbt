@@ -350,7 +350,14 @@ fn eval_node(
       let shape = @ndarray.shape(inputs[0])
       match shape.length() {
         1 => @ndarray.reshape(inputs[0], [1, shape[0]])
-        2 => @ndarray.rows(inputs[0], [0])
+        2 =>
+          if shape[0] == 0 {
+            raise @core.OwlError::InvalidArgument(
+              "Row requires a non-empty input",
+            )
+          } else {
+            @ndarray.rows(inputs[0], [0])
+          }
         _ =>
           raise @core.OwlError::InvalidArgument("Row requires a 1D or 2D input")
       }

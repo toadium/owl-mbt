@@ -322,11 +322,11 @@ pub fn reverse(Ndarray) -> Ndarray
 
 pub fn round(Ndarray) -> Ndarray
 
-pub fn row(Ndarray, Int32) -> Ndarray
+pub fn row(Ndarray, Int32) -> Ndarray raise
 
 pub fn row_num(Ndarray) -> Int32
 
-pub fn rows(Ndarray, Array[Int32]) -> Ndarray
+pub fn rows(Ndarray, Array[Int32]) -> Ndarray raise
 
 pub fn scalar_add(Double, Ndarray) -> Ndarray
 

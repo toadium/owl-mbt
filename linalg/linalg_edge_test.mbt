@@ -84,6 +84,23 @@ test "square-matrix guards" {
 }
 
 ///|
+test "linsolve_lu rejects a 1-D right-hand side instead of panicking" {
+  let a = @ndarray.of_array([2.0, 0.0, 0.0, 2.0], [2, 2])
+  // [n] used to reach `b.shape[1]` and abort the process; it must be a raise.
+  @test.assert_eq(
+    true,
+    _lg_raises_invalid(fn() raise {
+      let _ = @linalg.linsolve_lu(a, @ndarray.of_array([4.0, 6.0], [2]))
+    }),
+  )
+  // The documented [n, 1] form still solves.
+  let x = @linalg.linsolve_lu(a, @ndarray.of_array([4.0, 6.0], [2, 1]))
+  @test.assert_eq([2, 1], x.shape)
+  @test.assert_eq(2.0, x.data[0])
+  @test.assert_eq(3.0, x.data[1])
+}
+
+///|
 test "singular matrices are reported, not approximated" {
   let z = @ndarray.zeros([2, 2])
   // `det` documents 0 for an exactly singular matrix.

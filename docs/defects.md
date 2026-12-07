@@ -205,3 +205,27 @@
 | `misc/countmin.mbt` 的 `cms_incr`/`cms_count` 各有一条 `if raw < 0 { raw + s.w }` | `_hash31` 末尾 `& _bigprime`（2^31 - 1）已保证非负，两条分支恒假；改为直接取模并加注释，该文件覆盖率达 35/35 |
 | `ndarray` 的 `get_slice` 负索引/降序步长、`diag` 越界偏移、`trace` 的 tall/wide 形状长期无用例 | 补 `ndarray/branch_arms_test.mbt`（4 项），行为与预期一致，属测试缺口而非实现缺陷 |
 | `stats` 的 `gamma`/`log_gamma` 负半轴反射、单样本方差、`kendall_tau` 长度守卫无用例 | 补 `stats/branch_arms_test.mbt`（4 项），常数用 Python `math.lgamma` 独立核对 |
+
+## 0.3.15 主动审计（三处 panic 面收口）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.15 检查 `linalg`/`compute`/`ndarray` 剩余缺口时，沿“公开函数里有没有未校验的 `shape[k]`”逐条走查 |
+| 现象 | `linsolve_lu(A, b)` 传入一维 `b` 时进程直接 `PanicError` 中止，不是抛错；`eval_node(Op::Row, [zeros([0, 2])])` 同样 panic |
+| 最小复现 | `linsolve_lu(of_array([1,0,0,1],[2,2]), of_array([1,2],[2]))`；`eval_node(Op::Row, [zeros([0, 2])])` |
+| 根因 | `linsolve_lu` 先校验 `b.shape[0] != n`（一维恰好通过），随后读 `b.shape[1]`；`Row` 的 `2 =>` 分支无条件取第 0 行，零行输入没有第 0 行。两者都把“形状先验”当作不变量，没有在入口挡住 |
+| 修复 | `linsolve_lu` 前置 `b.shape.length() != 2` 抛 `InvalidArgument("linsolve_lu: b must be a 2-D matrix")`；`Row` 在 `shape[0] == 0` 时抛 `InvalidArgument("Row requires a non-empty input")`；`_infer_shape_row` 对零行输入返回 `[None]`，不再报不可能的 `[1, cols]` |
+| 回归 | `linalg/linalg_edge_test.mbt` 的「linsolve_lu rejects a 1-D right-hand side」；`compute/eval_guard_wbtest.mbt` 的「eval Row rejects a 2-D input with zero rows」（含 `infer_shape` 两态断言） |
+| 变异 | M40（去掉一维右端守卫）、M41（去掉零行守卫）、M42（形状推断改回恒报 `[1, cols]`）首轮即被杀 |
+| 状态 | 已修复，常绿 |
+
+同批处理（未逃逸）：
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 同上走查中发现 `row`/`rows` 直接用调用方给的索引算偏移 |
+| 现象 | `@ndarray.row(a, -1)`、`rows(a, [0, 3])` 不校验，native 越界 panic，等价于读坏内存 |
+| 修复 | 先校验秩为 2（`InvalidArgument`），再逐索引 `OutOfRange`；空索引列表保持合法，返回 `[0, cols]`。签名改为 `raise`，`pkg.generated.mbti` 同步 |
+| 回归 | `ndarray/matrix_guard_test.mbt`（2 项）：负索引/越界/非 2-D 全部拒绝，正例逐元素核对，空选择保留列宽 |
+| 变异 | M43（`row` 丢负索引守卫）、M44（`rows` 丢负索引守卫）首轮即被杀 |
+| 附带 | `_lu_decompose` 的 `m` 参数从未被真正使用（按 `n*n` 分配、按 `m*n` 拷贝，`m > n` 会写穿缓冲区），随本版删除；四个调用方均只传 `n` |

@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.15] - 2026-12-07
+
+### Fixed
+
+- **`linsolve_lu` 的一维右端项直接 panic**（本版主缺陷）：函数先校验 `b.shape[0] != n`（一维向量恰好通过），随后读 `b.shape[1]` 取列数——一维输入的 `shape` 只有一项，native 直接 `PanicError` 中止进程，wasm/js 拿到越界值。现在前置 `b.shape.length() != 2` 抛 `InvalidArgument("linsolve_lu: b must be a 2-D matrix")`，文档注明「向量解请 reshape 成 `[n, 1]`」。
+- **计算图 `Row` 在零行二维输入上 panic**：`eval_node(Op::Row, [zeros([0, 2])])` 走 `2 => @ndarray.rows(x, [0])`，读第 0 行的空缓冲区越界。现在 `shape[0] == 0` 时抛 `InvalidArgument("Row requires a non-empty input")`。
+- **`Row` 的形状推断对零行输入撒谎**：`_infer_shape_row` 对任意 2-D 输入都报 `[1, cols]`，`[0, c]` 也报 `[1, c]`，而这样的输出根本取不到。现在 `s[0] > 0` 才给 `[1, cols]`，否则 `[None]`，与 `eval` 的拒绝保持一致。
+- **`row` / `rows` 的索引未校验（越界读写）**：`@ndarray.row(a, -1)` 用负索引计算偏移后直接读 `data`，`rows` 里任一坏索引同理；native 越界 panic，等价于读坏内存。两者现在先校验秩为 2（`InvalidArgument`），再逐索引校验 `0 <= idx < row_num(x)`（`OutOfRange`），空索引列表仍合法返回 `[0, cols]`。签名相应改为 `raise`（与 0.3.11 的 `get`/`set` 守卫一致），`pkg.generated.mbti` 已同步。
+
+### Changed
+
+- `linalg` 私有 `_lu_decompose` 删掉从未使用的 `m` 参数：它按 `FixedArray::make(n * n, ...)` 分配却按 `m * n` 拷贝，`m > n` 时会写穿缓冲区。四个调用方（`lu`/`det`/`logdet`/`linsolve_lu`）本来就都传 `n`，去掉参数即消除该隐患。
+
+### Added
+
+- `linalg/linalg_edge_test.mbt` 追加 1 项：一维右端项必须抛错，`[n, 1]` 正例仍解得 `[2, 1]`。
+- `ndarray/matrix_guard_test.mbt`（2 项）：`row`/`rows` 的负索引与越界索引全部抛 `OutOfRange`、非 2-D 输入抛 `InvalidArgument`、空索引列表返回 `[0, cols]`、正例逐元素核对。
+- `compute/eval_guard_wbtest.mbt` 追加 1 项：`Row` 对 `[0, 2]` 抛错，且 `infer_shape` 对 `[0, 2]` 返回 `[None]`、对 `[3, 2]` 仍返回 `[1, 2]`。
+- `scripts/mutation_test.mjs` 新增 M40（`linsolve_lu` 接受一维右端）、M41（`Row` 读空输入第 0 行）、M42（零行输入仍报 `[1, cols]`）、M43/M44（`row`/`rows` 丢失负索引守卫），共 44 个变异点。
+
+### Verified
+
+- `moon test --target all`：798 测试 × 4 后端全绿（共 3192 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5513/5542 = 99.5%**（0.3.14 为 5499/5528）；`compute/eval.mbt` 388/388 达 100%，`ndarray/matrix.mbt` 84 → 92/95、`linalg/linalg.mbt` 172 → 174/177、`compute/shape.mbt` 438 → 440/442。
+- 变异 **44/44 KILLED**（M40–M44 首轮即被杀）。
+- 三处新守卫都是「先复现 panic、再改抛错」：`linalg/tmp_repro_test.mbt` 与 `compute/tmp_repro_wbtest.mbt` 草稿确认 native 直接 `PanicError` 中止测试进程后，才落成正式回归用例。
+
 ## [0.3.14] - 2026-12-07
 
 ### Fixed
