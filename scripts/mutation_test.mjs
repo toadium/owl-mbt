@@ -48,6 +48,9 @@ const MUTATIONS = [
   { id: 'M33', file: 'stats/quantile.mbt', old: 'if p < 0.0 || p > 1.0 {', new: 'if p < 0.0 {', desc: 'quantile upper probability bound dropped' },
   { id: 'M34', file: 'ndarray/fft.mbt', old: 'if n < 1 || (n & (n - 1)) != 0 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', new: 'if n < 1 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', desc: 'ifft power-of-two guard disabled' },
   { id: 'M35', file: 'algodiff/ops_siso_ext.mbt', old: '} else if v < -20.0 {\n        F(@math.exp(v))', new: '} else if v < -20.0 {\n        F(0.0)', desc: 'softplus negative saturation zeroed' },
+  { id: 'M36', file: 'algodiff/ops_piso.mbt', old: '    y = sum(y, axis=0, keep_dims=false)', new: '    y = sum(y, axis=1, keep_dims=false)', desc: 'broadcast leading-dim reduction uses the wrong axis' },
+  { id: 'M37', file: 'algodiff/ops_siso.mbt', old: '    DF(ap, _, _) => relu_mask(ap)', new: '    DF(_, _, _) => F(0.0)', desc: 'relu mask drops forward nodes' },
+  { id: 'M38', file: 'algodiff/ops_piso.mbt', old: '  let mut k = dim - 1', new: '  let mut k = 0', desc: 'stretched axes are reduced in the wrong order' },
 ];
 
 function run() {

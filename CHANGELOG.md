@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.3.13] - 2026-12-07
+
+### Fixed
+
+- **广播反向在“增加前导维”时直接抛错**（本版主缺陷）：`algodiff/ops_piso.mbt` 的私有 `squeeze_broadcast` 原来一旦发现梯度秩高于操作数秩就 `raise InvalidArgument("squeeze_broadcast: dimension mismatch")`。于是 `grad(fn(x) { sum_(add(ones([2, 2]), x)) }, pack_arr([1, 2]))` 这类前向完全合法的广播，反向会直接失败。现在先用 `sum(axis=0, keep_dims=false)` 循环消掉多出来的前导维，再从**最后一个轴往前**收缩被拉伸的轴（轴下标不会因前一次收缩而错位），并且被拉伸轴的归约使用 `keep_dims=true`，使 `[2, 1]` 这类操作数的梯度保持 `[2, 1]` 而不是塌成 `[2]`。
+- **`relu_mask` 对嵌套节点返回全零**：原来 `match primal_(x) { F, Arr, _ => zero(x) }` 的 `_` 分支不可达，`DF`/`DR` 输入被当作“未知”返回零掩码。改为按构造器递归剥离一层，前向/反向节点现在得到其 primal 的真实 ReLU 子梯度。
+
+### Changed
+
+- `compute/graph.mbt` 的 `invalidate` 改用 `stack.remove(stack.length() - 1)` 取栈顶，删掉 `match stack.pop() { None => () | Some(...) => ... }` 里恒不可达的 `None` 分支（与 `algodiff/reverse.mbt` 的遍历写法统一）。
+- `algodiff/ops_arr2.mbt` 的 `concatenate` 前向分支删掉对 `concatenate(primal_arrs)` 结果再做 `match cp { DF(...) => ... | _ => ... }` 的死分支：这里两侧输入都是纯数组，`cp` 必然是 `Arr`，直接沿用最后一个前向操作数的 tag。
+- `algodiff/ops_piso.mbt` 的广播反向全程使用 `T` 级 `sum`，不再需要 `unpack_arr`/`pack_arr` 往返。
+
+### Added
+
+- `algodiff/broadcast_bwd_test.mbt`（5 项）：`[2]` 广播到 `[2, 2]` 的前导维求和（值 2/2）、`[1, 3]` 拉伸轴求和后仍为 `[1, 3]`（值全 2）、标量广播到 `[2, 2]` 得 4、广播减法保持负号、非均匀权重下前导维归约必须按列求和（[4, 6] 而非 [3, 7]）。
+- `algodiff/ad_internal_wbtest.mbt`（8 项，白盒）：`_prepend2` 保留既有元素；`set_slice` 对标量直接返回、对 `DF` 原样透传；`relu_mask` 剥离 `DF`（正→1、负→0）与 `DR`（经 `mul` 构造的反向节点）；反向过程中新建的前向节点（tag 更新）走 `DF×DR` 的 `cmp_tag == 1` 分支（`grad` 内 `diff_prime(v => add(v, x))`，seen=4、梯度 6）；反向遍历跳过 primal 叶子（`add(x, 2)` 梯度 1、`mul(add(x, 2), 3)` 梯度 3）；`concatenate` 前向分支拒绝混合类型。
+- `algodiff/ad_api_guard_test.mbt`（3 项）：`grad` 输出非标量抛错、`jacobianv_prime` 切向形状不符抛错（同形正例）、`jacobianTv_prime` 输出向量形状不符抛错（同形正例）。
+- `algodiff/ops_arr_guard_test.mbt`（2 项）：`concatenate` 拒绝“数组头 + 标量尾”、标量 `softmax` 返回 1。
+- `ndarray/edge_branches_test.mbt`（10 项）：`min_`/`max_`/`mean_` 空数组抛错；`reshape` 的 `[-1, 4]` 不可整除、双 `-1`、显式 `-2`，以及 `[3, -1]` → `[3, 2]` 正例；`concatenate([])`/`stack([])`；`fma` 形状不等时走广播两遍回退；`add_inplace` 形状不匹配；`equal` 秩/形状不等与 `not_equal`；`greater_equal`/`less_equal` 的 false 分支；`dawsn` 逐元素；空 1-D `softmax` 返回 `[0]`；`conv3d` 核 rank≠5 抛错。
+- `compute/eval_guard_wbtest.mbt`（6 项）：`Op::Draw` 的 0 与负索引、`Op::ColNum` 非 2D、`Op::Row` rank>2、`Op::Rows([0])` 非 2D、`Op::Reshape([-2])`、`get_node_value` 对未赋值节点抛错，各配一个正例。
+- `neural/neuron_parts_wbtest.mbt`（5 项）：`neuron_input`/`neuron_linear` 的 `mkpri`/`mkadj`/`mkpar` 与 `get_in_shape`/`get_out_shape`、`LinearNoBias` 三件套、`Dropout` 标量直通与 `Arr` 在 `train=false` 时直通、`_min_scalar` 的标量与 `Arr` 两条路径。
+- `optimise/params_branch_wbtest.mbt`（4 项）：`Momentum::Standard` + `Clipping::Value` 的 `minimise_fun` 路径、`Stopping::Const` 首轮 `break`、`Clipping::Value` 三端、`Clipping::L2norm` 的缩放与不变。
+- `maths/special_edge_test.mbt`（3 项）：`log_gamma(NaN)`、`log1mexp` 两段分支、`log1pexp` 的饱和与零。
+- `stats/sample_guard_test.mbt`（3 项）：`choose` 越界抛错与正常抽取、`cov` 长度不等抛错与总体协方差、`argsort` 降序平局稳定。
+- `scripts/mutation_test.mjs` 新增 M36（前导维归约轴错误）、M37（`relu_mask` 丢弃前向节点）、M38（被拉伸轴的收缩顺序错误），共 38 个变异点。
+
+### Verified
+
+- `moon test --target all`：783 测试 × 4 后端全绿（共 3132 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5498/5532 = 99.4%**（0.3.12 为 98.1%）；`algodiff/ops_piso.mbt` 172/172、`algodiff/ops_siso.mbt` 135/135、`algodiff/ops_arr_ext.mbt` 83/83、`compute/eval.mbt` 386/386、`compute/graph.mbt` 60/60、`ndarray/arithmetic.mbt` 118/118、`ndarray/comparison.mbt` 125/125、`ndarray/reduction.mbt` 69/69、`ndarray/shape_ops.mbt` 177/177 全部达 100%。
+- 变异 **38/38 KILLED**（M36–M38 首轮即被杀）。
+- 未覆盖残留 34 行中，`ops_arr`/`reverse`/`nn_backward_pool` 的若干行为“构造器穷尽所需的通配/防御分支”，已在 `docs/assessment.md` 缺口表逐条标注，未用排除注释绕过门槛。
 ## [0.3.12] - 2026-12-07
 
 ### Changed

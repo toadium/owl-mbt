@@ -3,7 +3,6 @@
 /// For same-shape or scalar operations, this is a no-op.
 fn squeeze_broadcast(x : T, s : Array[Int32]) -> T raise {
   let shp_x = shape(x)
-  let dim_x = shp_x.length()
   let dim = s.length()
   if shp_x == s {
     return x
@@ -11,24 +10,26 @@ fn squeeze_broadcast(x : T, s : Array[Int32]) -> T raise {
   if dim == 0 {
     return sum_(x)
   }
-  if dim_x < dim {
-    raise @core.OwlError::InvalidArgument(
-      "squeeze_broadcast: dimension mismatch",
-    )
+  let mut y = x
+  let mut yshp = shp_x
+  // The broadcast may also have added leading dimensions (e.g. [2] -> [2, 2]).
+  // Sum them away so the gradient matches the original operand rank.
+  while yshp.length() > dim {
+    y = sum(y, axis=0, keep_dims=false)
+    yshp = shape(y)
   }
-  let axis = []
-  for k in 0..<dim {
-    if s[k] == 1 && shp_x[k] != 1 {
-      axis.push(k)
+  // Then reduce the axes the broadcast actually stretched, walking from the
+  // last axis backwards so earlier axis indices stay valid after each squeeze.
+  // `keep_dims=true` keeps the operand rank (e.g. [2, 1] stays [2, 1]).
+  let mut k = dim - 1
+  while k >= 0 {
+    if s[k] == 1 && yshp[k] != 1 {
+      y = sum(y, axis=k, keep_dims=true)
+      yshp = shape(y)
     }
+    k -= 1
   }
-  if axis.length() > 0 {
-    return match primal_(x) {
-      Arr(arr) => Arr(@ndarray.sum_reduce(arr, axis~))
-      _ => x
-    }
-  }
-  x
+  y
 }
 
 ///|

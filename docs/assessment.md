@@ -1,29 +1,37 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.12（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.13（2026-12-07）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **734 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **783 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5432/5539 = 98.1%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **35 / 35 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5498/5532 = 99.4%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **38 / 38 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.12（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.13（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.12，不可达分支清理与边角分支覆盖）
+## 本轮增强（0.3.13，广播反向修复与覆盖率压实）
 
-1. **`algodiff.shape` 的 `_ => raise` 不可达**：`primal_` 必然递归到 `F`/`Arr`，异常分支永远不执行。改为按构造器递归（`DF`/`DR` 各下沉一层），`shape` 与 `arr_shape` 的 `raise` 一并去掉，签名更诚实（这两个函数本来就不会失败）。
-2. **`algodiff.copy_primal_` 的 `_ => primal(x)` 不可达，且语义含糊**：`primal(x)` 只会返回 `F`/`Arr`；原注释承认嵌套节点只剥一层、内部引用被共享。改为按构造器递归剥离，返回的 primal 不再与输入数组共享引用。
-3. **`get` / `set` 的扁平范围检查是 0.3.11 自己引入的死分支**：逐维 `_check_index` 之后 `idx < 0 || idx >= data.length()` 恒为假，删除。
-4. **边角分支补测**：`matmul` 的双标量 / 同节点前向 / 标量×前向三条 `piso_op` 路径；`is_float` / `is_arr` / `adjref` / `reset_zero` / `copy_primal_` 在 `DF`/`DR` 节点上的行为；`softplus` 的 `x < -20` 饱和分支；gamma 采样 `shape < 1` 与 `shape >= 1` 两条接受路径；`prng_self_init`；`ifft` 的三条入参守卫与往返；日志三级别颜色码与级别阈值；`quantile` 的概率上下界与空数组；`approx_equal_rel` 的两个 `max` 分支。
-5. **测试 710 → 734 / 变异 32 → 35**：新增 24 项测试（piso/matmul 3、primal 6、softplus 2、quantile 2、gamma/prng 3、fft 4、log 3、utils 1）与 M33（quantile 上界守卫）、M34（ifft 2 的幂守卫）、M35（softplus 负饱和）。
-6. **覆盖率 97.4% → 98.1%**：`algodiff/ops_piso_ext.mbt` 18/22 → 22/22、`algodiff/ops_siso_ext.mbt` 47/49 → 49/49、`algodiff/types.mbt` 72/79 → 80/80、`algodiff/creation.mbt` 18/20 → 21/21、`misc/log.mbt` 34/37 → 37/37、`misc/utils.mbt` 34/36 → 36/36、`stats/dist.mbt` 60/67 → 67/67、`stats/quantile.mbt` 19/21 → 21/21、`stats/prng.mbt` 24/26 → 26/26、`ndarray/fft.mbt` 34/37 → 37/37；全仓 5398/5541 → 5432/5539。残留：`ndarray/creation.mbt` 66/67（唯一未覆盖行无法被 caret 报告定位，暂记录待查）。
+1. **广播反向在前导维扩展时直接抛错（真实缺陷）**：`squeeze_broadcast` 只要发现梯度秩高于操作数秩就 `raise InvalidArgument("squeeze_broadcast: dimension mismatch")`。`grad(fn(x) { sum_(add(ones([2, 2]), x)) }, pack_arr([1, 2]))` 前向合法，反向必崩。现改为「先用 `sum(axis=0, keep_dims=false)` 消掉前导维，再从末轴倒序收缩被拉伸的轴」，被拉伸轴用 `keep_dims=true`，使 `[2, 1]` 的梯度保持 `[2, 1]` 而不是塌成 `[2]`；轴下标因倒序不会错位。
+2. **`relu_mask` 对嵌套节点返回全零**：`match primal_(x) { F, Arr, _ => zero(x) }` 的 `_` 不可达，`DF`/`DR` 被当成未知类型返回零掩码。改为按构造器递归剥离一层，前向/反向节点现在拿到 primal 的真实 ReLU 子梯度。
+3. **两处死分支删除**：`compute/graph.mbt` 的 `invalidate` 改用 `stack.remove(len - 1)`，删掉恒不可达的 `None` 分支；`algodiff/ops_arr2.mbt` 的 `concatenate` 前向分支删掉对必然为 `Arr` 的 `cp` 再做 `match` 的死分支。
+4. **覆盖率 98.1% → 99.4%**：全仓 5432/5539 → 5498/5532。`algodiff/ops_piso.mbt` 172/172、`algodiff/ops_siso.mbt` 135/135、`algodiff/ops_arr_ext.mbt` 83/83、`compute/eval.mbt` 386/386、`compute/graph.mbt` 60/60、`ndarray/arithmetic.mbt` 118/118、`ndarray/comparison.mbt` 125/125、`ndarray/reduction.mbt` 69/69、`ndarray/shape_ops.mbt` 177/177、`optimise/core.mbt` 29/29、`optimise/modules.mbt` 185/185、`neural/graph.mbt` 129/129、`stats/sample.mbt` 21/21 达 100%。
+5. **测试 734 → 783 / 变异 35 → 38**：新增 49 项测试（广播反向 5、algodiff 内部 8、AD API 守卫 3、concatenate/softmax 2、ndarray 边角 10、compute 求值守卫 6、neural 部件 5、optimise 分支 4、maths 特殊函数 3、stats 采样 3），测试 734 → 783，新增 M36（前导维归约轴错误）、M37（relu 掩码丢弃前向节点）、M38（被拉伸轴收缩顺序错误）。
+
+## 上一轮（0.3.12，不可达分支清理与边角分支覆盖）
+
+1. **`algodiff.shape` 的 `_ => raise` 不可达**：`primal_` 必然递归到 `F`/`Arr`，异常分支永远不执行。改为按构造器递归（`DF`/`DR` 各下沉一层），`shape` 与 `arr_shape` 的 `raise` 一并去掉。
+2. **`algodiff.copy_primal_` 的 `_ => primal(x)` 不可达且语义含糊**：改为按构造器递归剥离，返回的 primal 不再与输入数组共享引用。
+3. **`get` / `set` 的扁平范围检查是 0.3.11 自己引入的死分支**：逐维 `_check_index` 之后恒为假，删除。
+4. **边角分支补测**：`matmul` 的双标量 / 同节点前向 / 标量×前向；`is_float`/`is_arr`/`adjref`/`reset_zero`/`copy_primal_` 在 `DF`/`DR` 上的行为；`softplus` 负饱和；gamma 采样两条接受路径；`prng_self_init`；`ifft` 三条守卫；日志三级别与阈值；`quantile` 上下界；`approx_equal_rel`。
+5. **测试 710 → 734 / 变异 32 → 35**：新增 24 项测试与 M33（quantile 上界）、M34（ifft 2 的幂）、M35（softplus 负饱和）。
+6. **覆盖率 97.4% → 98.1%**：全仓 5398/5541 → 5432/5539，10 个文件达 100%。
 
 ## 上一轮（0.3.11，scan 语义修复与逐维索引校验）
 
@@ -106,17 +114,18 @@
 
 | 文件 | 覆盖 | 说明 |
 | --- | --- | --- |
-| `neural/types.mbt` | 90.9%（20/22） | 节点类型描述/名称分支 |
-| `algodiff/ops_arr2.mbt` | 92.1%（58/63） | 数组二元算子的标量混合与错误分支 |
-| `ndarray/math_ops.mbt` | 92.7%（76/82） | 逐元素数学函数的域外分支 |
-| `maths/special.mbt` | 93.0%（53/57） | 特殊函数的 NaN/极端值分支 |
-| `algodiff/reverse.mbt` | 93.1%（27/29） | 反向模式的零伴随与错误类型分支 |
-| `algodiff/ops_arr.mbt` | 93.3%（56/60） | 数组一元算子标量回退 |
-| `algodiff/api.mbt` | 93.9%（77/82） | `jacobian`/`hessian` 的错误参数 |
-| `ndarray/matrix.mbt` | 95.4%（83/87） | 已补 3-D 访问与 `matrix@vector`，剩余为异常/边界 |
+| `algodiff/ops_arr2.mbt` | 96.7%（58/60） | 两条 `concatenate` 混合类型抛错分支，防御性但可达 |
+| `ndarray/iteration.mbt` | 96.7%（58/60） | 迭代器的空/越界分支 |
+| `ndarray/nn_pool.mbt` | 96.9%（63/65） | 池化窗口越界的防御分支 |
+| `ndarray/slicing.mbt` | 97.0%（65/67） | 切片边界回退 |
+| `maths/gamma.mbt` | 97.4%（38/39） | 极端参数下的 log-gamma 分支 |
+| `algodiff/api.mbt` | 97.6%（80/82） | `jacobian`/`hessian` 的错误参数 |
+| `algodiff/ops_arr_ext.mbt` | 100%（83/83） | 0.3.13 已补齐（softmax 标量、DF 透传） |
+| `ndarray/nn_backward_pool.mbt` | 98.1%（101/103） | 空窗口 `cnt == 0` 的两处防御分支（`Same` 填充下不可达） |
+| `algodiff/reverse.mbt` | 93.1%（27/29） | 遍历中 `_ => continue` 的通配分支（构造器穷尽所需） |
+| `algodiff/ops_arr.mbt` | 93.3%（56/60） | `primal_` 已穷尽 `F`/`Arr` 后的两处通配回退 + 两处可达分支未测 |
 | `ndarray/creation.mbt` | 98.5%（66/67） | 唯一未覆盖行无法被 caret 报告定位，待查 |
-
-> 覆盖率门槛 90% 为当前红线；全仓已达 98.1%。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛 90% 为当前红线；全仓已达 99.4%。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 
@@ -131,4 +140,4 @@
 | 文档数字漂移 | 历史 561/97.7% 与实际 597/90.7% 不一致 | 已统一 + `check_docs.mjs` 断言化 |
 | Windows `moon prove`/平台差异 | 本项目无 proof 包，不涉及 | — |
 | 覆盖率产物误提交 | `cov.txt` 为临时产物 | 已加入 `.gitignore` 并删除 |
-| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 / 0.3.6 / 0.3.7 / 0.3.8 / 0.3.9 / 0.3.10 / 0.3.11 / 0.3.12 待发布 | 发布由维护者执行 |
+| 发布节奏 | 0.3.0 / 0.3.1 / 0.3.2 / 0.3.3 均已发布；0.3.4 / 0.3.6 / 0.3.7 / 0.3.8 / 0.3.9 / 0.3.10 / 0.3.11 / 0.3.12 / 0.3.13 待发布 | 发布由维护者执行 |

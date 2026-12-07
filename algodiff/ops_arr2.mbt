@@ -65,12 +65,11 @@ pub fn concatenate(arrs : Array[T], axis~ : Int32 = 0) -> T raise {
           _ => raise @core.OwlError::InvalidArgument("concatenate: mixed types")
         }
       }
+      // Primals and tangents are plain arrays here, so both stay `Arr` nodes and
+      // the result simply inherits the tag of the last forward operand.
       let cp = concatenate(primal_arrs, axis~)
       let ct = concatenate(tangent_arrs, axis~)
-      match cp {
-        DF(_, _, ai) => DF(cp, ct, ai)
-        _ => DF(cp, ct, captured_ai)
-      }
+      DF(cp, ct, captured_ai)
     }
     DR(_, _, _, _, ai, _) => {
       let primal_arrs = []

@@ -128,18 +128,15 @@ pub fn invalidate(node : Node) -> Unit {
     stack.push(child)
   }
   while stack.length() > 0 {
-    match stack.pop() {
-      None => ()
-      Some(current) =>
-        match current.state.val {
-          Invalid => ()
-          Valid => {
-            current.state.val = Invalid
-            for child in current.next.val {
-              stack.push(child)
-            }
-          }
+    let current = stack.remove(stack.length() - 1)
+    match current.state.val {
+      Invalid => ()
+      Valid => {
+        current.state.val = Invalid
+        for child in current.next.val {
+          stack.push(child)
         }
+      }
     }
   }
 }

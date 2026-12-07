@@ -201,10 +201,13 @@ pub fn relu(a : T) -> T raise {
 ///|
 /// 1 where the primal is positive, 0 elsewhere (the ReLU subgradient).
 fn relu_mask(x : T) -> T {
-  match primal_(x) {
+  // Recursing on the constructors is exhaustive, unlike matching `primal_`
+  // and adding a wildcard that could never fire.
+  match x {
     F(v) => F(if v > 0.0 { 1.0 } else { 0.0 })
     Arr(arr) =>
       Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 1.0 } else { 0.0 } }))
-    _ => zero(x)
+    DF(ap, _, _) => relu_mask(ap)
+    DR(ap, _, _, _, _, _) => relu_mask(ap)
   }
 }

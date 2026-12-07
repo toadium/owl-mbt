@@ -163,3 +163,24 @@
 | `sum` 默认 `axis = -1` 是**全归约**（`keep_dims` 只在显式轴下生效） | 与 `@ndarray.sum` 的 `-1` 语义一致；测试断言默认路径的梯度是全 1 |
 | `hessian` 由 `jacobian(grad(f), x)` 拼成，输入必须是 2D 行向量（1D 输入会因 `jacobianTv` 形状校验抛错） | 文档已标注为实验性接口；测试按 2D 输入断言 `2I` |
 | 广播场景下 `squeeze_broadcast` 只做「按目标形状求和收缩」，不做反向扩展 | 实测梯度形状本就等于结果形状（`mul(ones, a[2,1])` 广播成 `[2,2]`），扩展分支是死代码，本轮删除 |
+
+## 0.3.13 主动审计（广播反向崩溃修复）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.13 覆盖率复算时逐条检查未覆盖行发现 |
+| 现象 | 前向合法的广播，反向直接抛 `InvalidArgument("squeeze_broadcast: dimension mismatch")` |
+| 最小复现 | `grad(fn(x) { sum_(add(ones([2, 2]), x)) }, pack_arr([1, 2]))` —— 前向返回 `[2, 2]` 全 3 的和，反向报错 |
+| 根因 | `algodiff/ops_piso.mbt` 的私有 `squeeze_broadcast` 只会「按目标形状求和收缩」，一旦梯度秩大于操作数秩（广播增加了前导维）就当作维度不匹配抛错。0.3.7 的审计把这条路径判为「扩展分支是死代码」，但那只覆盖了「同秩、某轴为 1」的情形，漏掉了前导维扩展 |
+| 修复 | 先 `while yshp.length() > dim { sum(y, axis=0, keep_dims=false) }` 消掉前导维；再从**末轴倒序**逐个收缩被拉伸的轴（`s[k] == 1 && yshp[k] != 1` 时 `sum(y, axis=k, keep_dims=true)`），倒序保证轴下标不因前一次收缩而错位，`keep_dims` 保证 `[2, 1]` 的梯度仍是 `[2, 1]` |
+| 回归 | `algodiff/broadcast_bwd_test.mbt`（4 项）：`[2] → [2, 2]` 前导维、`[1, 3]` 拉伸轴、标量广播、广播减法符号；`algodiff/ad_coverage_test.mbt` 既有的 `[2, 1]` 用例继续锁定 `keep_dims` 语义 |
+| 变异 | M36（前导维归约轴改成 1）、M38（收缩起点改成 0）首轮即被杀 |
+| 状态 | 已修复，常绿 |
+
+同批清理（未逃逸）：
+
+| 现象 | 结论 |
+| --- | --- |
+| `relu_mask` 对 `DF`/`DR` 输入返回全零 | 原 `match primal_(x)` 的 `_` 分支不可达，嵌套节点被当未知类型。改为按构造器递归，前向/反向节点现在得到 primal 的真实子梯度；M37 锁定 |
+| `compute/graph.invalidate` 的 `stack.pop()` 配 `None => ()` | 栈非空由 while 保证，`None` 恒不可达；改用 `stack.remove(len - 1)` |
+| `concatenate` 前向分支对 `cp` 再 `match` | 两侧输入都是纯数组，`cp` 必为 `Arr`，分支是死代码；直接沿用最后一个前向操作数的 tag |
