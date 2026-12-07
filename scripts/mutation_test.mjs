@@ -37,6 +37,9 @@ const MUTATIONS = [
   { id: 'M22', file: 'ndarray/nn_backward_check.mbt', old: 'if out <= 0 {', new: 'if out < 0 {', desc: 'pool backward empty-output guard loosened' },
   { id: 'M23', file: 'algodiff/ops_siso.mbt', old: 'Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 1.0 } else { 0.0 } }))', new: 'Arr(@ndarray.map_elem(arr, fn(v) { if v > 0.0 { 0.0 } else { 0.0 } }))', desc: 'relu array mask zeroed' },
   { id: 'M24', file: 'compute/shape.mbt', old: '} else if s[i] != first[i] {', new: '} else if false && s[i] != first[i] {', desc: 'concat non-axis dimension guard disabled' },
+  { id: 'M25', file: 'ndarray/extra.mbt', old: 'if out.data.length() != x.data.length() {', new: 'if false && out.data.length() != x.data.length() {', desc: 'copy_ size guard disabled' },
+  { id: 'M26', file: 'linalg/linalg.mbt', old: 'if b.shape[0] != n {', new: 'if false && b.shape[0] != n {', desc: 'linsolve_lu rhs row guard disabled' },
+  { id: 'M27', file: 'ndarray/extra.mbt', old: 'if ind < 0 || ind >= rows {', new: 'if false && (ind < 0 || ind >= rows) {', desc: 'copy_row_to index guard disabled' },
 ];
 
 function run() {

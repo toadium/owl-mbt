@@ -429,9 +429,8 @@ pub fn qr(
     for i in k..<m {
       v_norm_sqr += v[i] * v[i]
     }
-    if v_norm_sqr == 0.0 {
-      continue
-    }
+    // `norm > 0` above guarantees `v` is not the zero vector, so the Householder
+    // reflection is always well defined here.
     let beta = 2.0 / v_norm_sqr
     for j in k..<n {
       let mut dot = 0.0

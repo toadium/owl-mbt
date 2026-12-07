@@ -91,6 +91,18 @@
 
 证据：`algodiff/ad_coverage_test.mbt`（14 项）。差分断言是「相对 1e-4 逐元素对比」，ReLU 在 `0.7/1.1/1.6/2.2` 上的旧实现会给出 `fd 1.0 / ad 0`，不是靠手写常数而是靠有限差分自动暴露。
 
+### 0.3.9 已修复：矩阵整行/整列拷贝缺少索引守卫
+
+| 编号 | 现象 | 根因 | 修复 | 回归 |
+| --- | --- | --- | --- | --- |
+| C7 | `ndarray.copy_row_to` / `copy_col_to` 收到越界 `ind` 时按 `ind * cols + j` 直接写缓冲，写到矩阵之外（native 越界 panic，语义上等同写坏缓冲） | 只校验向量长度，未校验目标行/列下标 | 按 `rows` / `cols` 校验 `0 <= ind < len`，越界抛 `InvalidArgument("copy_row_to: row index out of range")` / `copy_col_to: column index out of range` | `ndarray/extra_test.mbt`（越界 + 负索引）；变异 M27 |
+
+### 0.3.9 主动审计（删除死分支）
+
+| 现象 | 结论 |
+| --- | --- |
+| `linalg.qr` 的 `if v_norm_sqr == 0.0 { continue }` 永不成立 | `norm == 0.0` 已提前 `continue`，且 `alpha = ±norm` 使 Householder 向量非零；删除死分支并把不变量写成注释 |
+
 ### 0.3.8 已修复：直方图空数据的下标访问
 
 | 编号 | 现象 | 根因 | 修复 | 回归 |

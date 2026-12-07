@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.9] - 2026-12-07
+
+### Fixed
+
+- **`ndarray.copy_row_to` / `copy_col_to` 不校验目标索引**：两者只校验向量长度，随后用 `ind * cols + j` / `i * cols + ind` 直接写缓冲，`ind` 越界时写到矩阵之外（native 越界即 panic，语义上等同写坏缓冲）。现在按 `rows` / `cols` 校验 `0 <= ind < len`，越界抛 `InvalidArgument`。
+- **`linalg.qr` 的 Householder 零向量分支不可达**：`norm == 0.0` 已提前 `continue`，且 `alpha = ±norm` 保证 `v` 非零，`v_norm_sqr == 0.0` 的 `continue` 是死代码；删除并把该不变量写成注释。
+
+### Added
+
+- `ndarray/extra_test.mbt`（5 项）：`copy_` / `copy_row_to` / `copy_col_to` 的长度与索引守卫（含越界与负索引）；`pad` 的四种 padding 写法（`[before, after]`、缺维、空对、单值对称）；`to_string` 的 0-D、3-D 平铺、1-D 与 2-D 截断，以及 `nan` / `±inf` / 整数值补点 / 科学计数法。
+- `linalg/linalg_edge_test.mbt`（6 项）：`det` / `logdet` / `inv` / `linsolve_lu` 的非方阵与右端维度守卫；奇异矩阵（`det` 返 0、`logdet` / `linsolve_lu` 抛错）；`qr(thin=true)` 的 `NotImplemented`；`rank` 的显式 `tol`；`tridiag_solve` 的空系统、长度不符、首枢轴与消元枢轴为零；`is_symmetric` 的非方阵。
+- `scripts/mutation_test.mjs` 新增 M25（`copy_` 尺寸守卫）、M26（`linsolve_lu` 右端行守卫）、M27（`copy_row_to` 索引守卫），共 27 个变异点。
+
+### Verified
+
+- `moon test --target all`：678 测试 × 4 后端全绿（共 2712 次执行）。
+- `moon check --deny-warn --target all` 零警告；`moon fmt --check` 通过。
+- core 覆盖率 **5327/5535 = 96.2%**（0.3.8 为 95.6%）；`ndarray/extra.mbt` 125/142 → 144/144 = 100%，`linalg/linalg.mbt` → 172/175 = 98.3%。
+- 变异 **27/27 KILLED**（M25–M27 首轮即被杀）。
+
 ## [0.3.8] - 2026-12-07
 
 ### Fixed

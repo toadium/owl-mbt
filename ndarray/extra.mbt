@@ -12,9 +12,13 @@ pub fn copy_(out : Ndarray, x : Ndarray) -> Unit raise {
 ///|
 /// Copy a vector into a specific row of a 2D matrix.
 pub fn copy_row_to(vec : Ndarray, mat : Ndarray, ind : Int32) -> Unit raise {
+  let rows = mat.shape[0]
   let cols = mat.shape[1]
   if vec.data.length() != cols {
     raise @core.OwlError::InvalidArgument("copy_row_to: vector length mismatch")
+  }
+  if ind < 0 || ind >= rows {
+    raise @core.OwlError::InvalidArgument("copy_row_to: row index out of range")
   }
   for j in 0..<cols {
     mat.data[ind * cols + j] = vec.data[j]
@@ -28,6 +32,11 @@ pub fn copy_col_to(vec : Ndarray, mat : Ndarray, ind : Int32) -> Unit raise {
   let cols = mat.shape[1]
   if vec.data.length() != rows {
     raise @core.OwlError::InvalidArgument("copy_col_to: vector length mismatch")
+  }
+  if ind < 0 || ind >= cols {
+    raise @core.OwlError::InvalidArgument(
+      "copy_col_to: column index out of range",
+    )
   }
   for i in 0..<rows {
     mat.data[i * cols + ind] = vec.data[i]
