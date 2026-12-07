@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.19] - 2026-12-07
+
+### Fixed
+
+- **`get_slice` / `set_slice` 的越界 spec 直接 panic（真实缺陷）**：spec 展开前不校验维度。`get_slice([[0, 5]], of_array([1,2,3],[3]))` 生成索引 `0..5`，读 `x.data[3..5]` 越界，native 抛 `PanicError`——`try/catch` 接不住的进程级中止；`[[5]]`、`[[-9]]`、`[[-9, 1]]` 同理。带符号步长也能走出维度：`[[0, 2, -1]]` 生成 `0, -1, -2`。现在先校验 `start ∈ [0, dim)`，再逐个校验生成出的索引，越界统一抛 `InvalidArgument`（`slice: start … out of bounds` / `slice: index … out of bounds`）；`set_slice` 共用同一套展开逻辑，一并受保护。
+- **spec 数量多于秩时读 `dims[rank]` panic**：`get_slice([[0], [0]], zeros([3]))` 在 `_expand_slice_indices` 里越界。现在抛 `InvalidArgument("slice: 2 axis specs for a rank-1 array")`。
+- **零长维度让拷贝循环跑一次空缓冲区（真实缺陷）**：`get_slice([], zeros([0, 3]))` 的 `numel = 0`，但 `while` 循环仍进入一次并写 `data[0]`，`PanicError`；`set_slice` 同样。现在 `numel == 0` 时 `get_slice` 直接返回同形状空数组、`set_slice` 直接返回原数组。
+- **删掉一处冗余守卫**：原先 `stop` 的独立越界检查被逐索引检查完全覆盖（同一种错误、同一类异常），保留会让「去掉 stop 检查」成为等价变异。合并为单点校验后，改由「负 stop 归一化」变异点守护。
+
+### Added
+
+- `ndarray/slice_guard_test.mbt`（4 项）：6 组越界 spec 对 `get_slice`/`set_slice` 均抛错、spec 数量多于秩、零长维度（`[0,3]` 与 `[3,0]`、`set_slice` no-op）、合法切片不回归（负单索引、`[0,-1]`、`[-1,0]` 降序、`[0,2,2]` 步长）。
+- `scripts/mutation_test.mjs` 新增 M61–M66：spec 数量守卫、start 上界、负 stop 归一化、逐索引越界、`get_slice`/`set_slice` 空缓冲区短路，共 66 个变异点。
+
 ## [0.3.18] - 2026-12-07
 
 ### Fixed

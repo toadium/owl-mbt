@@ -299,3 +299,23 @@
 | --- | --- |
 | `compute/eval.mbt` | `Draw` 不再循环 `count` 次单抽再 `concatenate`；`_one_hot` 整个删除（13 个覆盖单元），`eval.mbt` 保持 375/375 = 100% |
 | 语义对齐 | `Op::Draw` / `Op::OneHot` 与 `@ndarray` 现在只有一层调用，形状推断 oracle（`shape_oracle_wbtest.mbt`）继续覆盖两轴 Draw 与 OneHot |
+
+## 0.3.19 主动审计（切片 spec 的边界与零长维度）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.19 继续核对 `ndarray` 的公开入口，怀疑 `get_slice` 的 spec 展开没有做维度校验 |
+| 现象 | `get_slice([[0, 5]], of_array([1, 2, 3], [3]))` 生成 `0..5` 的索引，读越界，native 抛 `PanicError` 直接中止进程；`[[5]]`、`[[-9]]`、`[[-9, 1]]`、`[[0, 2, -1]]`（步长走负）同样 |
+| 最小复现 | `ndarray/probe_test.mbt`（临时，已删）逐个 case 打印；修前进程在第一个 case 处 abort |
+| 根因 | `_enumerate_slice_def` 只归一化负索引，不与 `dim` 比较；`_expand_slice_indices` 也不检查 spec 数量 |
+| 修复 | `start` 校验 + 生成索引逐个校验，统一抛 `InvalidArgument`；spec 数量 > 秩抛错；`numel == 0` 时 `get_slice` 返回空数组、`set_slice` 返回原数组；`set_slice` 共用展开逻辑，自动受保护 |
+| 回归 | `ndarray/slice_guard_test.mbt` 4 项（6 组越界 spec 对 get/set 双查、spec 过多、零长维度两种形状、合法切片不回归） |
+| 变异 | M61–M66 全部 KILLED；M63 第一版瞄准被逐索引检查覆盖的 `stop` 守卫，属于等价变异（SURVIVED），改为「负 stop 归一化」后一次杀掉——与 0.3.16 的 M50 同一类教训 |
+| 状态 | 已修复，常绿 |
+
+同批收口：
+
+| 项 | 内容 |
+| --- | --- |
+| 冗余守卫 | 删除 `stop` 的独立越界检查（与逐索引检查同语义），减少一条无观测差异的分支 |
+| 零长维度 | `[0, 3]` / `[3, 0]` 的切片与 `set_slice` 改为 O(1) 短路，不再进入拷贝循环 |

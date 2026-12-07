@@ -73,6 +73,12 @@ const MUTATIONS = [
   { id: 'M58', file: 'ndarray/extra.mbt', old: "  if x.shape.length() != 1 {\n    raise @core.OwlError::InvalidArgument(\"one_hot: input must be 1-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"one_hot: input must be 1-D\")", desc: 'one_hot rank guard removed' },
   { id: 'M59', file: 'ndarray/extra.mbt', old: "  if depth < 0 {\n    raise @core.OwlError::InvalidArgument(\"one_hot: depth must be non-negative\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"one_hot: depth must be non-negative\")", desc: 'one_hot negative-depth guard removed' },
   { id: 'M60', file: 'compute/eval.mbt', old: "if count < 1 {", new: "if count < 0 {", desc: 'Draw accepts a zero count' },
+  { id: 'M61', file: 'ndarray/slicing.mbt', old: "  if index_list.length() > rank {", new: "  if false {", desc: 'slice accepts more axis specs than the rank' },
+  { id: 'M62', file: 'ndarray/slicing.mbt', old: "  if start < 0 || start >= dim {", new: "  if start < 0 {", desc: 'slice start above the dimension accepted' },
+  { id: 'M63', file: 'ndarray/slicing.mbt', old: 'let stop = if spec[1] < 0 { dim + spec[1] } else { spec[1] }', new: 'let stop = if spec[1] < 0 { dim - spec[1] } else { spec[1] }', desc: 'slice normalises a negative stop wrongly' },
+  { id: 'M64', file: 'ndarray/slicing.mbt', old: "    if idx < 0 || idx >= dim {", new: "    if false {", desc: 'slice step walking off the dimension accepted' },
+  { id: 'M65', file: 'ndarray/slicing.mbt', old: "  if total == 0 {\n    return { shape: slice_dims, data, }", new: "  if false {\n    return { shape: slice_dims, data, }", desc: 'get_slice loops on an empty buffer' },
+  { id: 'M66', file: 'ndarray/slicing.mbt', old: "  if _numel_shape(slice_dims) == 0 {\n    return x", new: "  if false {\n    return x", desc: 'set_slice loops on an empty buffer' },
 ];
 
 function run() {
