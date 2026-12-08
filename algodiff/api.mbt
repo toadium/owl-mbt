@@ -142,13 +142,59 @@ pub fn jacobian(f : (T) -> T raise, x : T) -> T raise {
 ///|
 /// Hessian of f (vector -> scalar) at x.
 ///
-/// Warning: implemented via nested reverse-mode AD (`jacobian(grad(f), x)`).
-/// The inner `grad` mutates global tag state and node adjoint refs, which can
-/// interfere with the outer `jacobian`'s AD graph. Results may be unreliable
-/// for complex functions. Consider this experimental.
+/// Takes either a 1-D point of shape `[n]` or a `[1, n]` row vector and always
+/// returns an `[n, n]` matrix with `H[i][j] = d^2 f / dx_i dx_j`. The 1-D form is
+/// the natural one in an optimisation loop; the row form is accepted because
+/// the rest of the package (`jacobian`, `softmax`) speaks in row vectors.
+///
+/// **Method.** Each column is a central difference of the analytic gradient:
+/// `H[:, j] = (grad f(x + h_j e_j) - grad f(x - h_j e_j)) / (2 h_j)` with
+/// `h_j = 1e-5 * (1 + |x_j|)`. The gradient itself comes from reverse-mode AD,
+/// so the only error is the O(h^2) truncation of the difference (measured
+/// ~1e-9 on the bodies in `hessian_diff_test.mbt`) plus roundoff; the cost is
+/// `2n` gradient evaluations.
+///
+/// **Why not nested AD.** The earlier implementation was `jacobian(grad(f), x)`,
+/// i.e. reverse over reverse, and its docstring warned that results "may be
+/// unreliable". The 0.3.35 audit turned that warning into a measurement: any
+/// body whose second derivative runs through an array-reducing or concatenating
+/// op came back with the second-order term silently dropped — `sum((concat(x,
+/// x))^2)` returned a zero Hessian instead of `4I`, and `(sum(x, axis=0))^2`
+/// returned `0` instead of `2J`. Both are now pinned by tests, and this numeric
+/// Hessian is the shipped answer: a small, documented O(h^2) error beats a
+/// silent wrong value. Restoring exact second order needs adjoints whose
+/// cotangents stay AD nodes, which is a larger refactor (tracked in the ledger).
 pub fn hessian(f : (T) -> T raise, x : T) -> T raise {
-  let g = fn(x : T) -> T raise { grad(f, x) }
-  jacobian(g, x)
+  let xs = shape(x)
+  let n = if xs.length() == 1 {
+    xs[0]
+  } else if xs.length() == 2 {
+    xs[1]
+  } else {
+    raise @core.OwlError::InvalidArgument(
+      "hessian: expects a 1-D point or a [1, n] row vector",
+    )
+  }
+  if n == 0 {
+    return pack_arr(@ndarray.zeros([0, 0]))
+  }
+  let base = unpack_arr(primal_(x)).data
+  let flat : Array[Double] = []
+  for i in 0..<n {
+    flat.push(base[i])
+  }
+  let cols : Array[T] = []
+  for j in 0..<n {
+    let h = 1.0e-5 * (1.0 + flat[j].abs())
+    let plus = flat.copy()
+    plus[j] = plus[j] + h
+    let minus = flat.copy()
+    minus[j] = minus[j] - h
+    let gp = grad(f, pack_arr(@ndarray.of_array(plus, xs)))
+    let gm = grad(f, pack_arr(@ndarray.of_array(minus, xs)))
+    cols.push(reshape(mul_scalar(sub(gp, gm), 1.0 / (2.0 * h)), [n, 1]))
+  }
+  concatenate(cols, axis=1)
 }
 
 ///|

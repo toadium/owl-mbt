@@ -7,17 +7,45 @@
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **878 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **888 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5663/5667 = 99.9%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **125 / 125 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5690/5694 = 99.9%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **129 / 129 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 878 --mutation 125/125 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129/129 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.34（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.35（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.34，把剩余 13 个覆盖单元逐个处理：2 个真缺陷、7 个死分支、4 个已证明不可达）
+## 本轮增强（0.3.35，hessian：把一句"may be unreliable"变成两个可复现的错误）
+
+1. **起点是一条自我否认的 docstring**：`hessian` 的实现是 `jacobian(grad(f), x)`（反向套反向），
+   注释写着"inner grad mutates global tag state ... Results may be unreliable for complex
+   functions. Consider this experimental."。这类注释在库里的价值是负的——它既没有阻止
+   错误结果，也没有给出精度上界，用户只能自己试。
+2. **先造一个参照物，再判对错**：用"解析梯度的中心差分"当参考（梯度本身已被
+   `ad_coverage_test.mbt` 逐个算子对过差分），对 11 个体做对照：elementwise、`x^4`、
+   `x·sin x`、softplus、sigmoid、logsumexp、tanh(sum)、二次型 `sum(matmul(x,W)·x)`、
+   transpose、reshape、concat、softmax、轴归约。第一次跑出来的结果是：**除 concat 与
+   axis 归约之外全部正确到 1e-10**，而那两处不是"有噪声"，是整块二阶项消失。
+3. **定位到伴随实现把余切当数组用**：`concatenate` 的伴随取 `primal_()` 一路剥到 `Arr`
+   再 `split`；`sum(axis)` 的伴随取 `unpack_arr(primal_(ca.val))` 再 `repeat` 重建常量。
+   在反向套反向里，节点的 primal 本身该是外层 AD 节点（这才是二阶项的来源），一旦被
+   剥成裸数组，二阶项就在该节点断掉。实测证据：`sum((concat(x,x))^2)` 的 AD 结果全 0，
+   参考值是 `diag(4,4)`；`(sum(x,axis=0))^2` 的 AD 结果 `0`，参考值 `2J`。
+4. **权衡后换实现，而不是换措辞**：要让反向套反向真正成立，得让所有伴随的余切保持为
+   AD 节点（`mul(ca.val, mask)` 这类投影、`reshape + 广播` 代替 `repeat`），这是一次
+   涉及 6 个算子族的重构。本轮先给出**保证正确**的版本：`H[:, j]` 用解析梯度的中心差
+   分，`h_j = 1e-5·(1+|x_j|)`，误差 `O(h^2)`（实测 1e-9 量级），代价 `2n` 次梯度求值。
+   把"静默错误"换成"写明精度的近似"是净收益；重构路径写进了 docstring 和台账。
+5. **顺手修掉 1-D 入口**：`hessian` 原先只吃 `[1, n]` 行向量，1-D 点会撞上 `jacobian`
+   的秩校验。现在 `[n]` 与 `[1, n]` 都接受，统一返回 `[n, n]`——优化循环里不必再手写
+   `reshape`。
+6. **测试 878 → 888 / 变异 125 → 129 / 覆盖率 5663/5667 → 5690/5694**：新增
+   `hessian_diff_test.mbt` 10 项（含 concat 与 `keep_dims=false` 两个曾经的静默错误），
+   `algodiff/api.mbt` 106/106 满覆盖；缺口仍是 2 文件 / 4 单元（池化空窗口的不可达证明）。
+
+## 上一轮（0.3.34，把剩余 13 个覆盖单元逐个处理：2 个真缺陷、7 个死分支、4 个已证明不可达）
 
 1. **先按「能不能被测」分类，而不是先补测试**：13 个单元分布在 5 个文件，逐一看 HTML 里的 `is-miss` 标记后发现它们不是一类东西——3 个是 `linalg` 的「朝向分支」（只测了单一矩阵朝向），4 个是 `ops_arr` 的通配臂（按构造不可达），2 个是 `api` 里一条从未成立的文档承诺，4 个是池化的空窗口防御。
 2. **`jacobian_prime` 是一条静态谎言**：docstring 承诺「1D 输入时 m/n 默认 1」，实际会造出 `[1,1]` 基向量，然后在 `jacobianv` 里报「vector dimension mismatch」——错误指向错误的层，用户会去查 `jacobianv`。现在 rank < 2 直接拒绝并提示 `reshape([1,n])`；两侧分支消失，`api.mbt` 79/79。

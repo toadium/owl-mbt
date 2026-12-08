@@ -6,7 +6,9 @@
 
 ///|
 fn _js_close(label : String, expected : Double, got : Double) -> Unit raise {
-  let tol = 1.0e-12 * (1.0 + expected.abs())
+  // hessian is a central difference of the gradient (0.3.35), so its entries
+  // carry an O(h^2) truncation error of about 1e-10 rather than exact zeros.
+  let tol = 1.0e-9 * (1.0 + expected.abs())
   if (expected - got).abs() > tol {
     fail("\{label}: expected \{expected}, got \{got}")
   }

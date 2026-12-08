@@ -498,3 +498,18 @@
 
 本轮的归纳：**覆盖率缺口的价值不在数字，而在分类**。13 个单元里真正是缺陷的只有 2 个（一条从未成立的文档承诺），7 个是可以用结构消除的死分支，4 个是数学上不可达但必须保留的防御。把「补测试」「删死码」「写证明」混在一起做，会让覆盖率变成刷分；分开做，缺口台账才是一份可复核的证据。
 
+## 0.3.35 主动审计（hessian：一条自我否认的注释背后的两个静默错误）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `algodiff/api.mbt` `hessian` | `sum((concat(x,x))^2)` 返回零 Hessian，真值 `diag(4,4)`；`(sum(x,axis=0))^2` 返回 `0`，真值 `2J` | 二阶项经过 `concatenate` 或带轴 `sum` 的体 | 改为解析梯度中心差分（`h=1e-5·(1+|x|)`），误差 `O(h^2)`≈1e-9 |
+| 2 | `algodiff/ops_arr2.mbt` `concatenate` 伴随 | 取 `primal_()` 剥到裸数组后 `split`，嵌套时把节点 primal 变常量，二阶项断在此处 | 反向套反向（hessian） | 记录为重构项：余切须保持 AD 节点（`mul(ca.val, mask)`） |
+| 3 | `algodiff/ops_arr.mbt` `sum(axis)` 伴随 | `repeat(unpack_arr(primal_(ca.val)))` 重建常量，同上 | 同上 | 记录为重构项：`reshape + 广播 mul` 代替 `repeat` |
+| 4 | `algodiff/api.mbt` `hessian` | 只接受 `[1,n]` 行向量，1-D 点抛 `jacobian_prime: expects [1, n] / [1, m] inputs` | 优化循环传入 `[n]` 点 | 接受 `[n]` 与 `[1,n]`，统一返回 `[n,n]` |
+| 5 | `algodiff/jacobian_shape_test.mbt` | 用 `1e-12` 容差断言 hessian，与新方法的 `O(h^2)` 精度不匹配 | 方法变更后 | 容差放宽到 `1e-9` 并注明原因 |
+
+本轮的归纳：**"unreliable by design" 不是文档问题，是缺陷没被测出来的伪装**。把注释里的
+"可能不准"翻译成"对哪些体不准、差多少"，答案就变成了两个具体的断言；而一旦有了参照物，
+"换个更准的实现"和"把注释写得更委婉"之间的取舍也就有了数据支撑。
+
+

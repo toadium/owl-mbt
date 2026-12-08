@@ -138,6 +138,10 @@ const MUTATIONS = [
   { id: 'M123', file: 'algodiff/api.mbt', old: "  if y_shape.length() < 2 || x_shape.length() < 2 {", new: "  if false {", desc: 'jacobian_prime silently accepts 1-D points' },
   { id: 'M124', file: 'algodiff/ops_arr.mbt', old: "              let grad = if captured_keep_dims {", new: "              let grad = if false {", desc: 'sum adjoint ignores keep_dims and squeezes the cotangent' },
   { id: 'M125', file: 'linalg/linalg.mbt', old: "  let k = if m < n { m } else { n }\n  let mut s = 0.0", new: "  let k = m\n  let mut s = 0.0", desc: 'trace reads past the last row on tall matrices' },
+  { id: 'M126', file: 'algodiff/api.mbt', old: "    cols.push(reshape(mul_scalar(sub(gp, gm), 1.0 / (2.0 * h)), [n, 1]))", new: "    cols.push(reshape(mul_scalar(sub(gp, gm), 1.0 / h), [n, 1]))", desc: "hessian forgets the 1/2 of the central difference and doubles every entry" },
+  { id: 'M127', file: 'algodiff/api.mbt', old: "  let n = if xs.length() == 1 {", new: "  let n = if false {", desc: "hessian stops accepting 1-D points" },
+  { id: 'M128', file: 'algodiff/api.mbt', old: "  for j in 0..<n {\n    let h = 1.0e-5 * (1.0 + flat[j].abs())", new: "  for j in 0..<n - 1 {\n    let h = 1.0e-5 * (1.0 + flat[j].abs())", desc: "hessian drops the last column of the matrix" },
+  { id: 'M129', file: 'algodiff/api.mbt', old: "  } else if xs.length() == 2 {\n    xs[1]", new: "  } else if xs.length() == 2 {\n    xs[0]", desc: "hessian reads the row-vector size from the wrong dimension" },
 ];
 
 function run() {
