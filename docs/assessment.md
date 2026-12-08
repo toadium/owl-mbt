@@ -1,6 +1,6 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.25（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.26（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
@@ -13,10 +13,18 @@
 | 覆盖率（core，排除 bench/examples） | **5579/5602 = 99.6%** | `node scripts/check_coverage.mjs` |
 | 变异测试 | **84 / 84 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
+| 控制卡 | **PASS**（缺口 12 文件 / 23 单元，全部有 owner 与到期） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 829 --mutation 84/84 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.25（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.26（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.25，kendall_tau 的样本等长契约）
+## 本轮增强（0.3.26，质量治理闭环：控制卡与缺口台账）
+
+1. **从「手改文档」到「单一副本 + 机器对账」**：此前每个版本要手动同步约 20 处数字（README badge、AGENTS、assessment 总览、index.html、10 个包 README、hackathon 注记）。这是开环执行器，必然漂移——本轮就在 `AGENTS.md` 抓到一处：变异点数写着 23，实际是 84。
+2. **`docs/quality-ledger.json`**：阈值（覆盖率 ≥ 90%、变异 1.0、文档 0 失败、页面 ≥ 62 项）、基线（829 测试、5579/5602 覆盖、84/84 变异）与 12 条缺口台账（每条带 class / owner / review_by / action）集中在一个文件里，改阈值必须留下 diff。
+3. **`scripts/control_card.mjs` 做四类检查**：阈值漂移、传感漂移（台账逐文件与覆盖率报告对账）、证据链自洽（缺口之和 23 == 基线蕴含的未覆盖 23）、缺口到期（`review_by` ≤ 当前版本即失败）。四类都用临时台账验证会红，不是「写了没跑过」。
+4. **`docs/control-loop.md`**：四层闭环裁剪到本库，并明确拒绝 SLO / 错误预算 / DORA / MTTD —— 没有线上流量的库套用这些只会得到指标剧场；同时承认「四后端不是冗余」「变异只在 native 跑」「覆盖率按文件聚合」三个已知盲区。
+5. **缺口到期机制开始咬人**：6 个 `undiagnosed` 缺口的 `review_by` 全部定在 0.3.27，意味着下一轮必须先定位它们，不能继续挂着。
+## 上一轮（0.3.25，kendall_tau 的样本等长契约）
 
 1. **短样本越界读导致 panic（真实缺陷）**：`kendall_tau` 只在开头检查 `x0.length() < 2`，配对循环用 `x0.length()` 定边界却索引 `x1`。`kendall_tau([1,2,3], [1])` 读 `x1[1]` 越界，native `PanicError` 中止进程。
 2. **长样本被静默截断（更隐蔽）**：`x1` 比 `x0` 长时不报错，多出的样本完全不参与统计，返回的 τ 基于截断后的样本——统计量本身合法，只是算的不是调用者给的这组数据。

@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "version": "0.3.26",
+  "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
+  "targets": {
+    "tests_min": 829,
+    "coverage_pct_min": 90,
+    "mutation_killed_ratio": 1.0,
+    "docs_failed_max": 0,
+    "pages_checks_min": 62
+  },
+  "baseline": {
+    "tests_per_backend": 829,
+    "coverage": { "covered": 5579, "total": 5602 },
+    "mutation": { "killed": 84, "total": 84 }
+  },
+  "gaps": [
+    {
+      "file": "maths/gamma.mbt",
+      "covered": 38,
+      "total": 39,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "moon coverage report -f caret 定位到行，补断言或标注为不可达分支"
+    },
+    {
+      "file": "stats/order.mbt",
+      "covered": 97,
+      "total": 98,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "定位残留 1 单元：疑似 minmax_i 的 else-if 分支，需构造同时更新 max 的输入"
+    },
+    {
+      "file": "algodiff/api.mbt",
+      "covered": 80,
+      "total": 82,
+      "class": "language_exhaustive",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "match 穷尽产生的通配臂，语言层不可达；0.4.0 复审是否需要重构枚举"
+    },
+    {
+      "file": "compute/shape.mbt",
+      "covered": 440,
+      "total": 442,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "定位 2 个单元，判断是形状推断的错误分支还是不可达防御"
+    },
+    {
+      "file": "linalg/linalg.mbt",
+      "covered": 187,
+      "total": 190,
+      "class": "defensive_unreachable",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "lu/qr 的失败返回路径；若要可测需引入人造病态矩阵或改造成显式错误注入"
+    },
+    {
+      "file": "neural/neuron.mbt",
+      "covered": 222,
+      "total": 223,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "connect 的 Concatenate 分支无公开构造器，需确认该单元是否为 axis 越界路径"
+    },
+    {
+      "file": "ndarray/matrix.mbt",
+      "covered": 112,
+      "total": 113,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "0.3.22 新增守卫后的残留 1 单元，caret 未定位到行，需换 caret 报告再查"
+    },
+    {
+      "file": "ndarray/nn_pool.mbt",
+      "covered": 63,
+      "total": 65,
+      "class": "undiagnosed",
+      "owner": "maintainer",
+      "review_by": "0.3.27",
+      "action": "定位 2 个单元，优先判断是否为窗口越界防御"
+    },
+    {
+      "file": "algodiff/ops_arr.mbt",
+      "covered": 56,
+      "total": 60,
+      "class": "language_exhaustive",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "构造器穷尽导致的通配分支；0.4.0 评估用显式 match 替代通配"
+    },
+    {
+      "file": "algodiff/reverse.mbt",
+      "covered": 27,
+      "total": 29,
+      "class": "language_exhaustive",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "同上"
+    },
+    {
+      "file": "algodiff/ops_arr2.mbt",
+      "covered": 58,
+      "total": 60,
+      "class": "language_exhaustive",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "同上"
+    },
+    {
+      "file": "ndarray/nn_backward_pool.mbt",
+      "covered": 101,
+      "total": 103,
+      "class": "defensive_unreachable",
+      "owner": "maintainer",
+      "review_by": "0.4.0",
+      "action": "空窗口防御分支；数学上不可达，保留是为了让上游错误尽早暴露"
+    }
+  ]
+}
