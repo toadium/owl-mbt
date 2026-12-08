@@ -132,6 +132,9 @@ const MUTATIONS = [
   { id: 'M117', file: 'ndarray/shape_ops.mbt', old: "      raise @core.OwlError::InvalidArgument(\n        \"repeat: reps must be non-negative, got \\{reps[i]} at axis \\{i}\",\n      )", new: "      ignore(0)", desc: 'repeat accepts negative reps' },
   { id: 'M118', file: 'ndarray/extra.mbt', old: "  if x.data.length() == 0 {\n    return { shape: s1, data, }\n  }", new: "  if false {\n    return { shape: s1, data, }\n  }", desc: 'pad copies from an empty source and reads out of bounds' },
   { id: 'M119', file: 'ndarray/shape_ops.mbt', old: "  if total == 0 {\n    return { shape: new_shape, data, }\n  }", new: "  if false {\n    return { shape: new_shape, data, }\n  }", desc: 'transpose writes into an empty buffer' },
+  { id: 'M120', file: 'ndarray/core.mbt', old: "  let (m, n_slice) = if shape[axis] == 0 {", new: "  let (m, n_slice) = if false {", desc: 'reduce_params divides by a zero-length axis' },
+  { id: 'M121', file: 'ndarray/reduction.mbt', old: "      if x.shape[ax] == 0 {\n        raise @core.OwlError::InvalidArgument(\n          \"min: cannot reduce a zero-length axis\",", new: "      if false {\n        raise @core.OwlError::InvalidArgument(\n          \"min: cannot reduce a zero-length axis\",", desc: 'min hands back max_float on an empty axis' },
+  { id: 'M122', file: 'ndarray/reduction.mbt', old: "      if x.shape[ax] == 0 {\n        raise @core.OwlError::InvalidArgument(\n          \"max: cannot reduce a zero-length axis\",", new: "      if false {\n        raise @core.OwlError::InvalidArgument(\n          \"max: cannot reduce a zero-length axis\",", desc: 'max hands back min_float on an empty axis' },
 ];
 
 function run() {

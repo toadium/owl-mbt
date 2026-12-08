@@ -128,7 +128,14 @@ fn reduce_params(
   for i in (axis + 1)..<n {
     slice_size *= shape[i]
   }
-  let m = _numel_shape(shape) / (shape[axis] * slice_size)
+  // A zero-length axis makes `shape[axis] * slice_size` zero, and the slice
+  // count is then 0/0: guard before the division (native raises
+  // STATUS_INTEGER_DIVIDE_BY_ZERO, which no caller can catch).
+  let (m, n_slice) = if shape[axis] == 0 {
+    (0, 0)
+  } else {
+    (_numel_shape(shape) / (shape[axis] * slice_size), shape[axis] * slice_size)
+  }
   let o = strides[axis]
   let out_shape = Array::make(n, 1)
   for i in 0..<n {
@@ -136,5 +143,5 @@ fn reduce_params(
       out_shape[i] = shape[i]
     }
   }
-  (m, shape[axis] * slice_size, o, out_shape)
+  (m, n_slice, o, out_shape)
 }

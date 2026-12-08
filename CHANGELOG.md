@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.33] - 2026-12-08
+
+### Fixed
+
+- **零长轴归约整数除零（native 退出码 `0xc0000094`）**：`reduce_params` 用 `_numel_shape(shape) / (shape[axis] * slice_size)` 求切片数，`shape[axis] == 0` 时分母为 0，`sum(zeros([0,3]), axis=0)` 直接中止整个进程，`try/catch` 接不住。现在零长轴按 `(0, 0)` 短路：`sum` 返回被压缩轴以外的形状、元素全为 0（NumPy 语义），而不是崩溃。
+- **`min`/`max` 在零长轴上静默返回极值**：`min(zeros([0,3]), axis=0)` 此前给出 `[max_float, max_float, max_float]`，是一个看起来合理但错误的数字，会一路传播。零长轴没有极值，现按 NumPy 行为抛 `InvalidArgument`。
+
+### Added
+
+- `ndarray/reduce_zero_axis_test.mbt`（4 项）：零长轴的 `sum` 形状与取值、`keep_dims=false` 的 squeeze 结果、`[0,0]` 双重空轴、`[3,0]` 的零长输出轴，以及 `min`/`max` 的拒绝契约（并确认非零长轴取值不变）。
+- `algodiff/reduce_zero_axis_test.mbt`（1 项）：`algodiff.sum` 在零长轴上的前向值与 adjoint —— cotangent 按归约长度（0）复制，梯度保持 `[0,3]` 且无元素。
+- 变异点 M120–M122：归约切片数守卫、`min` 零长轴守卫、`max` 零长轴守卫。
+
+### Metrics
+
+- 测试 869 → 874（×4 后端 = 3496 全绿）；core 覆盖率 5657/5670 → 5661/5674（99.8%，新增 4 行全部命中，`core.mbt` 51/51、`reduction.mbt` 80/80）；变异 119 → 122 全 KILLED；台账仍 5 文件 / 13 单元。
+
 ## [0.3.32] - 2026-12-08
 
 ### Fixed

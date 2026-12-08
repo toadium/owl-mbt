@@ -107,6 +107,11 @@ pub fn min(
     None => create([1], min_(x))
     Some(axis) => {
       let ax = _normalize_axis("min", axis, x.shape.length())
+      if x.shape[ax] == 0 {
+        raise @core.OwlError::InvalidArgument(
+          "min: cannot reduce a zero-length axis",
+        )
+      }
       let (m, n, o, out_shape) = reduce_params(ax, x.shape)
       let init_val = @core.max_float64
       let result = _fold_along(
@@ -139,6 +144,11 @@ pub fn max(
     None => create([1], max_(x))
     Some(axis) => {
       let ax = _normalize_axis("max", axis, x.shape.length())
+      if x.shape[ax] == 0 {
+        raise @core.OwlError::InvalidArgument(
+          "max: cannot reduce a zero-length axis",
+        )
+      }
       let (m, n, o, out_shape) = reduce_params(ax, x.shape)
       let init_val = @core.min_float64
       let result = _fold_along(

@@ -7,17 +7,25 @@
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **869 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **874 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5657/5670 = 99.8%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **119 / 119 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5661/5674 = 99.8%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **122 / 122 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 869 --mutation 119/119 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 874 --mutation 122/122 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.32（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.33（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.32，零长维度：tile/repeat 的 reps 与拷贝循环）
+## 本轮增强（0.3.33，零长轴归约：切片数除零与极值语义）
+
+1. **同一族缺陷的下一站是归约**：0.3.32 修完了「拷贝循环无条件先跑一次」，本轮沿同一主题检查 `reduce_params`，发现它用 `_numel_shape(shape) / (shape[axis] * slice_size)` 求切片数。`shape[axis] == 0` 时分母为 0，`sum(zeros([0,3]), axis=0)` 在 native 上是 `STATUS_INTEGER_DIVIDE_BY_ZERO`（退出码 `0xc0000094`），比 `PanicError` 更彻底——进程直接消失，`try` 无从捕获。
+2. **修法不是加早返回，而是修切片数本身**：零长轴按 `(m, n) = (0, 0)` 短路，于是 `_fold_along` 一次都不进入，输出缓冲按「被压缩轴以外的形状」填充初值。`sum` 因此自然得到全 0（NumPy 语义），不需要为 `sum` 单独写分支。
+3. **真正的语义缺陷是 `min`/`max` 的静默极值**：它们把初值设为 `max_float` / `min_float`，零长轴上一次折叠都不发生，于是返回一个形状正确、数值荒谬的结果（`[max_float, max_float, max_float]`）。这类「合法但错误」比崩溃更难发现，现在零长轴直接抛 `InvalidArgument`（与 NumPy 的 "zero-size array to reduction operation" 一致）。
+4. **AD 侧复用同一条路径**：`algodiff.sum` 的 adjoint 用 `repeat(cotangent, reps)` 且 `reps[ax] = 0`，正好落在 0.3.32 刚修好的零 reps 守卫上——梯度保持 `[0,3]` 且无元素，不需要额外分支。这也说明上一轮的守卫不是补丁，而是下游能站住的地基。
+5. **测试 869 → 874 / 变异 119 → 122 / 覆盖率 5657/5670 → 5661/5674**：新增 4 行守卫与早返回全部命中，`core.mbt` 51/51、`reduction.mbt` 80/80 满覆盖；台账仍 5 文件 / 13 单元（本轮没有新增缺口）。
+
+## 上一轮（0.3.32，零长维度：tile/repeat 的 reps 与拷贝循环）
 
 1. **`repeat(x, [0])` 是原生除零，不是异常**：索引映射写成 `out_idx[i] / reps[i]`，`reps[i] == 0` 时 CPU 触发 `STATUS_INTEGER_DIVIDE_BY_ZERO`（退出码 `0xc0000094`），测试进程直接消失。`tile` 对应的是 `% x.shape[i]` 与 `data[0]` 越界，两者都被 `PanicError`/进程终止掩盖，`try` 无从捕获。
 2. **负 reps 走到 `FixedArray::make(负数)`**：`new_shape` 原样相乘后交给 `_numel_shape`，负数一路传下去。现在两个函数都先按轴校验 `reps >= 0`，错误信息带轴号与实际值。
