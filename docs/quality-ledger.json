@@ -1,44 +1,26 @@
 {
   "schema": 1,
-  "version": "0.3.33",
+  "version": "0.3.34",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
-    "tests_min": 874,
+    "tests_min": 878,
     "coverage_pct_min": 90,
     "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
     "pages_checks_min": 62
   },
   "baseline": {
-    "tests_per_backend": 874,
+    "tests_per_backend": 878,
     "coverage": {
-      "covered": 5661,
-      "total": 5674
+      "covered": 5663,
+      "total": 5667
     },
     "mutation": {
-      "killed": 122,
-      "total": 122
+      "killed": 125,
+      "total": 125
     }
   },
   "gaps": [
-    {
-      "file": "algodiff/api.mbt",
-      "covered": 80,
-      "total": 82,
-      "class": "language_exhaustive",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "match 穷尽产生的通配臂，语言层不可达；0.4.0 复审是否需要重构枚举"
-    },
-    {
-      "file": "linalg/linalg.mbt",
-      "covered": 187,
-      "total": 190,
-      "class": "defensive_unreachable",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "lu/qr 的失败返回路径；若要可测需引入人造病态矩阵或改造成显式错误注入"
-    },
     {
       "file": "ndarray/nn_pool.mbt",
       "covered": 63,
@@ -46,16 +28,7 @@
       "class": "defensive_unreachable",
       "owner": "maintainer",
       "review_by": "0.4.0",
-      "action": "avg_pool 的 cnt==0 分支。0.3.27 已下钻到行并给出不可达证明：SAME padding 下 out=ceil(in/stride)、pad=max((out-1)*stride+k-in,0)/2，故窗口起点 s=(out-1)*stride-pad<in 且 s+k-1>=0，每个窗口至少覆盖一个输入元素；要让窗口全空只有放开 Valid/显式 padding 才可能，届时应改为可测而不是保留死分支"
-    },
-    {
-      "file": "algodiff/ops_arr.mbt",
-      "covered": 57,
-      "total": 61,
-      "class": "language_exhaustive",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "构造器穷尽导致的通配分支；0.3.29 已删掉 sum 的 primal_shape 兜底，剩余为 ones/adjoint 的 F 兜底；0.4.0 评估用显式 match 替代通配"
+      "action": "avg_pool1d/avg_pool2d 的 cnt==0 分支。0.3.27 已下钻到行并给出不可达证明：Same padding 下 out=ceil(in/stride)、pad=max((out-1)*stride+k-in,0)/2，窗口起点 s=(out-1)*stride-pad<in 且 s+k-1>=0，每个窗口至少覆盖一个输入元素；要让窗口全空，必须先放开 Padding（目前只有 Same/Valid）或允许显式 padding，届时改为可测而不是保留死分支"
     },
     {
       "file": "ndarray/nn_backward_pool.mbt",
@@ -64,7 +37,7 @@
       "class": "defensive_unreachable",
       "owner": "maintainer",
       "review_by": "0.4.0",
-      "action": "空窗口防御分支；数学上不可达，保留是为了让上游错误尽早暴露"
+      "action": "avg_pool_backward 的 cnt==0 分支，与 nn_pool 同一证明；保留防御是为了在上游 padding 契约被放宽时立刻暴露，而不是静默除零"
     }
   ]
 }

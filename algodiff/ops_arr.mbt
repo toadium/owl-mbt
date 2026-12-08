@@ -17,11 +17,10 @@ pub fn sum_(x : T) -> T raise {
           ca : Ref[T],
           t : Array[(T, T)],
         ) -> Array[(T, T)] raise {
-          let ones = match primal_(captured_x) {
-            F(_) => F(1.0)
-            Arr(arr) => Arr(@ndarray.ones(arr.shape))
-            _ => F(1.0)
-          }
+          // `captured_x` is a `DR` node by construction, so its primal is an
+          // array; the old `F(_) => F(1.0)` / `_ => F(1.0)` arms were
+          // unreachable and could only hide a broken invariant.
+          let ones = Arr(@ndarray.ones(unpack_arr(primal_(captured_x)).shape))
           _prepend((mul(ca.val, ones), captured_x), t)
         },
         register: fn(t : Array[T]) -> Array[T] { _prepend(captured_x, t) },
@@ -64,44 +63,33 @@ pub fn sum(x : T, axis~ : Int32? = None, keep_dims~ : Bool = true) -> T raise {
           match captured_axis {
             None => _prepend((mul(ca.val, F(1.0)), captured_x), t)
             Some(raw_ax) => {
-              let grad = match primal_(captured_x) {
-                Arr(arr) => {
-                  let orig_shape = arr.shape
-                  let ax = @ndarray.axis_index(
-                    "sum",
-                    raw_ax,
-                    orig_shape.length(),
-                  )
-                  let ca_arr = match primal_(ca.val) {
-                    Arr(a) => a
-                    _ =>
-                      raise @core.OwlError::InvalidArgument(
-                        "sum: adjoint expects array",
-                      )
-                  }
-                  let ca_shape = ca_arr.shape
-                  if captured_keep_dims {
-                    let reps = Array::make(orig_shape.length(), 1)
-                    reps[ax] = orig_shape[ax]
-                    Arr(@ndarray.repeat(ca_arr, reps))
+              // Both the captured dual and its cotangent are `DR` values, so
+              // their primals are arrays; `unpack_arr` is the single place that
+              // states (and raises for) that invariant.
+              let arr = unpack_arr(primal_(captured_x))
+              let orig_shape = arr.shape
+              let ax = @ndarray.axis_index("sum", raw_ax, orig_shape.length())
+              let ca_arr = unpack_arr(primal_(ca.val))
+              let ca_shape = ca_arr.shape
+              let grad = if captured_keep_dims {
+                let reps = Array::make(orig_shape.length(), 1)
+                reps[ax] = orig_shape[ax]
+                Arr(@ndarray.repeat(ca_arr, reps))
+              } else {
+                let expanded_shape = []
+                let mut ca_idx = 0
+                for i in 0..<orig_shape.length() {
+                  if i == ax {
+                    expanded_shape.push(1)
                   } else {
-                    let expanded_shape = []
-                    let mut ca_idx = 0
-                    for i in 0..<orig_shape.length() {
-                      if i == ax {
-                        expanded_shape.push(1)
-                      } else {
-                        expanded_shape.push(ca_shape[ca_idx])
-                        ca_idx += 1
-                      }
-                    }
-                    let expanded = @ndarray.reshape(ca_arr, expanded_shape)
-                    let reps = Array::make(orig_shape.length(), 1)
-                    reps[ax] = orig_shape[ax]
-                    Arr(@ndarray.repeat(expanded, reps))
+                    expanded_shape.push(ca_shape[ca_idx])
+                    ca_idx += 1
                   }
                 }
-                _ => F(1.0)
+                let expanded = @ndarray.reshape(ca_arr, expanded_shape)
+                let reps = Array::make(orig_shape.length(), 1)
+                reps[ax] = orig_shape[ax]
+                Arr(@ndarray.repeat(expanded, reps))
               }
               _prepend((grad, captured_x), t)
             }

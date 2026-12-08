@@ -7,17 +7,25 @@
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **874 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **878 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5661/5674 = 99.8%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **122 / 122 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5663/5667 = 99.9%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **125 / 125 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 874 --mutation 122/122 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 878 --mutation 125/125 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.33（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.34（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.33，零长轴归约：切片数除零与极值语义）
+## 本轮增强（0.3.34，把剩余 13 个覆盖单元逐个处理：2 个真缺陷、7 个死分支、4 个已证明不可达）
+
+1. **先按「能不能被测」分类，而不是先补测试**：13 个单元分布在 5 个文件，逐一看 HTML 里的 `is-miss` 标记后发现它们不是一类东西——3 个是 `linalg` 的「朝向分支」（只测了单一矩阵朝向），4 个是 `ops_arr` 的通配臂（按构造不可达），2 个是 `api` 里一条从未成立的文档承诺，4 个是池化的空窗口防御。
+2. **`jacobian_prime` 是一条静态谎言**：docstring 承诺「1D 输入时 m/n 默认 1」，实际会造出 `[1,1]` 基向量，然后在 `jacobianv` 里报「vector dimension mismatch」——错误指向错误的层，用户会去查 `jacobianv`。现在 rank < 2 直接拒绝并提示 `reshape([1,n])`；两侧分支消失，`api.mbt` 79/79。
+3. **通配臂不是覆盖率问题，是不变量问题**：`sum_` / `sum(axis)` 的 adjoint 里 `F(_) => F(1.0)` 与 `_ => F(1.0)` 三个兜底臂，只有在「`DR` 节点的 primal 不是数组」时才生效，而那已经是不变量破损。改用 `unpack_arr` 后不变量只在一处声明，文件 57/61 → 57/57。
+4. **朝向分支靠夹具补齐而不是改实现**：`is_triu` 在高矩阵上走 `n` 边界、`trace`/`rank` 分别按 `min(m,n)` / `max(m,n)` 选择，此前的夹具清一色是高矩阵或方阵，另一侧从未执行。补 3 个用例（方/高/宽三朝向）后 `linalg.mbt` 190/190。
+5. **剩下 4 个单元用证明结案**：`avg_pool` 的 `cnt == 0` 需要窗口完全落在输入外，但 `Same` padding 下 `out = ceil(in/stride)`、`pad = max((out-1)*stride + k - in, 0)/2`，于是窗口起点 `s = (out-1)*stride - pad < in` 且 `s + k - 1 >= 0`，每个窗口至少覆盖一个输入元素。这条写进台账，等 padding 契约放宽时再改成可测。
+6. **测试 874 → 878 / 变异 122 → 125 / 覆盖率 5661/5674 → 5663/5667**：分母同时从 5674 降到 5667（删掉 7 个死点），缺口 5 文件 / 13 单元 → **2 文件 / 4 单元**，且全部带不可达证明。
+## 上一轮（0.3.33，零长轴归约：切片数除零与极值语义）
 
 1. **同一族缺陷的下一站是归约**：0.3.32 修完了「拷贝循环无条件先跑一次」，本轮沿同一主题检查 `reduce_params`，发现它用 `_numel_shape(shape) / (shape[axis] * slice_size)` 求切片数。`shape[axis] == 0` 时分母为 0，`sum(zeros([0,3]), axis=0)` 在 native 上是 `STATUS_INTEGER_DIVIDE_BY_ZERO`（退出码 `0xc0000094`），比 `PanicError` 更彻底——进程直接消失，`try` 无从捕获。
 2. **修法不是加早返回，而是修切片数本身**：零长轴按 `(m, n) = (0, 0)` 短路，于是 `_fold_along` 一次都不进入，输出缓冲按「被压缩轴以外的形状」填充初值。`sum` 因此自然得到全 0（NumPy 语义），不需要为 `sum` 单独写分支。

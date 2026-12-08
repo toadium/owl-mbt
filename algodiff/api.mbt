@@ -86,16 +86,26 @@ pub fn jacobianTv(f : (T) -> T raise, x : T, v : T) -> T raise {
 /// Jacobian of f (row vector -> row vector) at x.
 /// Returns (primal, jacobian).
 ///
-/// Assumes input and output are 2D row vectors of shape `[1, n]` and `[1, m]`.
-/// For 1D inputs, `m` or `n` defaults to 1. For 3D+ inputs, only the second
-/// dimension is used and higher dimensions are ignored.
-/// The jacobian has shape `[m, n]` (outputs x inputs), matching `Owl`.
+/// Requires input and output to be 2D row vectors of shape `[1, n]` and
+/// `[1, m]`; for 3D+ inputs only the second dimension is used and higher
+/// dimensions are ignored. The jacobian has shape `[m, n]` (outputs x inputs),
+/// matching `Owl`.
+///
+/// 1-D inputs are rejected: the old fallback silently used `1` for `m`/`n`,
+/// which then built a `[1, 1]` basis vector and failed inside `jacobianv` with
+/// an unrelated dimension-mismatch error. Wrap a 1-D point with
+/// `reshape([1, n])` instead.
 pub fn jacobian_prime(f : (T) -> T raise, x : T) -> (T, T) raise {
   let y = f(x)
   let y_shape = shape(y)
   let x_shape = shape(x)
-  let m = if y_shape.length() >= 2 { y_shape[1] } else { 1 }
-  let n = if x_shape.length() >= 2 { x_shape[1] } else { 1 }
+  if y_shape.length() < 2 || x_shape.length() < 2 {
+    raise @core.OwlError::InvalidArgument(
+      "jacobian_prime: expects [1, n] / [1, m] inputs; reshape 1-D points first",
+    )
+  }
+  let m = y_shape[1]
+  let n = x_shape[1]
   let jvps : Array[T] = []
   if m > n {
     // One JVP per input basis vector: the columns of J, stacked as J^T.

@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.34] - 2026-12-08
+
+### Fixed
+
+- **`jacobian_prime` 的文档承诺了一个从未工作的路径**：docstring 写「1D 输入时 m/n 默认 1」，实际会构造 `[1,1]` 基向量，然后在 `jacobianv` 里以「vector dimension mismatch」失败——错误指向错误的层。现在对 rank < 2 的输入直接抛 `InvalidArgument`，消息说明用 `reshape([1,n])` 包装；真正支持的 `[1,n] -> [1,m]` 形式行为不变。
+
+### Changed
+
+- `algodiff/ops_arr.mbt` 的 `sum_` / `sum(axis)` adjoint 改用 `unpack_arr`：`F(_) => F(1.0)` 与 `_ => F(1.0)` 三处通配臂按构造不可达（`DR` 节点的 primal 必为数组），保留它们只会掩盖不变量破损。该文件 57/61 → 57/57。
+- 台账缺口从 5 文件 / 13 单元降到 **2 文件 / 4 单元**，剩下的全部是 `avg_pool` 的 `cnt == 0` 防御分支（与反向同源），并在台账里写下了不可达证明。
+
+### Added
+
+- `linalg/coverage_closure_test.mbt`（3 项）：`is_triu`/`is_tril` 在「高矩阵」下的 `n` 边界、`trace` 的 `min(m,n)` 两侧（方阵/高/宽）、`rank` 默认容差的 `max(m,n)` 两侧。这三处分支此前只有单一朝向的夹具，另一侧从未执行。
+- `algodiff/jacobian_prime_guard_test.mbt`（1 项）：1-D 输入被拒且消息指向 `jacobian_prime`；`[1,2] -> [1,2]` 的 Jacobian 仍为 `[2,2]` 且取值 `3.0`。
+- 变异点 M123–M125：`jacobian_prime` 的秩守卫、`sum` adjoint 的 `keep_dims` 分支、`trace` 的 `min(m,n)` 选择。
+
+### Metrics
+
+- 测试 874 → 878（×4 后端 = 3512 全绿）；core 覆盖率 5661/5674 → 5663/5667（99.9%，`api.mbt` 79/79、`ops_arr.mbt` 57/57、`linalg.mbt` 190/190 全部满覆盖）；变异 122 → 125 全 KILLED；台账 5 文件 / 13 单元 → 2 文件 / 4 单元。
+
 ## [0.3.33] - 2026-12-08
 
 ### Fixed

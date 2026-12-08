@@ -108,7 +108,7 @@ const MUTATIONS = [
   { id: 'M93', file: 'ndarray/reduction.mbt', old: "let ax = _normalize_axis(\"min\", axis, x.shape.length())", new: "let ax = 0", desc: 'min ignores the requested axis and reduces axis 0' },
   { id: 'M94', file: 'ndarray/reduction.mbt', old: "let ax = _normalize_axis(\"max\", axis, x.shape.length())", new: "let ax = x.shape.length() - 1", desc: 'max ignores the requested axis and reduces the last axis' },
   { id: 'M95', file: 'ndarray/real_ops.mbt', old: "if ax < 0 || ax >= rank {", new: "if ax < 0 || ax > rank {", desc: 'axis normalizer lets axis == rank slip past the bounds check' },
-  { id: 'M96', file: 'algodiff/ops_arr.mbt', old: "let ax = @ndarray.axis_index(\n                    \"sum\",\n                    raw_ax,\n                    orig_shape.length(),\n                  )", new: "let ax = raw_ax", desc: 'ad sum keeps a raw negative axis in the adjoint instead of normalizing it' },
+  { id: 'M96', file: 'algodiff/ops_arr.mbt', old: "let ax = @ndarray.axis_index(\"sum\", raw_ax, orig_shape.length())", new: "let ax = raw_ax", desc: 'ad sum keeps a raw negative axis in the adjoint instead of normalizing it' },
   { id: 'M97', file: 'compute/eval.mbt', old: "  if axis < 0 {\n    None\n  } else {", new: "  if axis < 0 {\n    Some(axis)\n  } else {", desc: 'compute eval treats a negative op axis as a real axis reduction' },
   { id: 'M98', file: 'algodiff/ops_arr.mbt', old: "None => _prepend((mul(ca.val, F(1.0)), captured_x), t)", new: "None => _prepend((mul(ca.val, F(2.0)), captured_x), t)", desc: 'ad sum scales the whole-array adjoint by 2' },
   { id: 'M99', file: 'ndarray/shape_ops.mbt', old: 'let ax = _normalize_axis("squeeze", a, rank)', new: 'let ax = a', desc: 'squeeze indexes the shape array with a raw (possibly negative) axis' },
@@ -135,6 +135,9 @@ const MUTATIONS = [
   { id: 'M120', file: 'ndarray/core.mbt', old: "  let (m, n_slice) = if shape[axis] == 0 {", new: "  let (m, n_slice) = if false {", desc: 'reduce_params divides by a zero-length axis' },
   { id: 'M121', file: 'ndarray/reduction.mbt', old: "      if x.shape[ax] == 0 {\n        raise @core.OwlError::InvalidArgument(\n          \"min: cannot reduce a zero-length axis\",", new: "      if false {\n        raise @core.OwlError::InvalidArgument(\n          \"min: cannot reduce a zero-length axis\",", desc: 'min hands back max_float on an empty axis' },
   { id: 'M122', file: 'ndarray/reduction.mbt', old: "      if x.shape[ax] == 0 {\n        raise @core.OwlError::InvalidArgument(\n          \"max: cannot reduce a zero-length axis\",", new: "      if false {\n        raise @core.OwlError::InvalidArgument(\n          \"max: cannot reduce a zero-length axis\",", desc: 'max hands back min_float on an empty axis' },
+  { id: 'M123', file: 'algodiff/api.mbt', old: "  if y_shape.length() < 2 || x_shape.length() < 2 {", new: "  if false {", desc: 'jacobian_prime silently accepts 1-D points' },
+  { id: 'M124', file: 'algodiff/ops_arr.mbt', old: "              let grad = if captured_keep_dims {", new: "              let grad = if false {", desc: 'sum adjoint ignores keep_dims and squeezes the cotangent' },
+  { id: 'M125', file: 'linalg/linalg.mbt', old: "  let k = if m < n { m } else { n }\n  let mut s = 0.0", new: "  let k = m\n  let mut s = 0.0", desc: 'trace reads past the last row on tall matrices' },
 ];
 
 function run() {
