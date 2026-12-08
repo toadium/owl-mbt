@@ -119,7 +119,7 @@ fn eval_node(
         "LogSumExpPrime: backward needs the forward output",
       )
     LogSumExp(keep_dims, axis) =>
-      @ndarray.log_sum_exp(inputs[0], axis~, keep_dims~)
+      @ndarray.log_sum_exp(inputs[0], axis=Some(axis), keep_dims~)
     L1normPrime =>
       raise @core.OwlError::NotImplemented(
         "L1normPrime: backward mask needs the forward output",

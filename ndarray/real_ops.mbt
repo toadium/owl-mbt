@@ -46,16 +46,44 @@ pub fn clip_by_l2norm(clip_norm : Double, x : Ndarray) -> Ndarray {
 }
 
 ///|
-/// Sum slices along an axis. Returns array of shape dims[axis+1:].
-pub fn sum_slices(x : Ndarray, axis~ : Int32 = 0) -> Ndarray {
+/// Normalize an axis argument against a rank.
+///
+/// Negative axes count from the back (`-1` is the last axis). Out-of-range
+/// values raise instead of silently folding into some other axis or indexing
+/// past the shape array.
+fn _normalize_axis(op : String, axis : Int32, rank : Int32) -> Int32 raise {
+  let ax = if axis < 0 { rank + axis } else { axis }
+  if ax < 0 || ax >= rank {
+    raise @core.OwlError::InvalidArgument(
+      "\{op}: axis \{axis} is out of range for rank \{rank}",
+    )
+  }
+  ax
+}
+
+///|
+/// Sum over the leading axes up to and including `axis`; the result keeps
+/// `dims[axis+1:]`. `axis` accepts negative values (`-1` is the last axis);
+/// out-of-range values raise instead of indexing past the shape array.
+pub fn sum_slices(x : Ndarray, axis~ : Int32 = 0) -> Ndarray raise {
   let dims = x.shape
   let rank = dims.length()
+  let axis = _normalize_axis("sum_slices", axis, rank)
+  let result_shape = Array::makei(rank - axis - 1, fn(i) { dims[axis + 1 + i] })
   let mut num_rows = 1
   for i in 0..<=axis {
     num_rows *= dims[i]
   }
+  // A zero-length leading block (e.g. shape [0, 3]) has nothing to add up:
+  // every output cell is the empty sum 0.0. Dividing by num_rows used to abort.
+  if num_rows == 0 {
+    let mut n = 1
+    for v in result_shape {
+      n *= v
+    }
+    return { shape: result_shape, data: FixedArray::make(n, 0.0), }
+  }
   let num_cols = x.data.length() / num_rows
-  let result_shape = Array::makei(rank - axis - 1, fn(i) { dims[axis + 1 + i] })
   let data = FixedArray::make(num_cols, 0.0)
   for j in 0..<num_cols {
     let mut s = 0.0
@@ -80,26 +108,33 @@ pub fn log_sum_exp_(x : Ndarray) -> Double raise {
 
 ///|
 /// log(sum(exp(x))) along an axis.
+///
+/// `axis` defaults to `None`, which reduces the whole array (Owl-compatible).
+/// An explicit axis — including a negative one — is honored and bounds-checked,
+/// so `axis=-1` reduces the last axis rather than the entire array.
 pub fn log_sum_exp(
   x : Ndarray,
-  axis~ : Int32 = -1,
+  axis~ : Int32? = None,
   keep_dims~ : Bool = true,
 ) -> Ndarray raise {
-  if axis < 0 {
-    return create([1], log_sum_exp_(x))
+  match axis {
+    None => create([1], log_sum_exp_(x))
+    Some(axis) => {
+      let ax = _normalize_axis("log_sum_exp", axis, x.shape.length())
+      let m = max(x, axis=ax, keep_dims~)
+      let shifted = sub(x, m)
+      let exp_shifted = exp(shifted)
+      let s = sum(exp_shifted, axis=ax, keep_dims~)
+      let log_s = _map_elem(s, fn(v) { @math.ln(v) })
+      add(m, log_s)
+    }
   }
-  let m = max(x, axis~, keep_dims~)
-  let shifted = sub(x, m)
-  let exp_shifted = exp(shifted)
-  let s = sum(exp_shifted, axis~, keep_dims~)
-  let log_s = _map_elem(s, fn(v) { @math.ln(v) })
-  add(m, log_s)
 }
 
 ///|
 /// Softmax along an axis.
 pub fn softmax(x : Ndarray, axis~ : Int32 = -1) -> Ndarray raise {
-  let ax = if axis < 0 { x.shape.length() - 1 } else { axis }
+  let ax = _normalize_axis("softmax", axis, x.shape.length())
   // Fast path: 1D softmax (most common in ML)
   if x.shape.length() == 1 {
     let n = x.data.length()

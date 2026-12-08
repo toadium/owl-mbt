@@ -7,7 +7,7 @@
   <meta name="description" content="OCaml Owl 的纯 MoonBit 移植：N 维数组、线性代数、自动微分、统计分布。零 C FFI，四后端一致，浏览器内由 WebAssembly 实时计算。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="owl-mbt — 纯 MoonBit 科学计算" />
-  <meta property="og:description" content="N 维数组、线性代数、自动微分、统计分布与神经网络。零 C FFI，836×4 测试全绿，浏览器内 WasmGC 实时计算。" />
+  <meta property="og:description" content="N 维数组、线性代数、自动微分、统计分布与神经网络。零 C FFI，842×4 测试全绿，浏览器内 WasmGC 实时计算。" />
   <meta property="og:url" content="https://toadium.github.io/owl-mbt/" />
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#0b1020" />
@@ -29,7 +29,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">Ω</span>
         <span class="brand-name">owl-mbt</span>
-        <span class="brand-ver">v0.3.27</span>
+        <span class="brand-ver">v0.3.28</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -62,9 +62,9 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>836 × 4 测试</li>
+          <li>842 × 4 测试</li>
           <li>覆盖率 99.7%</li>
-          <li>变异 87 / 87</li>
+          <li>变异 91 / 91</li>
           <li>LGPL-2.1+</li>
         </ul>
       </div>
@@ -267,7 +267,7 @@
               <span>安装</span>
               <button type="button" class="copy" data-copy-target="cmd-install">复制</button>
             </div>
-            <pre id="cmd-install"><code>moon add walkzzz/owl_mbt@0.3.27</code></pre>
+            <pre id="cmd-install"><code>moon add walkzzz/owl_mbt@0.3.28</code></pre>
           </div>
           <div class="code">
             <div class="code-head">
@@ -374,17 +374,17 @@ let g = @algodiff.grad(f, x)
       </div>
 
       <div class="stat-grid">
-        <div class="stat"><strong>836</strong><span>每后端测试</span></div>
-        <div class="stat"><strong>3344</strong><span>四后端合计</span></div>
+        <div class="stat"><strong>842</strong><span>每后端测试</span></div>
+        <div class="stat"><strong>3368</strong><span>四后端合计</span></div>
         <div class="stat"><strong>99.7%</strong><span>核心覆盖率</span></div>
-        <div class="stat"><strong>87 / 87</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>91 / 91</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>0</strong><span>编译警告</span></div>
         <div class="stat"><strong>12 KB</strong><span>自包含 wasm</span></div>
       </div>
 
       <div class="quality-notes">
         <p>
-          <strong>覆盖率口径</strong>：core 5585 / 5602 = 99.7%（排除 bench / examples），
+          <strong>覆盖率口径</strong>：core 5595 / 5612 = 99.7%（排除 bench / examples），
           门槛 90%，由 <code>scripts/check_coverage.mjs</code> 实测。
         </p>
         <p>

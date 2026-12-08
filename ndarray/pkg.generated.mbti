@@ -236,7 +236,7 @@ pub fn log10(Ndarray) -> Ndarray
 
 pub fn log2(Ndarray) -> Ndarray
 
-pub fn log_sum_exp(Ndarray, axis? : Int32, keep_dims? : Bool) -> Ndarray raise
+pub fn log_sum_exp(Ndarray, axis? : Int32?, keep_dims? : Bool) -> Ndarray raise
 
 pub fn log_sum_exp_(Ndarray) -> Double raise
 
@@ -382,7 +382,7 @@ pub fn sum_(Ndarray) -> Double
 
 pub fn sum_reduce(Ndarray, axis? : Array[Int32]) -> Ndarray raise
 
-pub fn sum_slices(Ndarray, axis? : Int32) -> Ndarray
+pub fn sum_slices(Ndarray, axis? : Int32) -> Ndarray raise
 
 pub fn tan(Ndarray) -> Ndarray
 

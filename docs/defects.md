@@ -412,3 +412,14 @@
 | 6 | `ndarray/nn_pool.mbt` avg_pool `cnt == 0` | 非缺陷：SAME padding 下几何上不可达 | 仅放开 Valid/显式 padding 时可能 | 改判 `defensive_unreachable`，写不可达证明与再判条件 |
 
 本轮的归纳：**「覆盖率差 1 个单元」不等于「漏了一个 case」，也不等于「有缺陷」**。这 6 个缺口里 4 个是未验的分支（其中 2 个一旦写反就是真错误），1 个是未验的错误兜底，1 个是不可达防御。下钻手段是 `-f html` 报告里的 `is-miss` span，而不是 `caret` 的「无未覆盖行」。
+
+## 0.3.28 主动审计（轴契约：log_sum_exp / softmax / sum_slices）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `ndarray/real_ops.mbt` `log_sum_exp` | 显式负轴被当成「整数组归约」，默认参数即 `-1`，故默认就是全局 | 任何多维输入 + `axis<0` | 改 `axis~ : Int32? = None`，`Some` 走归一化与校验；调用点同步 |
+| 2 | `ndarray/real_ops.mbt` `softmax` | 任意负轴折成最后一维，`-2` 与 `-1` 等价且数值合法 | 二维 + `axis=-2`，或 `axis>=rank` | 统一 `_normalize_axis`；补「列和为 1」断言 |
+| 3 | `ndarray/real_ops.mbt` `sum_slices` | 轴号直接索引 `shape` → native `PanicError`；负轴结果与形状不自洽 | `axis==rank`、`axis=-1` | 归一化 + 校验；文档改为「折叠前导维」 |
+| 4 | `ndarray/real_ops.mbt` `sum_slices` | `num_rows == 0` 时 Int 除零中止 | `zeros([0,3])`、`axis=0` | 返回全 0 的空和结果 |
+
+本轮的归纳：**同一个缺陷族会在不同模块以不同写法复现**。0.3.24 修的是「`if axis < 0 { n - 1 }`」，本轮三处是「`if axis < 0 { rank - 1 }`」「`if axis < 0 { 全局 }`」「轴号直接索引 shape」。修单点不够，要修到「归一化只有一个实现」为止。

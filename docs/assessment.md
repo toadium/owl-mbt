@@ -1,23 +1,31 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.27（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.28（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **836 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **842 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5585/5602 = 99.7%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **87 / 87 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5595/5612 = 99.7%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **91 / 91 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 836 --mutation 87/87 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 842 --mutation 91/91 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.27（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.28（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.27，把「未诊断」变成「已定位」）
+## 本轮增强（0.3.28，轴契约统一：负轴、越界轴与零前导块）
+
+1. **同一族缺陷的第三、四、五个实例**：0.3.24 修了 `scani/scan` 的 `axis<0 → 最后一维`，但 `real_ops.mbt` 里还有三处同样的写法。本轮把 `sum_slices`、`log_sum_exp`、`softmax` 一次性收敛到一个 `_normalize_axis`：负轴按 `rank+axis` 计数，越界抛 `InvalidArgument`。
+2. **`log_sum_exp` 的默认参数就是错的**：它只在 `axis < 0` 时走全局归约，而默认 `axis = -1`，于是「不传轴」与「传 -1」都是全局。`axis=-2` 也因此与 `-1` 等价。修法是把它拆成两种意图——`None` = 整数组归约（保持 Owl 兼容），`Some(ax)` = 按轴归约并校验。这是签名变更，`compute/eval.mbt` 与一处测试同步改成 `axis=Some(...)`，`moon check --deny-warn --target all` 一次点名了这两处，没有靠 grep 猜。
+3. **`softmax(axis=-2)` 静默算错轴**：二维输入按列归一化的意图被执行成按行归一化，数值全合法（每行和为 1），所以旧用例看不出问题。新增「列和为 1」与「`axis=-2` ≡ `axis=0`」两个断言。
+4. **`sum_slices` 越界轴是 native panic**：`dims[axis]` 直接越界读，try/catch 接不住、整个测试进程中止。另外 `zeros([0,3])` 上 `num_rows == 0` 会对 Int 做除零。现在越界抛错、零前导块返回全 0 的空和结果。
+5. **测试 836 → 842 / 变异 87 → 91 / 覆盖率 5585/5602 → 5595/5612**：新增 10 个代码单元（归一化辅助 + 三个守卫 + 零块分支）全部被新用例命中，因此分母涨了 10、分子也涨了 10，台账仍为 7 文件 / 17 单元。
+6. **又一次「先写测试再改实现」的收益**：首版 `sum_slices` 用例把 `axis=-1` 的期望形状写成 `[2]`（行和），实际语义是「折叠前导维」返回 `shape = []` 的总和 21。测试立刻失败，我才确认 `sum_slices` 与 `sum(axis=)` 不是一回事——顺带把它的文档注释改成准确描述。
+## 上一轮（0.3.27，把「未诊断」变成「已定位」）
 
 1. **台账到期真的触发了动作**：0.3.26 把 6 个 `undiagnosed` 缺口的 `review_by` 定在 0.3.27，本轮第一件事就是把它们逐个下钻到行/分支，没有一个是「查不到就留着」。
 2. **定位手段换了一层**：`moon coverage report -f caret` 对这些文件只报「无未覆盖行」，`full_summary` 却显示少 1–2 个单元。改用 `-f html` 后从 `is-miss` 的 `<span>` 里读出具体字符位置（例如 `gamma.mbt` 的 miss 落在 `else { 1.0 }` 的 `1` 上），才确定是分支而不是行。这一步说明：覆盖率传感器给的是「区域」，不是「行」，两种报告必须交叉看。

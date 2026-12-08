@@ -100,6 +100,10 @@ const MUTATIONS = [
   { id: 'M85', file: 'maths/gamma.mbt', old: "    let sgn = if n % 2.0 == 0.0 { -1.0 } else { 1.0 }", new: "    let sgn = if n % 2.0 == 0.0 { 1.0 } else { -1.0 }", desc: 'gamma sign recovery is inverted on the negative axis' },
   { id: 'M86', file: 'neural/neuron.mbt', old: "  _min_scalar(@algodiff.relu(x), 6.0)", new: "  _min_scalar(@algodiff.relu(x), 5.0)", desc: 'relu6 saturates at 5 instead of 6' },
   { id: 'M87', file: 'ndarray/matrix.mbt', old: "    n = if rows + kv < cols { rows + kv } else { cols }", new: "    n = if rows + kv < cols { rows + kv } else { rows + kv }", desc: 'diag ignores the column clamp on tall matrices' },
+  { id: 'M88', file: 'ndarray/real_ops.mbt', old: "  if ax < 0 || ax >= rank {", new: "  if false {", desc: 'axis normalization skips the bounds check' },
+  { id: 'M89', file: 'ndarray/real_ops.mbt', old: "  let ax = if axis < 0 { rank + axis } else { axis }", new: "  let ax = if axis < 0 { rank - 1 } else { axis }", desc: 'negative axes fold to the last axis instead of counting back' },
+  { id: 'M90', file: 'ndarray/real_ops.mbt', old: "  if num_rows == 0 {", new: "  if false {", desc: 'sum_slices divides by a zero-length leading block' },
+  { id: 'M91', file: 'ndarray/real_ops.mbt', old: "  let ax = _normalize_axis(\"softmax\", axis, x.shape.length())", new: "  let ax = x.shape.length() - 1", desc: 'softmax ignores its axis argument' },
 ];
 
 function run() {

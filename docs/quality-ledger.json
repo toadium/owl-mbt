@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "version": "0.3.27",
+  "version": "0.3.28",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
-    "tests_min": 836,
+    "tests_min": 842,
     "coverage_pct_min": 90,
     "mutation_killed_ratio": 1.0,
     "docs_failed_max": 0,
     "pages_checks_min": 62
   },
   "baseline": {
-    "tests_per_backend": 836,
-    "coverage": { "covered": 5585, "total": 5602 },
-    "mutation": { "killed": 87, "total": 87 }
+    "tests_per_backend": 842,
+    "coverage": { "covered": 5595, "total": 5612 },
+    "mutation": { "killed": 91, "total": 91 }
   },
   "gaps": [
     {

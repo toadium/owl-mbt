@@ -1331,7 +1331,7 @@ test "real_ops: sum_slices log_sum_exp_ log_sum_exp" {
   @test.assert_eq(ss.data[2], 9.0)
   let lse_ = @ndarray.log_sum_exp_(@ndarray.of_array([0.0, 0.0], [2]))
   @test.assert_eq(lse_, 0.6931471805599453)
-  let lse = @ndarray.log_sum_exp(x, axis=0, keep_dims=false)
+  let lse = @ndarray.log_sum_exp(x, axis=Some(0), keep_dims=false)
   @test.assert_eq(lse.data.length(), 3)
   let lse_all = @ndarray.log_sum_exp(x)
   @test.assert_eq(lse_all.data.length(), 1)
