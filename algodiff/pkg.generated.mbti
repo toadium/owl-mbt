@@ -147,7 +147,7 @@ pub fn tangent(T) -> T raise
 
 pub fn tanh(T) -> T raise
 
-pub fn transpose(T) -> T raise
+pub fn transpose(T, axis? : Array[Int32]) -> T raise
 
 pub fn uniform_arr(Double, Double, Array[Int32]) -> T
 

@@ -109,6 +109,10 @@ pub fn pad(
 
 ///|
 /// Split an ndarray along an axis into parts of given sizes.
+///
+/// `axis` accepts negative values (`-1` = last axis) and is bounds checked
+/// through the same normalizer as `concatenate`, so splitting the axis that
+/// `concatenate(axis=-1)` produced round-trips.
 pub fn split(
   x : Ndarray,
   parts : Array[Int32],
@@ -116,9 +120,7 @@ pub fn split(
 ) -> Array[Ndarray] raise {
   let dims = x.shape
   let rank = dims.length()
-  if axis < 0 || axis >= rank {
-    raise @core.OwlError::InvalidArgument("split: axis out of bounds")
-  }
+  let axis = _normalize_axis("split", axis, rank)
   if parts.length() == 0 {
     raise @core.OwlError::InvalidArgument("split: parts must not be empty")
   }

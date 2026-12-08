@@ -448,3 +448,16 @@
 | 6 | `ndarray/shape_ops.mbt` `concatenate` / `stack` | 零长输入越界读空缓冲 → native `PanicError` | `zeros([0,n])` 参与拼接/堆叠 | 零长输入只做形状校验与偏移累加 |
 
 本轮的归纳：**「轴」在形状函数里被当成四种不同的东西**——下标（squeeze）、禁止项（concatenate）、需自行换算的偏移（stack）、装饰性参数（expand）。归约侧已经收敛到单一归一化实现，形状侧这一轮补齐；剩下的 `transpose` 已有完整校验，`tile/repeat` 是重复次数不是轴，因此该族暂时收口。
+
+## 0.3.31 主动审计（softmax 签名对齐 + algodiff 轴传递）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `algodiff/ops_arr2.mbt` `concatenate` | adjoint 用构造期原始轴取 `shape[axis]`，`-1` 越界 → native `PanicError`，`try` 接不住 | 反向 + `axis<0` | 构造期 `@ndarray.axis_index` 归一化后再切分 |
+| 2 | `algodiff/ops_arr2.mbt` `concatenate` | 按首元素分派：常量在前时走 `Arr` 分支，返回普通数组，计算图静默消失（梯度恒 0，不报错） | `concatenate([Arr, DR])` | 扫描 `has_dr` / `has_df` 后分派（DR 优先） |
+| 3 | `algodiff/ops_arr2.mbt` `concatenate` | DF 分支遇常量直接抛 `mixed types`，前向混合输入不可用 | `concatenate([Arr, DF])` | 常量补 `zeros` 切向后并入 |
+| 4 | `algodiff/ops_arr2.mbt` `transpose` | 无法表达轴置换，只有「反转所有轴」；adjoint 与正向同轴，方向错误无从暴露 | 任意非自逆置换 | 新增 `axis~`，adjoint 用逆置换 `inv[perm[i]] = i` |
+| 5 | `ndarray/extra.mbt` `split` | 拒绝负轴，与 `concatenate` / `stack` 不一致，负轴拼接的结果无法拆回 | `axis<0` | 统一 `_normalize_axis`，补 `-rank` 越界拒绝 |
+| 6 | `ndarray/real_ops.mbt` `softmax` | 标量输入抛 `InvalidArgument`，而 `log_sum_exp` 正常 | `softmax(create([], x))` | rank-0 早返回 `{shape: [], data: [1.0]}` |
+
+本轮的归纳：**「首元素代表全体」是这个库最常见的分派错误**——0.3.29 的 `Op` 轴语义、0.3.30 的 `concatenate` 零长守卫，到本轮的 `algodiff.concatenate`，都是拿一个样本推断整体。分派应基于「整组输入的性质」，而不是「第一个输入的形状」。另一半是**轴在跨层传递时被当成整数搬运**：`ndarray` 侧归一化后，`algodiff` 侧仍持有原始轴，于是同一语义在两层各自解释一次。修法是把归一化绑到「拿到真实形状的第一现场」。

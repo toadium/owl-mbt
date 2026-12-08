@@ -1,23 +1,23 @@
 {
   "schema": 1,
-  "version": "0.3.30",
+  "version": "0.3.31",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
-    "tests_min": 855,
+    "tests_min": 862,
     "coverage_pct_min": 90,
     "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
     "pages_checks_min": 62
   },
   "baseline": {
-    "tests_per_backend": 855,
+    "tests_per_backend": 862,
     "coverage": {
-      "covered": 5621,
-      "total": 5638
+      "covered": 5647,
+      "total": 5660
     },
     "mutation": {
-      "killed": 105,
-      "total": 105
+      "killed": 112,
+      "total": 112
     }
   },
   "gaps": [
@@ -56,24 +56,6 @@
       "owner": "maintainer",
       "review_by": "0.4.0",
       "action": "构造器穷尽导致的通配分支；0.3.29 已删掉 sum 的 primal_shape 兜底，剩余为 ones/adjoint 的 F 兜底；0.4.0 评估用显式 match 替代通配"
-    },
-    {
-      "file": "algodiff/reverse.mbt",
-      "covered": 27,
-      "total": 29,
-      "class": "language_exhaustive",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "同上"
-    },
-    {
-      "file": "algodiff/ops_arr2.mbt",
-      "covered": 58,
-      "total": 60,
-      "class": "language_exhaustive",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "同上"
     },
     {
       "file": "ndarray/nn_backward_pool.mbt",

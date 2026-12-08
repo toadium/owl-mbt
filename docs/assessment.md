@@ -1,23 +1,33 @@
 # owl-mbt 工程质量评估（2026-12-08）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.30（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.31（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **855 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **862 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5621/5638 = 99.7%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **105 / 105 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5647/5660 = 99.8%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **112 / 112 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 855 --mutation 105/105 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 862 --mutation 112/112 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.30（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.31（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.30，形状轴契约：squeeze / expand / concatenate / stack）
+## 本轮增强（0.3.31，softmax 签名对齐 + algodiff 轴传递）
+
+1. **三个探针，三条真实缺陷**：`algodiff.concatenate(axis=-1)` 反向时 native `PanicError`（adjoint 拿原始轴去取 `shape[-1]`，`try` 接不住、整个测试进程中止）；`ndarray.split(axis=-1)` 抛 `InvalidArgument`，而同一族的 `concatenate` 早已接受负轴，导致「拼得起来、拆不回去」；`ndarray.softmax(create([], 2.0))` 抛 `InvalidArgument`，而 `log_sum_exp` 对标量一切正常。
+2. **最隐蔽的一条不是崩，是静默丢图**：`algodiff.concatenate` 只按首个元素分派。`concatenate([常量 Arr, 变量 DR])` 走 `Arr` 分支返回普通数组——调用方拿到形状完全正确的对象，但计算图整段消失，反向梯度恒为 0 且不报错。现在先扫描 `has_dr` / `has_df` 再分派（DR 优先），并给 DF 分支的常量补齐 `zeros` 切向。
+3. **`transpose` 此前根本表达不了一次置换**：只有「反转所有轴」一种形态，adjoint 用同一组轴就能自逆，所以方向错误从未暴露。新增 `axis~` 后必须区分正/逆置换（`inv[perm[i]] = i`，adjoint 走 `axis=inv`）。手算样例锁死方向：`perm=[1,2,0]`、x `[2,3,4]`、gy `[3,4,2]` 填扁平序号 +1，则 `gx[1,2,3] = gy[2,3,1] = 24.0`；若误用 `axis=perm`，形状与取值同时错位。
+4. **`split` 的负轴**：修法与 0.3.28–0.3.30 一致，统一走 `_normalize_axis`，并补 `-rank` 越界拒绝，使 `split`/`concatenate` 的负轴往返成立。
+5. **`softmax` 的标量签名与 `log_sum_exp` 对齐**：rank-0 只有一个元素，softmax 定义为 `1.0`，早返回 `{shape: [], data: [1.0]}`，不再进轴归一化。
+6. **顺手削掉三处不可达分支**：`ops_arr2.mbt` 里 `_ => raise "mixed types"` 与 `_ => 0` 在分派重构后按构造不可达，改用 `unpack_arr`（单点抛错、已被覆盖）。该文件 58/60 → 78/78，台账由 7 文件 / 17 单元降到 5 文件 / 13 单元。
+7. **测试 855 → 862 / 变异 105 → 112 / 覆盖率 5621/5638 → 5647/5660**：新增 28 个代码单元全部命中，`real_ops.mbt` 94/94、`extra.mbt` 157/157、`ops_arr2.mbt` 78/78。
+
+## 上一轮（0.3.30，形状轴契约：squeeze / expand / concatenate / stack）
 
 1. **轴契约的第二片区域**：上一轮把「归约」类函数收敛到 `Int32?` + `_normalize_axis`，这一轮检查「改变形状」的四个函数，发现它们各写一套规则：`squeeze` 直接拿轴号比下标（负轴永不命中）、`concatenate` 直接拒绝负轴、`stack` 自己算 `n+1+ax`、`expand` 干脆忽略位置参数。四种写法，四种行为。
 2. **最严重的一处不是异常，而是「合法但错误」**：`squeeze(of_array(6 值, [2,3]), axis=[0])` 返回 `shape=[3]`、数据 6 个元素。这个对象能通过类型检查、能打印、能参与后续运算，只是形状与缓冲区不自洽——比 panic 更难发现。现在按「非 1 维即拒绝」处理，错误信息带轴号与长度。

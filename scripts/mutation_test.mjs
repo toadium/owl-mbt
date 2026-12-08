@@ -44,7 +44,7 @@ const MUTATIONS = [
   { id: 'M29', file: 'neural/graph.mbt', old: 'nn.outputs.val = [sink]', new: 'nn.outputs.val = []', desc: 'run does not record network outputs' },
   { id: 'M30', file: 'ndarray/iteration.mbt', old: 'for j in 1..<ax_len {', new: 'for j in 2..<ax_len {', desc: 'scan skips the first step of each lane' },
   { id: 'M31', file: 'ndarray/creation.mbt', old: 'if index[i] < 0 || index[i] >= shape[i] {', new: 'if false && (index[i] < 0 || index[i] >= shape[i]) {', desc: 'per-dimension index guard disabled' },
-  { id: 'M32', file: 'algodiff/ops_arr2.mbt', old: 'raise @core.OwlError::InvalidArgument("concatenate: expects array inputs")', new: 'first', desc: 'concatenate silently accepts scalars' },
+  { id: 'M32', file: 'ndarray/extra.mbt', old: "  if total != dims[axis] {\n", new: "  if false {\n", desc: 'split accepts parts that do not sum to the axis length' },
   { id: 'M33', file: 'stats/quantile.mbt', old: 'if p < 0.0 || p > 1.0 {', new: 'if p < 0.0 {', desc: 'quantile upper probability bound dropped' },
   { id: 'M34', file: 'ndarray/fft.mbt', old: 'if n < 1 || (n & (n - 1)) != 0 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', new: 'if n < 1 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', desc: 'ifft power-of-two guard disabled' },
   { id: 'M35', file: 'algodiff/ops_siso_ext.mbt', old: '} else if v < -20.0 {\n        F(@math.exp(v))', new: '} else if v < -20.0 {\n        F(0.0)', desc: 'softplus negative saturation zeroed' },
@@ -118,6 +118,13 @@ const MUTATIONS = [
   { id: 'M103', file: 'ndarray/shape_ops.mbt', old: '    if arr.data.length() > 0 {', new: '    if true {', desc: 'concatenate copies zero-length inputs and reads past the buffer' },
   { id: 'M104', file: 'ndarray/shape_ops.mbt', old: '    if arr.data.length() == 0 {\n      continue\n    }', new: '    if false {\n      continue\n    }', desc: 'stack copies zero-length inputs and reads past the buffer' },
   { id: 'M105', file: 'ndarray/shape_ops.mbt', old: 'let insert_pos = _normalize_axis("stack", axis, n_dims + 1)', new: 'let insert_pos = axis', desc: 'stack keeps a raw negative insertion position' },
+  { id: 'M106', file: 'ndarray/real_ops.mbt', old: "if x.shape.length() == 0 {", new: "if false {", desc: 'softmax(scalar) raises from the axis normalizer again' },
+  { id: 'M107', file: 'ndarray/extra.mbt', old: "let axis = _normalize_axis(\"split\", axis, rank)", new: "let axis = axis", desc: 'split rejects negative axes again' },
+  { id: 'M108', file: 'algodiff/ops_arr2.mbt', old: "inv[perm[i]] = i", new: "inv[i] = perm[i]", desc: 'transpose adjoint applies the permutation instead of its inverse' },
+  { id: 'M109', file: 'algodiff/ops_arr2.mbt', old: "transpose(ca.val, axis=inv)", new: "transpose(ca.val, axis=perm)", desc: 'transpose adjoint reuses the forward permutation' },
+  { id: 'M110', file: 'algodiff/ops_arr2.mbt', old: "let captured_axis = @ndarray.axis_index(\n      \"concatenate\",\n      axis,\n      shape(arrs[0]).length(),\n    )", new: "let captured_axis = axis", desc: 'concatenate adjoint keeps a raw negative axis and panics natively' },
+  { id: 'M111', file: 'algodiff/ops_arr2.mbt', old: "  if has_dr {", new: "  if match arrs[0] {\n    DR(_, _, _, _, _, _) => true\n    _ => false\n  } {", desc: 'concatenate dispatches on the first element and drops the graph' },
+  { id: 'M112', file: 'algodiff/ops_arr2.mbt', old: "tangent_arrs.push(Arr(@ndarray.zeros(arr.shape)))", new: "tangent_arrs.push(Arr(@ndarray.ones(arr.shape)))", desc: 'constant concatenate inputs get a non-zero tangent' },
 ];
 
 function run() {

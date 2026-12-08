@@ -140,7 +140,18 @@ pub fn log_sum_exp(
 
 ///|
 /// Softmax along an axis.
+///
+/// `axis` defaults to the last dimension and accepts negative values, matching
+/// `log_sum_exp`'s explicit-axis form. `log_sum_exp` can also reduce the whole
+/// array (`axis=None`); softmax has no such mode because a scalar has nothing
+/// to normalize against — instead a rank-0 input returns the scalar `1.0`.
 pub fn softmax(x : Ndarray, axis~ : Int32 = -1) -> Ndarray raise {
+  // A rank-0 array has a single element, so its softmax is 1.0 by definition.
+  // This used to raise from the axis normalizer, which made softmax(scalar)
+  // fail while log_sum_exp(scalar) succeeded.
+  if x.shape.length() == 0 {
+    return { shape: x.shape.copy(), data: FixedArray::make(1, 1.0), }
+  }
   let ax = _normalize_axis("softmax", axis, x.shape.length())
   // Fast path: 1D softmax (most common in ML)
   if x.shape.length() == 1 {

@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.3.31] - 2026-12-08
+
+### Fixed
+
+- **`algodiff.concatenate(axis=-1)` 反向传播 native panic**：adjoint 里拿构造期的原始 `axis` 去取 `shape[axis]`，`-1` 直接越界，`try/catch` 接不住、整个测试进程中止。现在构造期先用 `@ndarray.axis_index` 归一化，再据此切分上游梯度。
+- **`algodiff.concatenate` 按首元素分派，常量在前会静默丢图**：`concatenate([常量 Arr, 变量 DR])` 走 `Arr` 分支返回普通数组，计算图整段消失且不报错。现在先扫描 `has_dr` / `has_df` 再分派（DR 优先）。
+- **`algodiff.transpose` 无法表达列置换**：原先只有「反转所有轴」一种形态，`axis=[1,2,0]` 这类置换写不出来，reshape/permute 的梯度只能绕行。现在增加 `axis~ : Array[Int32] = []`，adjoint 用逆置换 `inv[perm[i]] = i` 还原。
+- **`ndarray.split` 拒绝负轴**：`concatenate`/`stack`/`sum` 都接受负轴，只有 `split` 直接抛 `InvalidArgument`，于是「负轴拼起来」的结果没法用负轴拆回去。现统一走 `_normalize_axis`。
+- **`ndarray.softmax(标量)` 抛 `InvalidArgument`**：同一份 `log_sum_exp(标量)` 正常，softmax 却在轴归一化处失败。rank-0 只有单个元素，softmax 定义为 `1.0`，现在早返回 `{shape: [], data: [1.0]}`。
+
+### Changed
+
+- 变异点 M32 重新锚定到 `ndarray.split` 的分段和校验（原锚点「concatenate 拒绝标量」随分派重写消失，首次全量跑出现 SKIPPED）。
+- `algodiff.concatenate` 的 DF 分支允许常量输入，并为常量补齐 `zeros` 切向（此前混合输入一律抛 `mixed types`）。
+- `algodiff/ops_arr2.mbt` 去掉三处不可达 `match` 兜底，改用 `unpack_arr`；该文件覆盖率 58/60 → 78/78。
+
+### Added
+
+- `algodiff/ad_axis_contract_test.mbt`（5 项）：非自逆置换 `[1,2,0]` 的逐元素梯度（手算 `gx[1,2,3] = gy[2,3,1] = 24.0`）、默认转置自逆、`concatenate(axis=-1)` 反向切分、常量在前保留计算图、DF 常量切向为零。
+- `ndarray/shape_axis_contract2_test.mbt`（2 项）：`softmax` 标量（含负数输入）、`split` 负轴与 `-rank` 越界、`split`/`concatenate` 负轴 round-trip。
+- 变异点 M106–M112：softmax 标量早返回、`split` 轴归一化、transpose 逆置换与 adjoint 方向、concatenate 轴归一化/分派/常量切向。
+
+### Metrics
+
+- 测试 855 → 862（×4 后端 = 3448 全绿）；core 覆盖率 5621/5638 → 5647/5660（99.8%，`ops_arr2.mbt` 78/78、`real_ops.mbt` 94/94、`extra.mbt` 157/157）；变异 105 → 112 全 KILLED；台账 7 文件 / 17 单元 → 5 文件 / 13 单元。
+
 ## [0.3.30] - 2026-12-08
 
 ### Fixed
