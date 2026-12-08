@@ -1,23 +1,32 @@
 # owl-mbt 工程质量评估（2026-12-08）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.29（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.30（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **849 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **855 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5612/5629 = 99.7%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **98 / 98 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5621/5638 = 99.7%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **105 / 105 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 849 --mutation 98/98 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 855 --mutation 105/105 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.29（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.30（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.29，归约轴契约：sum/min/max 与 algodiff.sum）
+## 本轮增强（0.3.30，形状轴契约：squeeze / expand / concatenate / stack）
+
+1. **轴契约的第二片区域**：上一轮把「归约」类函数收敛到 `Int32?` + `_normalize_axis`，这一轮检查「改变形状」的四个函数，发现它们各写一套规则：`squeeze` 直接拿轴号比下标（负轴永不命中）、`concatenate` 直接拒绝负轴、`stack` 自己算 `n+1+ax`、`expand` 干脆忽略位置参数。四种写法，四种行为。
+2. **最严重的一处不是异常，而是「合法但错误」**：`squeeze(of_array(6 值, [2,3]), axis=[0])` 返回 `shape=[3]`、数据 6 个元素。这个对象能通过类型检查、能打印、能参与后续运算，只是形状与缓冲区不自洽——比 panic 更难发现。现在按「非 1 维即拒绝」处理，错误信息带轴号与长度。
+3. **零长输入是 panic 而非空结果**：`concatenate` 与 `stack` 的拷贝循环都无条件先写一次 `data[out_flat] = arr.data[arr_flat]`，在 `zeros([0,3])` 上 `arr.data[0]` 直接越界，native 下是 `PanicError`、整个测试进程中止，`try` 接不住。修法是零长输入完全不进拷贝循环，但仍参与形状校验与偏移累加（保证后续数组落到正确的偏移）。
+4. **`expand` 的参数是文档级谎言**：注释写着「`_d` 目前被忽略」，测试也只覆盖 `d=0`，所以 `expand(x, 1)` 一直返回 `[1, 2, 3]` 而不是 `[2, 1, 3]`。这类「参数存在但无效」比缺参数更危险：调用方以为自己指定了插入位置。
+5. **测试 849 → 855 / 变异 98 → 105 / 覆盖率 5612/5629 → 5621/5638**：新增 17 个代码单元（归一化、非 1 维守卫、插入位置计算、两处零长守卫）全部命中，`shape_ops.mbt` 186/186；缺口仍为 7 文件 / 17 单元。
+6. **一处 API 破坏性变更**：`squeeze` 与 `expand` 增加 `raise`。理由与 0.2.0 给 ndarray 补边界校验一致——静默给出不自洽的数组比抛错更糟；库内调用点只有 `reduction.mbt` 的 `squeeze(result)`，其所在函数本就 `raise`。
+
+## 上一轮（0.3.29，归约轴契约：sum/min/max 与 algodiff.sum）
 
 1. **同一缺陷族的第六、七、八个实例**：`ndarray.sum/min/max` 三个函数都写着 `let ax = axis; if ax < 0 { 整数组归约 }`，而默认参数就是 `-1`。也就是说 `sum(a, axis=-1)`（本意「最后一维」）与 `sum(a)` 完全等价，且结果形状合法、数值合法，旧用例无法分辨。这与 0.3.28 修掉的 `log_sum_exp` 是同一个根因：**用「负号」既表示「没传」又表示「从后往前数」**。
 2. **修法是让类型承担语义**：`axis~ : Int32? = None`。`None` = 整数组归约（保持 Owl 默认），`Some(ax)` = 归一化 + 上下界校验。签名变化让所有调用点在编译期被点名：`moon check` 一次报出 15 处（4 处 algodiff 测试、8 处 ndarray 测试、3 处包内调用），逐条改成 `Some(...)`，没有靠 grep 猜。

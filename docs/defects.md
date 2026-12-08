@@ -435,3 +435,16 @@
 | 5 | `compute/eval.mbt` | `Op::Sum/Min/Max` 的负轴若被当成真轴，求值形状与 `infer_shape` 分叉 | `Op::*(*, -1)` | 新增 `_op_axis`，边界处翻译为 `None` 并补 wbtest |
 
 本轮的归纳：**「负号」承担两种语义是这类缺陷的共同根源**——「没传」和「从后往前数」。上一轮用 `Int32?` 修掉了 `log_sum_exp`，本轮把同一模块的 `sum/min/max` 全部收口。类型一旦能区分两种意图，编译器会替你找出所有调用点，比写文档提醒可靠。
+
+## 0.3.30 主动审计（形状轴契约：squeeze / expand / concatenate / stack）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `ndarray/shape_ops.mbt` `squeeze` | 负轴永不命中，`axis=[-1]` 静默不删任何维 | 任意负轴 | 统一 `_normalize_axis` |
+| 2 | `ndarray/shape_ops.mbt` `squeeze` | 越界轴静默 no-op，调用方以为已处理 | `axis=[rank]` / `[rank+…]` | 归一化后越界抛 `InvalidArgument` |
+| 3 | `ndarray/shape_ops.mbt` `squeeze` | 删掉长度不为 1 的维，形状与数据长度不再自洽 | `axis` 指向长度 >1 的维 | 显式拒绝并报出轴号与长度 |
+| 4 | `ndarray/shape_ops.mbt` `expand` | 位置参数 `d` 从未使用，永远插在头或尾 | 任意 `d != 0` 且 `hi=false` | `d` 作为插入位置，支持负值，`hi` 保留简写语义 |
+| 5 | `ndarray/shape_ops.mbt` `concatenate` | 拒绝负轴，与 stack/sum/softmax 不一致 | `axis<0` | 统一归一化 |
+| 6 | `ndarray/shape_ops.mbt` `concatenate` / `stack` | 零长输入越界读空缓冲 → native `PanicError` | `zeros([0,n])` 参与拼接/堆叠 | 零长输入只做形状校验与偏移累加 |
+
+本轮的归纳：**「轴」在形状函数里被当成四种不同的东西**——下标（squeeze）、禁止项（concatenate）、需自行换算的偏移（stack）、装饰性参数（expand）。归约侧已经收敛到单一归一化实现，形状侧这一轮补齐；剩下的 `transpose` 已有完整校验，`tile/repeat` 是重复次数不是轴，因此该族暂时收口。

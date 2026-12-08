@@ -4,13 +4,13 @@
 
 **Owl 科学计算库的纯 MoonBit 移植**
 
-无 C FFI · 多后端兼容 (Native/Wasm/JS) · 849 测试全通过
+无 C FFI · 多后端兼容 (Native/Wasm/JS) · 855 测试全通过
 
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-849%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/Tests-855%20passed-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-99.7%25%20(core)-brightgreen)](docs/assessment.md)
-[![Mutation](https://img.shields.io/badge/mutation-98%2F98%20KILLED-brightgreen)](scripts/mutation_test.mjs)
+[![Mutation](https://img.shields.io/badge/mutation-105%2F105%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-WasmGC%20live%20demo-3b82f6)](https://toadium.github.io/owl-mbt/)
@@ -196,8 +196,8 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **99.7%（5612/5629，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% 为旧口径，已废弃
-- 变异测试：`node scripts/mutation_test.mjs` **98/98 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义）
+- 测试覆盖率：核心逻辑 **99.7%（5621/5638，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 90%）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% 为旧口径，已废弃
+- 变异测试：`node scripts/mutation_test.mjs` **105/105 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入）
 - 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射，`compute/shape_guard_wbtest.mbt` 断言畸形输入下推理必须答 `None` 且 `eval` 拒求值，`stats/histogram_edge_wbtest.mbt` 固定分箱边界与归一化的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约；缺陷台账见 [docs/defects.md](docs/defects.md)
 
 ## 维护与反馈

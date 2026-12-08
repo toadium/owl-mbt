@@ -160,7 +160,7 @@ pub fn exists((Double) -> Bool, Ndarray) -> Bool
 
 pub fn exp(Ndarray) -> Ndarray
 
-pub fn expand(Ndarray, Int32, hi? : Bool) -> Ndarray
+pub fn expand(Ndarray, Int32, hi? : Bool) -> Ndarray raise
 
 pub fn eye(Int32) -> Ndarray
 
@@ -370,7 +370,7 @@ pub fn sqr(Ndarray) -> Ndarray
 
 pub fn sqrt(Ndarray) -> Ndarray
 
-pub fn squeeze(Ndarray, axis? : Array[Int32]) -> Ndarray
+pub fn squeeze(Ndarray, axis? : Array[Int32]) -> Ndarray raise
 
 pub fn stack(Array[Ndarray], axis? : Int32) -> Ndarray raise
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.3.30] - 2026-12-08
+
+### Fixed
+
+- **`squeeze` 静默接受任意轴**：`axis` 数组直接与维度下标比较，于是 `squeeze(x, axis=[-1])` 什么都不删（负轴永不等于 `0..<rank`），`axis=[5]` 也是静默 no-op。现在统一走 `_normalize_axis`，负轴按 `rank + ax` 计数、越界抛 `InvalidArgument`。
+- **`squeeze` 会把长度不为 1 的维删掉**：`squeeze(of_array(6 值, [2,3]), axis=[0])` 返回 `shape=[3]` 但数据仍是 6 个元素——形状与缓冲区不再自洽，后续任何 `numel` 校验都会把它当成合法数组。现在显式拒绝，错误信息带轴号与实际长度。
+- **`expand` 的 `d` 参数从未被使用**：函数体只用 `hi` 决定头/尾，`expand(x, 1)` 与 `expand(x, 0)` 完全相同。现在 `d` 是真正的插入位置（`0..=rank`，支持负值），`hi=true` 保留为「追加到末尾」的简写并优先于 `d`。
+- **`concatenate` 拒绝负轴**：`stack`、`sum`、`softmax` 都接受负轴，只有 `concatenate` 直接 `ax < 0 → raise`。现在同样归一化，`axis=-1` 与 `axis=rank-1` 等价。
+- **`concatenate` / `stack` 遇零长输入直接 native panic**：拷贝循环无条件先执行一次 `data[out_flat] = arr.data[arr_flat]`，零长输入上 `arr.data[0]` 越界，try/catch 接不住、整个测试进程中止。现在零长输入只参与形状校验与偏移累加，不进入拷贝循环。
+
+### Changed
+
+- `ndarray.squeeze` 与 `ndarray.expand` 增加 `raise`（越界轴 / 非 1 维 / 非法插入位置）；调用点在 `reduction.mbt` 内部，本身已声明 `raise`，无需改动。
+
+### Added
+
+- `ndarray/shape_axis_contract_test.mbt`（6 项）：squeeze 负轴与重复轴、越界与非 1 维抛错、expand 在头/中/尾与 `-1`、`concatenate` 负轴、`concatenate`/`stack` 零长输入、`stack` 负插入位置。
+- 变异点 M99–M105：squeeze 用原始轴索引、跳过非 1 维检查、expand 忽略 `d`、concatenate/stack 保留原始负轴、两处零长输入守卫。
+
+### Metrics
+
+- 测试 849 → 855（× 4 后端 = 3420 全绿）；core 覆盖率 5612/5629 → 5621/5638（99.7%，`shape_ops.mbt` 186/186 全命中）；变异 98 → 105 全 KILLED；台账仍为 7 文件 / 17 单元。
+
 ## [0.3.29] - 2026-12-08
 
 ### Changed

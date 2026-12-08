@@ -60,14 +60,28 @@ pub fn reverse(x : Ndarray) -> Ndarray {
 
 ///|
 /// Squeeze dimensions of size 1. If axis is given, only squeeze those axes.
-pub fn squeeze(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray {
-  let ax = axis
-  let new_shape = if ax.length() == 0 {
+///
+/// Explicit axes follow the same contract as the reductions: negative values
+/// count back from the end, out-of-range values raise, and an axis whose
+/// length is not 1 raises instead of silently dropping data.
+pub fn squeeze(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray raise {
+  let rank = x.shape.length()
+  let new_shape = if axis.length() == 0 {
     x.shape.iter().filter(fn(v) { v != 1 }).to_array()
   } else {
+    let drop = Array::make(rank, false)
+    for a in axis {
+      let ax = _normalize_axis("squeeze", a, rank)
+      if x.shape[ax] != 1 {
+        raise @core.OwlError::InvalidArgument(
+          "squeeze: axis \{ax} has length \{x.shape[ax]}; only length-1 axes can be squeezed",
+        )
+      }
+      drop[ax] = true
+    }
     let result = []
-    for i in 0..<x.shape.length() {
-      if !ax.contains(i) {
+    for i in 0..<rank {
+      if !drop[i] {
         result.push(x.shape[i])
       }
     }
@@ -77,17 +91,22 @@ pub fn squeeze(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray {
 }
 
 ///|
-/// Expand dims by adding a dimension of size 1.
-/// If hi=true, append at end; otherwise prepend at beginning.
-/// Note: _d parameter is currently ignored; dimension is always added
-/// at head (hi=false) or tail (hi=true).
-pub fn expand(x : Ndarray, _d : Int32, hi~ : Bool = false) -> Ndarray {
-  let new_shape = if hi {
-    let s = x.shape.copy()
-    s.push(1)
-    s
-  } else {
-    [1] + x.shape
+/// Insert a length-1 dimension at position `d`.
+///
+/// `d` is an insertion index in `0..=rank` and accepts negative values
+/// (`-1` = last position) using the same normalizer as the reductions.
+/// `hi=true` keeps the historical "append at the end" shorthand and takes
+/// precedence over `d`.
+pub fn expand(x : Ndarray, d : Int32, hi~ : Bool = false) -> Ndarray raise {
+  let rank = x.shape.length()
+  let pos = if hi { rank } else { _normalize_axis("expand", d, rank + 1) }
+  let new_shape = []
+  for i in 0..<pos {
+    new_shape.push(x.shape[i])
+  }
+  new_shape.push(1)
+  for i in pos..<rank {
+    new_shape.push(x.shape[i])
   }
   { shape: new_shape, data: x.data.copy(), }
 }
@@ -160,15 +179,17 @@ pub fn transpose(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray raise {
 
 ///|
 /// Concatenate arrays along an axis.
+///
+/// `axis` accepts negative values (`-1` = last axis). Zero-length inputs are
+/// shape-checked and skipped instead of being copied, so
+/// `concatenate([zeros([0, 3]), ones([2, 3])])` returns a `[2, 3]` array
+/// rather than reading past an empty buffer.
 pub fn concatenate(arrs : Array[Ndarray], axis~ : Int32 = 0) -> Ndarray raise {
-  let ax = axis
   if arrs.length() == 0 {
     raise @core.OwlError::InvalidArgument("cannot concatenate empty array")
   }
   let n_dims = arrs[0].shape.length()
-  if ax < 0 || ax >= n_dims {
-    raise @core.OwlError::InvalidArgument("concatenate: axis out of bounds")
-  }
+  let ax = _normalize_axis("concatenate", axis, n_dims)
   for arr in arrs {
     if arr.shape.length() != n_dims {
       raise @core.OwlError::InvalidArgument(
@@ -194,21 +215,25 @@ pub fn concatenate(arrs : Array[Ndarray], axis~ : Int32 = 0) -> Ndarray raise {
   let new_strides = calc_strides(new_shape)
   let mut offset = 0
   for arr in arrs {
-    let arr_strides = calc_strides(arr.shape)
-    let arr_idx = Array::make(n_dims, 0)
-    // Pre-allocate out_idx and reuse
-    let out_idx = Array::make(n_dims, 0)
-    let mut should_stop = false
-    while !should_stop {
-      for i in 0..<n_dims {
-        out_idx[i] = arr_idx[i]
-      }
-      out_idx[ax] += offset
-      let arr_flat = flat_index(arr_idx, arr_strides)
-      let out_flat = flat_index(out_idx, new_strides)
-      data[out_flat] = arr.data[arr_flat]
-      if !next_index(arr_idx, arr.shape) {
-        should_stop = true
+    // A zero-length input contributes no elements; the generic copy loop would
+    // read index 0 of an empty buffer, so only the offset accounting runs.
+    if arr.data.length() > 0 {
+      let arr_strides = calc_strides(arr.shape)
+      let arr_idx = Array::make(n_dims, 0)
+      // Pre-allocate out_idx and reuse
+      let out_idx = Array::make(n_dims, 0)
+      let mut should_stop = false
+      while !should_stop {
+        for i in 0..<n_dims {
+          out_idx[i] = arr_idx[i]
+        }
+        out_idx[ax] += offset
+        let arr_flat = flat_index(arr_idx, arr_strides)
+        let out_flat = flat_index(out_idx, new_strides)
+        data[out_flat] = arr.data[arr_flat]
+        if !next_index(arr_idx, arr.shape) {
+          should_stop = true
+        }
       }
     }
     offset += arr.shape[ax]
@@ -217,17 +242,15 @@ pub fn concatenate(arrs : Array[Ndarray], axis~ : Int32 = 0) -> Ndarray raise {
 }
 
 ///|
-/// Stack arrays along a new axis.
+/// Stack arrays along a new axis (insertion index in `0..=rank`, negative
+/// values allowed). Zero-length inputs produce a zero-length result instead of
+/// reading past an empty buffer.
 pub fn stack(arrs : Array[Ndarray], axis~ : Int32 = 0) -> Ndarray raise {
-  let ax = axis
   if arrs.length() == 0 {
     raise @core.OwlError::InvalidArgument("cannot stack empty array")
   }
   let n_dims = arrs[0].shape.length()
-  let insert_pos = if ax < 0 { n_dims + 1 + ax } else { ax }
-  if insert_pos < 0 || insert_pos > n_dims {
-    raise @core.OwlError::InvalidArgument("stack: axis out of bounds")
-  }
+  let insert_pos = _normalize_axis("stack", axis, n_dims + 1)
   for arr in arrs {
     if arr.shape.length() != n_dims {
       raise @core.OwlError::InvalidArgument(
@@ -253,6 +276,10 @@ pub fn stack(arrs : Array[Ndarray], axis~ : Int32 = 0) -> Ndarray raise {
   let new_strides = calc_strides(new_shape)
   for k in 0..<arrs.length() {
     let arr = arrs[k]
+    // Zero-length inputs contribute nothing; copying would index an empty buffer.
+    if arr.data.length() == 0 {
+      continue
+    }
     let arr_strides = calc_strides(arr.shape)
     let arr_idx = Array::make(n_dims, 0)
     // Pre-allocate out_idx and reuse

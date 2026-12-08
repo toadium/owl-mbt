@@ -111,6 +111,13 @@ const MUTATIONS = [
   { id: 'M96', file: 'algodiff/ops_arr.mbt', old: "let ax = @ndarray.axis_index(\n                    \"sum\",\n                    raw_ax,\n                    orig_shape.length(),\n                  )", new: "let ax = raw_ax", desc: 'ad sum keeps a raw negative axis in the adjoint instead of normalizing it' },
   { id: 'M97', file: 'compute/eval.mbt', old: "  if axis < 0 {\n    None\n  } else {", new: "  if axis < 0 {\n    Some(axis)\n  } else {", desc: 'compute eval treats a negative op axis as a real axis reduction' },
   { id: 'M98', file: 'algodiff/ops_arr.mbt', old: "None => _prepend((mul(ca.val, F(1.0)), captured_x), t)", new: "None => _prepend((mul(ca.val, F(2.0)), captured_x), t)", desc: 'ad sum scales the whole-array adjoint by 2' },
+  { id: 'M99', file: 'ndarray/shape_ops.mbt', old: 'let ax = _normalize_axis("squeeze", a, rank)', new: 'let ax = a', desc: 'squeeze indexes the shape array with a raw (possibly negative) axis' },
+  { id: 'M100', file: 'ndarray/shape_ops.mbt', old: '      if x.shape[ax] != 1 {', new: '      if false {', desc: 'squeeze silently drops a dimension whose length is not 1' },
+  { id: 'M101', file: 'ndarray/shape_ops.mbt', old: 'let pos = if hi { rank } else { _normalize_axis("expand", d, rank + 1) }', new: 'let pos = 0', desc: 'expand always inserts at the head and ignores d' },
+  { id: 'M102', file: 'ndarray/shape_ops.mbt', old: 'let ax = _normalize_axis("concatenate", axis, n_dims)', new: 'let ax = axis', desc: 'concatenate keeps a raw negative axis' },
+  { id: 'M103', file: 'ndarray/shape_ops.mbt', old: '    if arr.data.length() > 0 {', new: '    if true {', desc: 'concatenate copies zero-length inputs and reads past the buffer' },
+  { id: 'M104', file: 'ndarray/shape_ops.mbt', old: '    if arr.data.length() == 0 {\n      continue\n    }', new: '    if false {\n      continue\n    }', desc: 'stack copies zero-length inputs and reads past the buffer' },
+  { id: 'M105', file: 'ndarray/shape_ops.mbt', old: 'let insert_pos = _normalize_axis("stack", axis, n_dims + 1)', new: 'let insert_pos = axis', desc: 'stack keeps a raw negative insertion position' },
 ];
 
 function run() {
