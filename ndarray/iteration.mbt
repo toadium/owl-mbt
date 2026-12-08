@@ -106,13 +106,23 @@ pub fn fold(
 /// `f(index, acc, cur)` receives the 1-based coordinate along `axis` of the
 /// element being produced, the previous (already scanned) value and the current
 /// raw value. Each lane along `axis` is scanned independently.
+///
+/// `axis` accepts negative values counting from the last dimension. An axis
+/// outside `[-rank, rank)` used to index `shape` directly (`PanicError` on
+/// native) and any negative axis used to mean "last" regardless of magnitude;
+/// both now raise `InvalidArgument`.
 pub fn scani(
   f : (Int32, Double, Double) -> Double,
   x : Ndarray,
   axis~ : Int32 = -1,
-) -> Ndarray {
+) -> Ndarray raise {
   let n = x.shape.length()
-  let ax = if axis < 0 { n - 1 } else { axis }
+  let ax = if axis < 0 { n + axis } else { axis }
+  if n > 0 && (ax < 0 || ax >= n) {
+    raise @core.OwlError::InvalidArgument(
+      "scani: axis \{axis} out of bounds for rank \{n}",
+    )
+  }
   let total = _numel_shape(x.shape)
   let ax_len = if n == 0 { 1 } else { x.shape[ax] }
   let stride = if n == 0 { 1 } else { calc_strides(x.shape)[ax] }
@@ -142,10 +152,11 @@ pub fn scani(
 
 ///|
 /// Scan along an axis.
+/// Same axis contract as `scani`.
 pub fn scan(
   f : (Double, Double) -> Double,
   x : Ndarray,
   axis~ : Int32 = -1,
-) -> Ndarray {
+) -> Ndarray raise {
   scani(fn(_i, a, b) { f(a, b) }, x, axis~)
 }

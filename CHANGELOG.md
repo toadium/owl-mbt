@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.24] - 2026-12-08
+
+### Fixed
+
+- **`scani` / `scan` 的 `axis` 越界直接 panic（真实缺陷）**：`scani` 只把负数轴统一当成「最后一维」，从不校验上界。`scani(f, zeros([2,2]), axis=2)` 去取 `x.shape[2]`，native `PanicError` 中止进程（探针复现）。现在 `axis` 必须在 `[-rank, rank)` 内，否则 `InvalidArgument("scani: axis 2 out of bounds for rank 2")`。
+- **负数轴不论大小都等于「最后一维」（同函数的语义错误）**：`axis=-2`、`axis=-7` 都被当成 `rank-1`，用户以为在按行扫描，实际按列扫。现在负数轴按 `rank + axis` 归一化，`-2` 在二维数组上真的是第 0 轴。
+- **`scan` / `scani` 签名改为 `raise`**，`ndarray/pkg.generated.mbti` 同步。
+
+### Added
+
+- `ndarray/scan_axis_guard_test.mbt`（3 项）：四组越界轴对 `scan` / `scani` 双查；`-2`/`-1` 与 `0`/`1` 的逐元素等价（附显式累加值，避免只测别名）；零长轴与 rank-0 输入的行为。
+- `scripts/mutation_test.mjs` 新增 M82–M83（轴范围守卫、负数轴归一化），共 83 个变异点。
 ## [0.3.23] - 2026-12-08
 
 ### Fixed

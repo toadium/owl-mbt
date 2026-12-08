@@ -94,6 +94,8 @@ const MUTATIONS = [
   { id: 'M79', file: 'ndarray/matrix.mbt', old: "  if x.shape.length() != 2 {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", new: "  if false {\n    raise @core.OwlError::InvalidArgument(\"to_cols: input must be 2-D\")", desc: 'to_cols accepts any rank' },
   { id: 'M80', file: 'ndarray/creation.mbt', old: "  if arr.length() != n {\n    raise @core.OwlError::InvalidArgument(", new: "  if false {\n    raise @core.OwlError::InvalidArgument(", desc: 'of_array trusts the source length' },
   { id: 'M81', file: 'ndarray/creation.mbt', old: "    if arrays[i].length() != cols {\n      raise @core.OwlError::InvalidArgument(", new: "    if false {\n      raise @core.OwlError::InvalidArgument(", desc: 'of_arrays accepts ragged rows' },
+  { id: 'M82', file: 'ndarray/iteration.mbt', old: "  if n > 0 && (ax < 0 || ax >= n) {", new: "  if false {", desc: 'scani skips the axis range check' },
+  { id: 'M83', file: 'ndarray/iteration.mbt', old: "  let ax = if axis < 0 { n + axis } else { axis }", new: "  let ax = if axis < 0 { n - 1 } else { axis }", desc: 'scani folds every negative axis to the last dimension' },
 ];
 
 function run() {

@@ -340,9 +340,9 @@ pub fn scalar_pow(Double, Ndarray) -> Ndarray
 
 pub fn scalar_sub(Double, Ndarray) -> Ndarray
 
-pub fn scan((Double, Double) -> Double, Ndarray, axis? : Int32) -> Ndarray
+pub fn scan((Double, Double) -> Double, Ndarray, axis? : Int32) -> Ndarray raise
 
-pub fn scani((Int32, Double, Double) -> Double, Ndarray, axis? : Int32) -> Ndarray
+pub fn scani((Int32, Double, Double) -> Double, Ndarray, axis? : Int32) -> Ndarray raise
 
 pub fn sequential(Array[Int32], a? : Double, step? : Double) -> Ndarray
 
