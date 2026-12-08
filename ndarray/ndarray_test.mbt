@@ -109,11 +109,11 @@ test "broadcasting" {
 test "sum reduction" {
   let a = @ndarray.of_arrays([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
   @test.assert_eq(21.0, @ndarray.sum_(a))
-  let s0 = @ndarray.sum(a, axis=0, keep_dims=false)
+  let s0 = @ndarray.sum(a, axis=Some(0), keep_dims=false)
   @test.assert_eq(5.0, @ndarray.get(s0, [0]))
   @test.assert_eq(7.0, @ndarray.get(s0, [1]))
   @test.assert_eq(9.0, @ndarray.get(s0, [2]))
-  let s1 = @ndarray.sum(a, axis=1, keep_dims=false)
+  let s1 = @ndarray.sum(a, axis=Some(1), keep_dims=false)
   @test.assert_eq(6.0, @ndarray.get(s1, [0]))
   @test.assert_eq(15.0, @ndarray.get(s1, [1]))
 }
@@ -123,7 +123,7 @@ test "min max reduction" {
   let a = @ndarray.of_arrays([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
   @test.assert_eq(1.0, @ndarray.min_(a))
   @test.assert_eq(6.0, @ndarray.max_(a))
-  let m0 = @ndarray.max(a, axis=0, keep_dims=false)
+  let m0 = @ndarray.max(a, axis=Some(0), keep_dims=false)
   @test.assert_eq(4.0, @ndarray.get(m0, [0]))
   @test.assert_eq(5.0, @ndarray.get(m0, [1]))
   @test.assert_eq(6.0, @ndarray.get(m0, [2]))
@@ -1280,11 +1280,11 @@ test "reduction: min_ max_ mean_ l1norm_ l2norm_" {
 ///|
 test "reduction: min max along axis" {
   let x = @ndarray.of_array([3.0, 1.0, 4.0, 1.0, 5.0, 9.0], [2, 3])
-  let mn = @ndarray.min(x, axis=0, keep_dims=false)
+  let mn = @ndarray.min(x, axis=Some(0), keep_dims=false)
   @test.assert_eq(mn.data[0], 1.0)
   @test.assert_eq(mn.data[1], 1.0)
   @test.assert_eq(mn.data[2], 4.0)
-  let mx = @ndarray.max(x, axis=1, keep_dims=false)
+  let mx = @ndarray.max(x, axis=Some(1), keep_dims=false)
   @test.assert_eq(mx.data[0], 4.0)
   @test.assert_eq(mx.data[1], 9.0)
   let mn_all = @ndarray.min(x)
@@ -1713,21 +1713,21 @@ test "boundary: tile/repeat reject reps length mismatch" {
 /// Negative tests: reduce axis bounds validation.
 test "boundary: sum/min/max/fold reject axis out of bounds" {
   let a = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [2, 2])
-  try @ndarray.sum(a, axis=2) catch {
+  try @ndarray.sum(a, axis=Some(2)) catch {
     @core.OwlError::InvalidArgument(_) =>
       inspect("sum rejected axis", content="sum rejected axis")
     _ => fail("expected InvalidArgument for sum axis")
   } noraise {
     _ => fail("expected raise for sum axis")
   }
-  try @ndarray.min(a, axis=2) catch {
+  try @ndarray.min(a, axis=Some(2)) catch {
     @core.OwlError::InvalidArgument(_) =>
       inspect("min rejected axis", content="min rejected axis")
     _ => fail("expected InvalidArgument for min axis")
   } noraise {
     _ => fail("expected raise for min axis")
   }
-  try @ndarray.max(a, axis=2) catch {
+  try @ndarray.max(a, axis=Some(2)) catch {
     @core.OwlError::InvalidArgument(_) =>
       inspect("max rejected axis", content="max rejected axis")
     _ => fail("expected InvalidArgument for max axis")

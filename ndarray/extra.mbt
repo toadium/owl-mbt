@@ -235,7 +235,7 @@ pub fn sum_reduce(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray raise {
   let sorted_axes = axis.copy()
   sorted_axes.sort()
   for ax in sorted_axes.rev_iter() {
-    result = sum(result, axis=ax, keep_dims=true)
+    result = sum(result, axis=Some(ax), keep_dims=true)
   }
   result
 }

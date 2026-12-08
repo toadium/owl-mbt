@@ -423,3 +423,15 @@
 | 4 | `ndarray/real_ops.mbt` `sum_slices` | `num_rows == 0` 时 Int 除零中止 | `zeros([0,3])`、`axis=0` | 返回全 0 的空和结果 |
 
 本轮的归纳：**同一个缺陷族会在不同模块以不同写法复现**。0.3.24 修的是「`if axis < 0 { n - 1 }`」，本轮三处是「`if axis < 0 { rank - 1 }`」「`if axis < 0 { 全局 }`」「轴号直接索引 shape」。修单点不够，要修到「归一化只有一个实现」为止。
+
+## 0.3.29 主动审计（归约轴契约：sum/min/max 与 algodiff.sum）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `ndarray/reduction.mbt` `sum` | 任何负轴都被当成整数组归约，默认参数正是 `-1`，故「显式最后一维」与「不传轴」等价 | 多维 + `axis<0` | 改 `axis~ : Int32? = None`，`Some` 走 `_normalize_axis` |
+| 2 | `ndarray/reduction.mbt` `min` | 同上，且默认 `-1` 使 `min(a, axis=-1)` 返回全局最小值 | 多维 + `axis<0` | 同上 |
+| 3 | `ndarray/reduction.mbt` `max` | 同上 | 多维 + `axis<0` | 同上 |
+| 4 | `algodiff/ops_arr.mbt` `sum` | 前向沿用 ndarray 的旧语义，adjoint 用 `captured_axis < 0` 判断全局，负轴时 `reps[ax]` 索引为负 | 反向 + 负轴 | 改 `Int32?` + `axis_index` 归一化，删掉不可达兜底 |
+| 5 | `compute/eval.mbt` | `Op::Sum/Min/Max` 的负轴若被当成真轴，求值形状与 `infer_shape` 分叉 | `Op::*(*, -1)` | 新增 `_op_axis`，边界处翻译为 `None` 并补 wbtest |
+
+本轮的归纳：**「负号」承担两种语义是这类缺陷的共同根源**——「没传」和「从后往前数」。上一轮用 `Int32?` 修掉了 `log_sum_exp`，本轮把同一模块的 `sum/min/max` 全部收口。类型一旦能区分两种意图，编译器会替你找出所有调用点，比写文档提醒可靠。

@@ -62,6 +62,13 @@ fn _normalize_axis(op : String, axis : Int32, rank : Int32) -> Int32 raise {
 }
 
 ///|
+/// Public form of the axis normalizer, for packages that reduce or permute
+/// arrays themselves (e.g. `@algodiff.sum`) and must agree with `@ndarray`.
+pub fn axis_index(op : String, axis : Int32, rank : Int32) -> Int32 raise {
+  _normalize_axis(op, axis, rank)
+}
+
+///|
 /// Sum over the leading axes up to and including `axis`; the result keeps
 /// `dims[axis+1:]`. `axis` accepts negative values (`-1` is the last axis);
 /// out-of-range values raise instead of indexing past the shape array.
@@ -121,10 +128,10 @@ pub fn log_sum_exp(
     None => create([1], log_sum_exp_(x))
     Some(axis) => {
       let ax = _normalize_axis("log_sum_exp", axis, x.shape.length())
-      let m = max(x, axis=ax, keep_dims~)
+      let m = max(x, axis=Some(ax), keep_dims~)
       let shifted = sub(x, m)
       let exp_shifted = exp(shifted)
-      let s = sum(exp_shifted, axis=ax, keep_dims~)
+      let s = sum(exp_shifted, axis=Some(ax), keep_dims~)
       let log_s = _map_elem(s, fn(v) { @math.ln(v) })
       add(m, log_s)
     }
@@ -163,10 +170,10 @@ pub fn softmax(x : Ndarray, axis~ : Int32 = -1) -> Ndarray raise {
     }
     return { shape: x.shape.copy(), data, }
   }
-  let m = max(x, axis=ax, keep_dims=true)
+  let m = max(x, axis=Some(ax), keep_dims=true)
   let shifted = sub(x, m)
   let e = exp(shifted)
-  let s = sum(e, axis=ax, keep_dims=true)
+  let s = sum(e, axis=Some(ax), keep_dims=true)
   div(e, s)
 }
 

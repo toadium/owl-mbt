@@ -48,7 +48,7 @@ const MUTATIONS = [
   { id: 'M33', file: 'stats/quantile.mbt', old: 'if p < 0.0 || p > 1.0 {', new: 'if p < 0.0 {', desc: 'quantile upper probability bound dropped' },
   { id: 'M34', file: 'ndarray/fft.mbt', old: 'if n < 1 || (n & (n - 1)) != 0 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', new: 'if n < 1 {\n    raise @core.OwlError::InvalidArgument(\n      "ifft: length', desc: 'ifft power-of-two guard disabled' },
   { id: 'M35', file: 'algodiff/ops_siso_ext.mbt', old: '} else if v < -20.0 {\n        F(@math.exp(v))', new: '} else if v < -20.0 {\n        F(0.0)', desc: 'softplus negative saturation zeroed' },
-  { id: 'M36', file: 'algodiff/ops_piso.mbt', old: '    y = sum(y, axis=0, keep_dims=false)', new: '    y = sum(y, axis=1, keep_dims=false)', desc: 'broadcast leading-dim reduction uses the wrong axis' },
+  { id: 'M36', file: 'algodiff/ops_piso.mbt', old: '    y = sum(y, axis=Some(0), keep_dims=false)', new: '    y = sum(y, axis=Some(1), keep_dims=false)', desc: 'broadcast leading-dim reduction uses the wrong axis' },
   { id: 'M37', file: 'algodiff/ops_siso.mbt', old: '    DF(ap, _, _) => relu_mask(ap)', new: '    DF(_, _, _) => F(0.0)', desc: 'relu mask drops forward nodes' },
   { id: 'M38', file: 'algodiff/ops_piso.mbt', old: '  let mut k = dim - 1', new: '  let mut k = 0', desc: 'stretched axes are reduced in the wrong order' },
   { id: 'M39', file: 'algodiff/api.mbt', old: '    transpose(concatenate(jvps, axis=0))', new: '    concatenate(jvps, axis=0)', desc: 'non-square jacobian keeps the transposed shape' },
@@ -104,6 +104,13 @@ const MUTATIONS = [
   { id: 'M89', file: 'ndarray/real_ops.mbt', old: "  let ax = if axis < 0 { rank + axis } else { axis }", new: "  let ax = if axis < 0 { rank - 1 } else { axis }", desc: 'negative axes fold to the last axis instead of counting back' },
   { id: 'M90', file: 'ndarray/real_ops.mbt', old: "  if num_rows == 0 {", new: "  if false {", desc: 'sum_slices divides by a zero-length leading block' },
   { id: 'M91', file: 'ndarray/real_ops.mbt', old: "  let ax = _normalize_axis(\"softmax\", axis, x.shape.length())", new: "  let ax = x.shape.length() - 1", desc: 'softmax ignores its axis argument' },
+  { id: 'M92', file: 'ndarray/reduction.mbt', old: "let ax = _normalize_axis(\"sum\", axis, x.shape.length())", new: "let ax = 0", desc: 'sum ignores the requested axis and reduces axis 0' },
+  { id: 'M93', file: 'ndarray/reduction.mbt', old: "let ax = _normalize_axis(\"min\", axis, x.shape.length())", new: "let ax = 0", desc: 'min ignores the requested axis and reduces axis 0' },
+  { id: 'M94', file: 'ndarray/reduction.mbt', old: "let ax = _normalize_axis(\"max\", axis, x.shape.length())", new: "let ax = x.shape.length() - 1", desc: 'max ignores the requested axis and reduces the last axis' },
+  { id: 'M95', file: 'ndarray/real_ops.mbt', old: "if ax < 0 || ax >= rank {", new: "if ax < 0 || ax > rank {", desc: 'axis normalizer lets axis == rank slip past the bounds check' },
+  { id: 'M96', file: 'algodiff/ops_arr.mbt', old: "let ax = @ndarray.axis_index(\n                    \"sum\",\n                    raw_ax,\n                    orig_shape.length(),\n                  )", new: "let ax = raw_ax", desc: 'ad sum keeps a raw negative axis in the adjoint instead of normalizing it' },
+  { id: 'M97', file: 'compute/eval.mbt', old: "  if axis < 0 {\n    None\n  } else {", new: "  if axis < 0 {\n    Some(axis)\n  } else {", desc: 'compute eval treats a negative op axis as a real axis reduction' },
+  { id: 'M98', file: 'algodiff/ops_arr.mbt', old: "None => _prepend((mul(ca.val, F(1.0)), captured_x), t)", new: "None => _prepend((mul(ca.val, F(2.0)), captured_x), t)", desc: 'ad sum scales the whole-array adjoint by 2' },
 ];
 
 function run() {
@@ -116,6 +123,16 @@ function run() {
   return r.status ?? 1;
 }
 
+// `ONLY=M36,M96 node scripts/mutation_test.mjs` re-checks just those ids
+// (useful after intentionally rewriting a mutation's anchor line).
+const ONLY = (process.env.ONLY || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+const SELECTED = ONLY.length
+  ? MUTATIONS.filter((m) => ONLY.includes(m.id))
+  : MUTATIONS;
+
 console.log('=== baseline ===');
 if (run() !== 0) {
   console.error('baseline tests are red; fix before mutation testing');
@@ -126,7 +143,7 @@ let killed = 0;
 let survived = 0;
 let skipped = 0;
 const results = [];
-for (const m of MUTATIONS) {
+for (const m of SELECTED) {
   const p = join(ROOT, m.file);
   const original = readFileSync(p, 'utf8');
   const hits = original.split(m.old).length - 1;
@@ -150,7 +167,7 @@ for (const m of MUTATIONS) {
 const finalCode = run();
 for (const r of results) console.log(r);
 console.log('=== mutation summary ===');
-console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${MUTATIONS.length}`);
+console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${SELECTED.length}`);
 if (finalCode !== 0) {
   console.error('WARNING: baseline failing after restore — manual check needed');
   process.exit(1);

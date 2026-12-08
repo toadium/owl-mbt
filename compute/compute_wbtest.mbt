@@ -1195,3 +1195,21 @@ test "wb eval raises: Split parts mismatch" {
     _ => fail("expected raise for parts mismatch")
   }
 }
+
+///|
+test "wb eval values: negative op axis reduces the whole array like infer_shape" {
+  let m = @ndarray.of_array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [2, 3])
+  // Mirrors the legacy Op convention used by shape inference: axis < 0 means
+  // "reduce the whole array", so eval must not fold a negative axis onto the
+  // last dimension.
+  let s = eval_node(Op::Sum(true, -1), [m])
+  @test.assert_eq([1], @ndarray.shape(s))
+  @test.assert_eq(21.0, s.data[0])
+  @test.assert_eq([1], @ndarray.shape(eval_node(Op::Sum(false, -1), [m])))
+  let mx = eval_node(Op::Max(true, -1), [m])
+  @test.assert_eq([1], @ndarray.shape(mx))
+  @test.assert_eq(6.0, mx.data[0])
+  let mn = eval_node(Op::Min(true, -1), [m])
+  @test.assert_eq([1], @ndarray.shape(mn))
+  @test.assert_eq(1.0, mn.data[0])
+}

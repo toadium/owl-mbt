@@ -71,81 +71,90 @@ fn _fold_along(
 
 ///|
 /// Sum along an axis.
+///
+/// `axis` defaults to `None`, meaning "sum the whole array" (shape `[1]`).
+/// An explicit axis — including a negative one — is normalized and bounds
+/// checked, so `axis=Some(-1)` sums the last axis instead of everything.
 pub fn sum(
   x : Ndarray,
-  axis~ : Int32 = -1,
+  axis~ : Int32? = None,
   keep_dims~ : Bool = true,
 ) -> Ndarray raise {
-  let ax = axis
-  if ax < 0 {
-    create([1], sum_(x))
-  } else {
-    let (m, n, o, out_shape) = reduce_params(ax, x.shape)
-    let result = _fold_along(fn(a, b) { a + b }, m, n, o, x, out_shape, 0.0)
-    if keep_dims {
-      result
-    } else {
-      squeeze(result)
+  match axis {
+    None => create([1], sum_(x))
+    Some(axis) => {
+      let ax = _normalize_axis("sum", axis, x.shape.length())
+      let (m, n, o, out_shape) = reduce_params(ax, x.shape)
+      let result = _fold_along(fn(a, b) { a + b }, m, n, o, x, out_shape, 0.0)
+      if keep_dims {
+        result
+      } else {
+        squeeze(result)
+      }
     }
   }
 }
 
 ///|
-/// Min along an axis.
+/// Min along an axis. `None` means "the whole array"; explicit axes accept
+/// negative values and are bounds checked.
 pub fn min(
   x : Ndarray,
-  axis~ : Int32 = -1,
+  axis~ : Int32? = None,
   keep_dims~ : Bool = true,
 ) -> Ndarray raise {
-  let ax = axis
-  if ax < 0 {
-    create([1], min_(x))
-  } else {
-    let (m, n, o, out_shape) = reduce_params(ax, x.shape)
-    let init_val = @core.max_float64
-    let result = _fold_along(
-      fn(a, b) { if a < b { a } else { b } },
-      m,
-      n,
-      o,
-      x,
-      out_shape,
-      init_val,
-    )
-    if keep_dims {
-      result
-    } else {
-      squeeze(result)
+  match axis {
+    None => create([1], min_(x))
+    Some(axis) => {
+      let ax = _normalize_axis("min", axis, x.shape.length())
+      let (m, n, o, out_shape) = reduce_params(ax, x.shape)
+      let init_val = @core.max_float64
+      let result = _fold_along(
+        fn(a, b) { if a < b { a } else { b } },
+        m,
+        n,
+        o,
+        x,
+        out_shape,
+        init_val,
+      )
+      if keep_dims {
+        result
+      } else {
+        squeeze(result)
+      }
     }
   }
 }
 
 ///|
-/// Max along an axis.
+/// Max along an axis. `None` means "the whole array"; explicit axes accept
+/// negative values and are bounds checked.
 pub fn max(
   x : Ndarray,
-  axis~ : Int32 = -1,
+  axis~ : Int32? = None,
   keep_dims~ : Bool = true,
 ) -> Ndarray raise {
-  let ax = axis
-  if ax < 0 {
-    create([1], max_(x))
-  } else {
-    let (m, n, o, out_shape) = reduce_params(ax, x.shape)
-    let init_val = @core.min_float64
-    let result = _fold_along(
-      fn(a, b) { if a > b { a } else { b } },
-      m,
-      n,
-      o,
-      x,
-      out_shape,
-      init_val,
-    )
-    if keep_dims {
-      result
-    } else {
-      squeeze(result)
+  match axis {
+    None => create([1], max_(x))
+    Some(axis) => {
+      let ax = _normalize_axis("max", axis, x.shape.length())
+      let (m, n, o, out_shape) = reduce_params(ax, x.shape)
+      let init_val = @core.min_float64
+      let result = _fold_along(
+        fn(a, b) { if a > b { a } else { b } },
+        m,
+        n,
+        o,
+        x,
+        out_shape,
+        init_val,
+      )
+      if keep_dims {
+        result
+      } else {
+        squeeze(result)
+      }
     }
   }
 }

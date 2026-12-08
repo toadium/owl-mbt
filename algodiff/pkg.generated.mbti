@@ -135,7 +135,7 @@ pub fn sub(T, T) -> T raise
 
 pub fn sub_scalar(T, Double) -> T raise
 
-pub fn sum(T, axis? : Int32, keep_dims? : Bool) -> T raise
+pub fn sum(T, axis? : Int32?, keep_dims? : Bool) -> T raise
 
 pub fn sum_(T) -> T raise
 

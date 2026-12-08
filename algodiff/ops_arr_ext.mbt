@@ -115,7 +115,7 @@ pub fn softmax(x : T, axis~ : Int32 = -1) -> T raise {
     Arr(arr) => Arr(@ndarray.softmax(arr, axis~))
     DF(ap, at, ai) => {
       let cp = softmax(ap, axis~)
-      let sum_at = sum(mul(at, cp), axis~, keep_dims=true)
+      let sum_at = sum(mul(at, cp), axis=Some(axis), keep_dims=true)
       DF(cp, sub(mul(at, cp), mul(cp, sum_at)), ai)
     }
     DR(ap, _, _, _, ai, _) => {
@@ -127,7 +127,7 @@ pub fn softmax(x : T, axis~ : Int32 = -1) -> T raise {
           ca : Ref[T],
           t : Array[(T, T)],
         ) -> Array[(T, T)] raise {
-          let s = sum(mul(ca.val, cp), axis~, keep_dims=true)
+          let s = sum(mul(ca.val, cp), axis=Some(axis), keep_dims=true)
           _prepend((sub(mul(ca.val, cp), mul(cp, s)), captured_x), t)
         },
         register: fn(t : Array[T]) -> Array[T] { _prepend(captured_x, t) },

@@ -444,7 +444,7 @@ test "ad: sum without keep_dims broadcasts the adjoint back" {
   let data = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
   let shape = [3, 2]
   let x = @algodiff.make_reverse(_adc_const(data, shape), @algodiff.tag())
-  let y = @algodiff.sum(x, axis=1, keep_dims=false)
+  let y = @algodiff.sum(x, axis=Some(1), keep_dims=false)
   // Rank drops from 2 to 1: shape is [3].
   assert_eq(1, @algodiff.shape(y).length())
   assert_eq(3, @algodiff.shape(y)[0].to_int())
@@ -461,7 +461,7 @@ test "ad: sum without keep_dims broadcasts the adjoint back" {
   _adc_close("sum keep_dims=false row2", 3.0, g[4])
   // keep_dims=true keeps the reduced axis.
   let x2 = @algodiff.make_reverse(_adc_const(data, shape), @algodiff.tag())
-  let y2 = @algodiff.sum(x2, axis=1, keep_dims=true)
+  let y2 = @algodiff.sum(x2, axis=Some(1), keep_dims=true)
   assert_eq(2, @algodiff.shape(y2).length())
   @algodiff.reverse_prop(
     @algodiff.pack_arr(@ndarray.of_array([1.0, 1.0, 1.0], [3, 1])),
@@ -853,4 +853,69 @@ test "ad: matmul across all operand kinds" {
   let t2 = @algodiff.matmul(@algodiff.pack_arr(m), df_b)
   let td2 = _adc_to_arr(@algodiff.tangent(t2))
   _adc_close("matmul df_db[0]", 3.0, td2[0])
+}
+
+///|
+test "ad: sum with a negative axis normalizes before building the adjoint" {
+  let data = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+  let shape = [3, 2]
+  // axis=-1 must reduce the last axis, exactly like axis=1.
+  let x = @algodiff.make_reverse(_adc_const(data, shape), @algodiff.tag())
+  let y = @algodiff.sum(x, axis=Some(-1), keep_dims=false)
+  assert_eq(1, @algodiff.shape(y).length())
+  assert_eq(3, @algodiff.shape(y)[0].to_int())
+  @algodiff.reverse_reset(y)
+  @algodiff.reverse_push(
+    @algodiff.pack_arr(@ndarray.of_array([1.0, 2.0, 3.0], [3])),
+    y,
+  )
+  let g = _adc_to_arr(@algodiff.adjval(x))
+  assert_eq(6, g.length())
+  _adc_close("sum axis=-1 row0", 1.0, g[0])
+  _adc_close("sum axis=-1 row0 col1", 1.0, g[1])
+  _adc_close("sum axis=-1 row1", 2.0, g[2])
+  _adc_close("sum axis=-1 row2", 3.0, g[4])
+  // keep_dims=true with a negative axis keeps shape [3, 1].
+  let x2 = @algodiff.make_reverse(_adc_const(data, shape), @algodiff.tag())
+  let y2 = @algodiff.sum(x2, axis=Some(-1), keep_dims=true)
+  assert_eq(2, @algodiff.shape(y2).length())
+  assert_eq(1, @algodiff.shape(y2)[1].to_int())
+  @algodiff.reverse_prop(
+    @algodiff.pack_arr(@ndarray.of_array([2.0, 2.0, 2.0], [3, 1])),
+    y2,
+  )
+  let g2 = _adc_to_arr(@algodiff.adjval(x2))
+  _adc_close("sum axis=-1 keep_dims g2[0]", 2.0, g2[0])
+  _adc_close("sum axis=-1 keep_dims g2[5]", 2.0, g2[5])
+  // axis=-2 reduces the first axis: each column gets its own adjoint.
+  let x3 = @algodiff.make_reverse(_adc_const(data, shape), @algodiff.tag())
+  let y3 = @algodiff.sum(x3, axis=Some(-2), keep_dims=false)
+  assert_eq(1, @algodiff.shape(y3).length())
+  assert_eq(2, @algodiff.shape(y3)[0].to_int())
+  @algodiff.reverse_prop(
+    @algodiff.pack_arr(@ndarray.of_array([4.0, 5.0], [2])),
+    y3,
+  )
+  let g3 = _adc_to_arr(@algodiff.adjval(x3))
+  _adc_close("sum axis=-2 g3[0]", 4.0, g3[0])
+  _adc_close("sum axis=-2 g3[3]", 5.0, g3[3])
+}
+
+///|
+test "ad: sum with the default axis reduces the whole array to shape [1]" {
+  let x = @algodiff.make_reverse(
+    _adc_const([1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [3, 2]),
+    @algodiff.tag(),
+  )
+  let y = @algodiff.sum(x)
+  assert_eq(1, @algodiff.shape(y).length())
+  assert_eq(1, @algodiff.shape(y)[0].to_int())
+  @algodiff.reverse_reset(y)
+  @algodiff.reverse_push(@algodiff.pack_arr(@ndarray.of_array([1.0], [1])), y)
+  let g = _adc_to_arr(@algodiff.adjval(x))
+  assert_eq(6, g.length())
+  // A whole-array reduction passes the incoming adjoint to every element.
+  for i in 0..<6 {
+    _adc_close("sum default grad ${i}", 1.0, g[i])
+  }
 }

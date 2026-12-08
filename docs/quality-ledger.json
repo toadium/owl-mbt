@@ -1,18 +1,24 @@
 {
   "schema": 1,
-  "version": "0.3.28",
+  "version": "0.3.29",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
-    "tests_min": 842,
+    "tests_min": 849,
     "coverage_pct_min": 90,
-    "mutation_killed_ratio": 1.0,
+    "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
     "pages_checks_min": 62
   },
   "baseline": {
-    "tests_per_backend": 842,
-    "coverage": { "covered": 5595, "total": 5612 },
-    "mutation": { "killed": 91, "total": 91 }
+    "tests_per_backend": 849,
+    "coverage": {
+      "covered": 5612,
+      "total": 5629
+    },
+    "mutation": {
+      "killed": 98,
+      "total": 98
+    }
   },
   "gaps": [
     {
@@ -44,12 +50,12 @@
     },
     {
       "file": "algodiff/ops_arr.mbt",
-      "covered": 56,
-      "total": 60,
+      "covered": 57,
+      "total": 61,
       "class": "language_exhaustive",
       "owner": "maintainer",
       "review_by": "0.4.0",
-      "action": "构造器穷尽导致的通配分支；0.4.0 评估用显式 match 替代通配"
+      "action": "构造器穷尽导致的通配分支；0.3.29 已删掉 sum 的 primal_shape 兜底，剩余为 ones/adjoint 的 F 兜底；0.4.0 评估用显式 match 替代通配"
     },
     {
       "file": "algodiff/reverse.mbt",

@@ -1,23 +1,32 @@
-# owl-mbt 工程质量评估（2026-12-07）
+# owl-mbt 工程质量评估（2026-12-08）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.28（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.29（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **842 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **849 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5595/5612 = 99.7%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **91 / 91 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5612/5629 = 99.7%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **98 / 98 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 842 --mutation 91/91 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 849 --mutation 98/98 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.28（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.29（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.28，轴契约统一：负轴、越界轴与零前导块）
+## 本轮增强（0.3.29，归约轴契约：sum/min/max 与 algodiff.sum）
+
+1. **同一缺陷族的第六、七、八个实例**：`ndarray.sum/min/max` 三个函数都写着 `let ax = axis; if ax < 0 { 整数组归约 }`，而默认参数就是 `-1`。也就是说 `sum(a, axis=-1)`（本意「最后一维」）与 `sum(a)` 完全等价，且结果形状合法、数值合法，旧用例无法分辨。这与 0.3.28 修掉的 `log_sum_exp` 是同一个根因：**用「负号」既表示「没传」又表示「从后往前数」**。
+2. **修法是让类型承担语义**：`axis~ : Int32? = None`。`None` = 整数组归约（保持 Owl 默认），`Some(ax)` = 归一化 + 上下界校验。签名变化让所有调用点在编译期被点名：`moon check` 一次报出 15 处（4 处 algodiff 测试、8 处 ndarray 测试、3 处包内调用），逐条改成 `Some(...)`，没有靠 grep 猜。
+3. **compute 层刻意不跟随**：`Op::Sum/Min/Max` 的 `axis < 0` 仍是「整数组归约」，因为 `_infer_shape_fold` 就是这么推断的。若在 `eval` 里改成「真轴」，形状推断与求值会分成两套语义——这是比原缺陷更糟的结果。所以新增 `_op_axis`，在边界处把负轴翻译成 `None`，并且补了一条 wbtest 断言「`Op::Sum(true, -1)` 的求值形状必须是 `[1]` 而不是 `[2,1]`」。
+4. **algodiff.sum 的轴归一化推迟到 adjoint**：前向已经调用 `@ndarray.sum` 并完成校验，构造期再算一次 `primal_shape` 纯属重复——顺带删掉一个 `_ => []` 的不可达兜底（覆盖率因此没有新增缺口）。adjoint 里用 `@ndarray.axis_index` 对着真实形状归一化，与 `reps[ax]` 的索引来源一致。
+5. **测试 842 → 849 / 变异 91 → 98 / 覆盖率 5595/5612 → 5612/5629**：新增 17 个代码单元（三个 `match` 分支、`axis_index`、`_op_axis`、adjoint 归一化）全部被新用例命中，缺口仍为 7 文件 / 17 单元。
+6. **一处诚实记录**：本轮先写测试时把 `sum(a)` 的期望形状写成 `[2, 1]`（误以为默认 `keep_dims=true` 会保留末维），实际整数组归约固定返回 `[1]`。断言立刻失败，我才回去读实现——`keep_dims` 只对「按轴归约」生效。
+
+## 上一轮（0.3.28，轴契约统一：负轴、越界轴与零前导块）
 
 1. **同一族缺陷的第三、四、五个实例**：0.3.24 修了 `scani/scan` 的 `axis<0 → 最后一维`，但 `real_ops.mbt` 里还有三处同样的写法。本轮把 `sum_slices`、`log_sum_exp`、`softmax` 一次性收敛到一个 `_normalize_axis`：负轴按 `rank+axis` 计数，越界抛 `InvalidArgument`。
 2. **`log_sum_exp` 的默认参数就是错的**：它只在 `axis < 0` 时走全局归约，而默认 `axis = -1`，于是「不传轴」与「传 -1」都是全局。`axis=-2` 也因此与 `-1` 等价。修法是把它拆成两种意图——`None` = 整数组归约（保持 Owl 兼容），`Some(ax)` = 按轴归约并校验。这是签名变更，`compute/eval.mbt` 与一处测试同步改成 `axis=Some(...)`，`moon check --deny-warn --target all` 一次点名了这两处，没有靠 grep 猜。

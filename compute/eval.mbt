@@ -97,9 +97,12 @@ fn eval_node(
     Atanh => @ndarray.atanh(inputs[0])
     // Axis-aware reductions: the payload (keep_dims, axis) is passed straight
     // through to the ndarray reduction.
-    Min(keep_dims, axis) => @ndarray.min(inputs[0], axis~, keep_dims~)
-    Max(keep_dims, axis) => @ndarray.max(inputs[0], axis~, keep_dims~)
-    Sum(keep_dims, axis) => @ndarray.sum(inputs[0], axis~, keep_dims~)
+    Min(keep_dims, axis) =>
+      @ndarray.min(inputs[0], axis=_op_axis(axis), keep_dims~)
+    Max(keep_dims, axis) =>
+      @ndarray.max(inputs[0], axis=_op_axis(axis), keep_dims~)
+    Sum(keep_dims, axis) =>
+      @ndarray.sum(inputs[0], axis=_op_axis(axis), keep_dims~)
     SumReduce(axis) => @ndarray.sum_reduce(inputs[0], axis~)
     Signum => @ndarray.map_elem(inputs[0], fn(v) { v.signum() })
     Sigmoid => @ndarray.sigmoid(inputs[0])
@@ -603,4 +606,16 @@ pub fn eval_outputs(graph : Graph) -> Array[@ndarray.Ndarray] raise {
   Array::makei(graph.output.val.length(), fn(i) raise {
     get_node_value(graph.output.val[i])
   })
+}
+
+///|
+/// Op-level axis convention: a negative axis means "reduce the whole array"
+/// (`None`), matching the shape-inference rule. Explicit axes are passed
+/// through so `@ndarray` can normalize and bounds-check them.
+fn _op_axis(axis : Int32) -> Int32? {
+  if axis < 0 {
+    None
+  } else {
+    Some(axis)
+  }
 }

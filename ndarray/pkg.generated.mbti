@@ -52,6 +52,8 @@ pub fn avg_pool3d(Ndarray, Array[Int32], Array[Int32], padding? : @core.Padding)
 
 pub fn avg_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], Ndarray) -> Ndarray raise
 
+pub fn axis_index(String, Int32, Int32) -> Int32 raise
+
 pub fn bernoulli(Array[Int32], p? : Double) -> Ndarray
 
 pub fn ceil(Ndarray) -> Ndarray
@@ -250,7 +252,7 @@ pub fn map_elem_inplace(Ndarray, (Double) -> Double) -> Ndarray
 
 pub fn mapi((Int32, Double) -> Double, Ndarray) -> Ndarray
 
-pub fn max(Ndarray, axis? : Int32, keep_dims? : Bool) -> Ndarray raise
+pub fn max(Ndarray, axis? : Int32?, keep_dims? : Bool) -> Ndarray raise
 
 pub fn max_(Ndarray) -> Double raise
 
@@ -268,7 +270,7 @@ pub fn max_pool3d_backward(@core.Padding, Ndarray, Array[Int32], Array[Int32], N
 
 pub fn mean_(Ndarray) -> Double raise
 
-pub fn min(Ndarray, axis? : Int32, keep_dims? : Bool) -> Ndarray raise
+pub fn min(Ndarray, axis? : Int32?, keep_dims? : Bool) -> Ndarray raise
 
 pub fn min_(Ndarray) -> Double raise
 
@@ -376,7 +378,7 @@ pub fn sub(Ndarray, Ndarray) -> Ndarray raise
 
 pub fn sub_scalar(Ndarray, Double) -> Ndarray
 
-pub fn sum(Ndarray, axis? : Int32, keep_dims? : Bool) -> Ndarray raise
+pub fn sum(Ndarray, axis? : Int32?, keep_dims? : Bool) -> Ndarray raise
 
 pub fn sum_(Ndarray) -> Double
 

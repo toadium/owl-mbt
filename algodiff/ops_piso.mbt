@@ -15,7 +15,7 @@ fn squeeze_broadcast(x : T, s : Array[Int32]) -> T raise {
   // The broadcast may also have added leading dimensions (e.g. [2] -> [2, 2]).
   // Sum them away so the gradient matches the original operand rank.
   while yshp.length() > dim {
-    y = sum(y, axis=0, keep_dims=false)
+    y = sum(y, axis=Some(0), keep_dims=false)
     yshp = shape(y)
   }
   // Then reduce the axes the broadcast actually stretched, walking from the
@@ -24,7 +24,7 @@ fn squeeze_broadcast(x : T, s : Array[Int32]) -> T raise {
   let mut k = dim - 1
   while k >= 0 {
     if s[k] == 1 && yshp[k] != 1 {
-      y = sum(y, axis=k, keep_dims=true)
+      y = sum(y, axis=Some(k), keep_dims=true)
       yshp = shape(y)
     }
     k -= 1

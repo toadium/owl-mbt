@@ -854,7 +854,7 @@ test "df sum: forward mode array" {
     @algodiff.pack_arr(tan),
     @algodiff.tag(),
   )
-  let r = @algodiff.sum(x, axis=0)
+  let r = @algodiff.sum(x, axis=Some(0))
   let rp = @algodiff.unpack_arr(@algodiff.primal(r))
   @test.assert_eq(true, approx_eq_val(rp.data[0], 4.0))
 }
@@ -863,7 +863,7 @@ test "df sum: forward mode array" {
 test "dr sum: reverse mode array" {
   let arr = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [2, 2])
   let x = @algodiff.make_reverse(@algodiff.pack_arr(arr), @algodiff.tag())
-  let r = @algodiff.sum(x, axis=0)
+  let r = @algodiff.sum(x, axis=Some(0))
   @algodiff.reverse_reset(r)
   let ones = @ndarray.of_array([1.0, 1.0], [2])
   @algodiff.reverse_push(@algodiff.pack_arr(ones), r)

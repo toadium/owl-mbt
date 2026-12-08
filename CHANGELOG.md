@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.3.29] - 2026-12-08
+
+### Changed
+
+- **`ndarray.sum/min/max` 改用 `axis~ : Int32? = None`（签名变更）**：旧实现写的是 `let ax = axis; if ax < 0 { 整数组归约 }`，而默认参数就是 `-1`——于是「显式指定最后一维」与「不传轴」完全等价，与 0.3.28 修的 `log_sum_exp` 是同一缺陷族。现在 `None` 才是整数组归约，`Some(ax)` 统一走 `_normalize_axis`（负轴按 `rank + ax`，越界抛 `InvalidArgument`）。
+- **`compute` 的 `Op` 语义保持不变**（`axis < 0` 仍表示整数组归约），由 `eval` 侧新增的 `_op_axis` 转成 `None` 再交给 `@ndarray`。这样形状推断（`_infer_shape_fold`）与求值不会分叉成两套轴约定。
+- `algodiff.sum` 同步改为 `Int32?`；adjoint 改用 `match captured_axis`，并在拿到真实原始形状后才归一化轴（前向 `@ndarray.sum` 已经校验过），因此删掉了构造期 `primal_shape` 匹配与一条不可达兜底分支。
+
+### Added
+
+- `ndarray/axis_index`：`_normalize_axis` 的公开形式，让 `@algodiff` 之类需要自行归约的包复用同一套轴规则，而不是各写一份。
+- `ndarray/reduce_axis_test.mbt`（4 项）：`None` 与 `Some(-1)`/`Some(-2)` 的形状与数值对照、min/max 负轴、`Some(-rank-1)` 抛错、`axis_index` 契约。
+- `algodiff/ad_coverage_test.mbt` 追加 2 项：负轴（`keep_dims` 两种）反向传播的逐元素梯度、默认整数组归约的梯度全 1。
+- `compute/compute_wbtest.mbt` 追加 1 项：`Op::Sum/Min/Max` 在 `axis=-1` 上求值必须与形状推断同为「整数组归约」。
+- 变异点 M92–M98：忽略请求轴、放过 `axis == rank`、adjoint 用未归一化的负轴、`eval` 把负轴当成真轴、整数组 adjoint 系数写错。
+
+### Metrics
+
+- 测试 842 → 849（× 4 后端 = 3396 全绿）；core 覆盖率 5595/5612 → 5612/5629（99.7%，新增 17 个代码单元全部命中）；变异 91 → 98 全 KILLED；台账仍为 7 文件 / 17 单元。
+
 ## [0.3.28] - 2026-12-08
 
 ### Fixed

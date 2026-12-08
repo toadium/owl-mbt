@@ -35,7 +35,11 @@ pub fn sum_(x : T) -> T raise {
 
 ///|
 /// Sum along an axis, returns array AD node.
-pub fn sum(x : T, axis~ : Int32 = -1, keep_dims~ : Bool = true) -> T raise {
+///
+/// `axis` defaults to `None` = sum the whole array. An explicit axis (negative
+/// allowed) is normalized via `@ndarray.axis_index`, so the forward value and
+/// the adjoint agree on which axis was reduced.
+pub fn sum(x : T, axis~ : Int32? = None, keep_dims~ : Bool = true) -> T raise {
   match x {
     F(_) => x
     Arr(arr) => Arr(@ndarray.sum(arr, axis~, keep_dims~))
@@ -46,6 +50,9 @@ pub fn sum(x : T, axis~ : Int32 = -1, keep_dims~ : Bool = true) -> T raise {
     DR(ap, _, _, _, ai, _) => {
       let cp = sum(ap, axis~, keep_dims~)
       let captured_x = x
+      // The forward pass already called `@ndarray.sum`, which normalizes and
+      // bounds-checks the axis; the adjoint only needs the same normalized
+      // index, so it resolves it lazily against the real primal shape.
       let captured_axis = axis
       let captured_keep_dims = keep_dims
       let op : Op = {
@@ -54,48 +61,50 @@ pub fn sum(x : T, axis~ : Int32 = -1, keep_dims~ : Bool = true) -> T raise {
           ca : Ref[T],
           t : Array[(T, T)],
         ) -> Array[(T, T)] raise {
-          let grad = match primal_(captured_x) {
-            Arr(arr) => {
-              let orig_shape = arr.shape
-              if captured_axis < 0 {
-                Arr(@ndarray.ones(orig_shape))
-              } else {
-                let ca_arr = match primal_(ca.val) {
-                  Arr(a) => a
-                  _ =>
-                    raise @core.OwlError::InvalidArgument(
-                      "sum: adjoint expects array",
-                    )
-                }
-                let ca_shape = ca_arr.shape
-                if captured_keep_dims {
-                  let reps = Array::make(orig_shape.length(), 1)
-                  reps[captured_axis] = orig_shape[captured_axis]
-                  Arr(@ndarray.repeat(ca_arr, reps))
-                } else {
-                  let expanded_shape = []
-                  let mut ca_idx = 0
-                  for i in 0..<orig_shape.length() {
-                    if i == captured_axis {
-                      expanded_shape.push(1)
-                    } else {
-                      expanded_shape.push(ca_shape[ca_idx])
-                      ca_idx += 1
-                    }
+          match captured_axis {
+            None => _prepend((mul(ca.val, F(1.0)), captured_x), t)
+            Some(raw_ax) => {
+              let grad = match primal_(captured_x) {
+                Arr(arr) => {
+                  let orig_shape = arr.shape
+                  let ax = @ndarray.axis_index(
+                    "sum",
+                    raw_ax,
+                    orig_shape.length(),
+                  )
+                  let ca_arr = match primal_(ca.val) {
+                    Arr(a) => a
+                    _ =>
+                      raise @core.OwlError::InvalidArgument(
+                        "sum: adjoint expects array",
+                      )
                   }
-                  let expanded = @ndarray.reshape(ca_arr, expanded_shape)
-                  let reps = Array::make(orig_shape.length(), 1)
-                  reps[captured_axis] = orig_shape[captured_axis]
-                  Arr(@ndarray.repeat(expanded, reps))
+                  let ca_shape = ca_arr.shape
+                  if captured_keep_dims {
+                    let reps = Array::make(orig_shape.length(), 1)
+                    reps[ax] = orig_shape[ax]
+                    Arr(@ndarray.repeat(ca_arr, reps))
+                  } else {
+                    let expanded_shape = []
+                    let mut ca_idx = 0
+                    for i in 0..<orig_shape.length() {
+                      if i == ax {
+                        expanded_shape.push(1)
+                      } else {
+                        expanded_shape.push(ca_shape[ca_idx])
+                        ca_idx += 1
+                      }
+                    }
+                    let expanded = @ndarray.reshape(ca_arr, expanded_shape)
+                    let reps = Array::make(orig_shape.length(), 1)
+                    reps[ax] = orig_shape[ax]
+                    Arr(@ndarray.repeat(expanded, reps))
+                  }
                 }
+                _ => F(1.0)
               }
+              _prepend((grad, captured_x), t)
             }
-            _ => F(1.0)
-          }
-          if captured_axis < 0 {
-            _prepend((mul(ca.val, grad), captured_x), t)
-          } else {
-            _prepend((grad, captured_x), t)
           }
         },
         register: fn(t : Array[T]) -> Array[T] { _prepend(captured_x, t) },
