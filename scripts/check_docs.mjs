@@ -117,6 +117,34 @@ const ASSERTIONS = [
       return { packages: pkgs.length };
     },
   },
+  {
+    id: 'A7',
+    desc: 'README 徽章（测试 / 覆盖率 / 变异）== 实测数字（防徽章漂移）',
+    async run() {
+      const readme = await read('README.md');
+      const badgeTests = cap(/Tests-(\d+)%20passed/, readme, 'README.md', 'tests badge');
+      const badgeCov = cap(/coverage-([\d.]+)%25/, readme, 'README.md', 'coverage badge');
+      const badgeMut = /mutation-(\d+)%2F(\d+)/.exec(readme);
+      if (!badgeMut) throw new Error('mutation badge: not found in README.md');
+      const tests = cap(/(\d+) 测试全通过/, readme, 'README.md', 'readme tests');
+      const cov = cap(
+        /= ([\d.]+)%/,
+        await read('docs/assessment.md'),
+        'docs/assessment.md',
+        'coverage',
+      );
+      const points = (
+        await read('scripts/mutation_test.mjs')
+      ).match(/\{ id: 'M\d+'/g)?.length ?? 0;
+      const mut = [badgeMut[1], badgeMut[2]];
+      if (badgeTests !== tests) throw new Error(`徽章测试数=${badgeTests} != 正文=${tests}`);
+      if (badgeCov !== cov) throw new Error(`徽章覆盖率=${badgeCov} != assessment=${cov}`);
+      if (Number(mut[0]) !== points || Number(mut[1]) !== points) {
+        throw new Error(`徽章变异=${mut[0]}/${mut[1]} != 变异点=${points}`);
+      }
+      return { tests: badgeTests, coverage: badgeCov, mutation: points };
+    },
+  },
 ];
 
 const results = [];

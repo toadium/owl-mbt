@@ -85,9 +85,10 @@ const modules = [
 const moduleLinks = [...html.matchAll(/blob\/main\/([a-z]+)\/README\.md/g)].map(
   (m) => m[1],
 );
+// `docs/README.md` 是文档地图（docs/ 入口），不属于包 README，但同样允许链接。
 check(
   '模块卡 / 表格 / 演示卡链接到包 README',
-  moduleLinks.length >= 20 && moduleLinks.every((pkg) => modules.includes(pkg)),
+  moduleLinks.length >= 20 && moduleLinks.every((pkg) => modules.includes(pkg) || pkg === 'docs'),
   `${moduleLinks.length} 个链接`,
 );
 check(

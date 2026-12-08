@@ -12,7 +12,7 @@
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
 | 覆盖率（core，排除 bench/examples） | **5690/5694 = 99.9%** | `node scripts/check_coverage.mjs` |
 | 变异测试 | **129 / 129 KILLED** | `node scripts/mutation_test.mjs` |
-| 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
+| 文档断言 | **7 / 7** | `node scripts/check_docs.mjs` |
 | 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129/129 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
 | 版本 | `moon.mod` 0.3.35（license LGPL-2.1-or-later） | — |
@@ -44,6 +44,14 @@
 6. **测试 878 → 888 / 变异 125 → 129 / 覆盖率 5663/5667 → 5690/5694**：新增
    `hessian_diff_test.mbt` 10 项（含 concat 与 `keep_dims=false` 两个曾经的静默错误），
    `algodiff/api.mbt` 106/106 满覆盖；缺口仍是 2 文件 / 4 单元（池化空窗口的不可达证明）。
+7. **文档级收口，并把漂移变成门禁**：README 徽章长期写着 99.8% / 125-125，正文却是
+   99.9% / 129——两个数字各说各话，说明"人工回写"这条链路本身就是缺陷。处理分两步：
+   先回写全部实测值（规模 163 文件 32,001 行、库代码 71 文件 15,055 行、888 测试；
+   `CONTRIBUTING.md` 561 → 888、`control-loop.md` 829/84 → 888/129、`algodiff/README.md`
+   分文件覆盖率 93–99% → 953/953 = 100%；页脚许可证 MIT → LGPL-2.1+），再把
+   **徽章 == 正文 == 变异点计数** 写成 `check_docs.mjs` 的 A7 断言（负向验证：徽章改回
+   99.8% 即 `failed: 1`），并新增 [`docs/README.md`](README.md) 作为文档地图（职责、
+   数字真相源、逐条复算命令）。断言从 6 条增至 7 条，文档门禁 `failed: 0`。
 
 ## 上一轮（0.3.34，把剩余 13 个覆盖单元逐个处理：2 个真缺陷、7 个死分支、4 个已证明不可达）
 

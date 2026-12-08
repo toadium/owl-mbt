@@ -393,7 +393,8 @@ let g = @algodiff.grad(f, x)
         </p>
         <p>
           <strong>已知边界</strong>：尚未移植的能力与 P2–P4 项以 <code>reviews/</code> 与 README
-          「尚未移植的功能」为准，不在页面宣称未实现能力。
+          「尚未移植的功能 / 已知限制」为准，不在页面宣称未实现能力；<code>hessian</code> 是解析梯度的
+          中心差分（误差 O(h²)），不是二阶自动微分。
         </p>
       </div>
     </section>
@@ -406,6 +407,10 @@ let g = @algodiff.grad(f, x)
       </div>
 
       <div class="doc-grid">
+        <a class="doc-card" href="https://github.com/toadium/owl-mbt/blob/main/docs/README.md">
+          <h3>文档地图</h3>
+          <p>每份文档的职责、数字真相源与一条条可复算的命令。</p>
+        </a>
         <a class="doc-card" href="https://github.com/toadium/owl-mbt/blob/main/docs/assessment.md">
           <h3>质量评估</h3>
           <p>门禁证据、可复算口径与历史漂移修正。</p>
@@ -430,6 +435,18 @@ let g = @algodiff.grad(f, x)
           <h3>项目申报书</h3>
           <p>2026 MoonBit 黑客松：定位与差异化。</p>
         </a>
+        <a class="doc-card" href="https://github.com/toadium/owl-mbt/blob/main/docs/defects.md">
+          <h3>缺陷台账</h3>
+          <p>逐版本审计表：缺陷、根因、回归资产与后续项。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/toadium/owl-mbt/blob/main/docs/control-loop.md">
+          <h3>质量控制回路</h3>
+          <p>指标阈值、缺口到期与四层闭环的执行口径。</p>
+        </a>
+        <a class="doc-card" href="https://github.com/toadium/owl-mbt/blob/main/CHANGELOG.md">
+          <h3>变更日志</h3>
+          <p>0.1.1 起的逐版本行为变更与修复清单。</p>
+        </a>
       </div>
     </section>
 
@@ -450,7 +467,7 @@ let g = @algodiff.grad(f, x)
 
   <footer class="footer">
     <div class="footer-inner">
-      <p class="footer-brand"><span class="brand-mark small">Ω</span> owl-mbt · MIT · 上游 Owl 为 LGPL-2.1+</p>
+      <p class="footer-brand"><span class="brand-mark small">Ω</span> owl-mbt · LGPL-2.1+ · 上游 Owl 同为 LGPL-2.1+</p>
       <nav class="footer-links" aria-label="页脚导航">
         <a href="https://github.com/toadium/owl-mbt" target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://mooncakes.io/docs/walkzzz/owl_mbt" target="_blank" rel="noreferrer">mooncakes</a>

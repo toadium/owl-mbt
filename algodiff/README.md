@@ -52,13 +52,13 @@ let g_arr = @algodiff.unpack_arr(g)
 - **混合模式的 tag 序**：`DF`/`DR` 节点带一个自增 tag，表示嵌套深度。两个节点做二元运算时，tag 小的一侧视为常量、tag 大的一侧主导模式（`DR×DR` 且同 tag 才双向传播梯度），`DF` 与 `DR` 同 tag 直接抛 `InvalidArgument`。
 - **`relu` 的次梯度**：`x = 0` 处取 0；数组路径按元素生成掩码，不做整块清零。
 - **归约默认轴**：`sum(t)` 的默认 `axis = -1` 表示全归约，`keep_dims` 仅在显式轴下生效。
-- **`hessian`** 由 `jacobian(grad(f), x)` 拼成，输入需为 2D 行向量（`[1, n]`），属实验性接口。
+- **`hessian`** 用解析梯度的中心差分实现（`h_j = 1e-5·(1+|x_j|)`，误差 O(h²)≈1e-9，代价 `2n` 次梯度求值），接受 `[n]` 与 `[1, n]` 两种输入，统一返回 `[n, n]`；空点 `[0]` 返回 `[0, 0]`，标量与 3-D 抛 `InvalidArgument`。0.3.35 之前是 `jacobian(grad(f))`（反向套反向），在 `concatenate` 与带轴 `sum` 上会静默丢掉二阶项，详见 [docs/defects.md](../docs/defects.md)。
 
 ## 质量
 
 - 测试：`moon test -p algodiff --target all`，14 项差分测试覆盖一元/二元算子的数组分支、混合 tag 序、广播收缩与 `matmul` 四种操作数组合；一元/二元梯度均与中心差分（`h = 1e-6`，相对 1e-4）逐元素对比。
-- 覆盖率：`ops_siso.mbt` 99.3%、`ops_piso.mbt` 98.3%、`builder.mbt` 95.9%、`api.mbt` 93.9%、`ops_arr.mbt` 93.3%。
-- 变异：`scripts/mutation_test.mjs` 的 M23 覆盖 ReLU 数组掩码。
+- 覆盖率：本包 12 个源文件 **953/953 = 100%**（`api.mbt` 106/106、`ops_piso.mbt` 172/172、`builder.mbt` 121/121、`ops_siso.mbt` 135/135、`ops_arr.mbt` 57/57 等），由 `node scripts/check_coverage.mjs` 实测；全库口径见 [docs/assessment.md](../docs/assessment.md)。
+- 变异：M23（ReLU 数组掩码）、M48（`sum` adjoint 轴）、M96（`sum` adjoint `keep_dims`）、M126–M129（hessian 中心差分）等；全库 129 点全 KILLED。
 
 ## 相关
 

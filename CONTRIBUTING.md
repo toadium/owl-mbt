@@ -6,7 +6,7 @@
 
 1. 安装 MoonBit 工具链：<https://www.moonbitlang.com/download>（本项目基线 moon 0.1.20261104）
 2. 克隆仓库：`git clone https://github.com/toadium/owl-mbt`
-3. 验证环境：`moon check --deny-warn && moon test`（应零警告、561 测试全过）
+3. 验证环境：`moon check --deny-warn && moon test`（应零警告、888 测试全过）
 
 ## 开发流程
 
