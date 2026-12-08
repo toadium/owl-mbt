@@ -73,7 +73,9 @@ node scripts/control_card.mjs --coverage cov.full.txt --tests 829 --mutation 84/
 - **谁负责**（`owner`）与 **何时必须复审**（`review_by`，语义化版本）；
 - **到期没清怎么办**（`action`）。
 
-当前台账：12 个文件 / 23 个单元，其中 6 文件 8 单元的 `undiagnosed` 项全部把 `review_by` 定在下一个版本，意味着下一轮必须先定位它们——这正是把「诚实标注」升级为「不可无限期挂账」的机制。上一个版本正是这样逐层压实的：0.3.22 关掉 `matrix.to_cols`，0.3.23 关掉 `creation.mbt`，0.3.24 关掉 `iteration.mbt`，0.3.25 把 `order.mbt` 从 94/95 推到 97/98。
+台账当前收敛到 7 个文件 / 17 个单元，`undiagnosed` 归零。0.3.26 时曾有 6 个 `undiagnosed` 项被 `review_by` 定在 0.3.27，0.3.27 就是把这 6 项逐个下钻到行：`gamma` 的符号奇偶、`order` 的降序相等分支、`neuron` 的上钳位、`matrix.diag` 的列钳位、`shape` 的「输入无 shape」兜底全部补了用例，`nn_pool` 的 `cnt == 0` 经不等式推导改判为不可达。这正是「缺口有到期」与「到期必须给结论」的差别：前者只是记账，后者才改变动作。
+>
+> 下钻方法记在这里，避免下次重踩：`moon coverage report -f caret` 说「没有未覆盖行」时不要就此结案——它只报整行零命中，分支级区域会被漏掉；改看 `-f html`，未命中的字符位置以 `<span class="coverage-point is-miss">` 标出，`data-coverage="mixed"` 的行即「部分覆盖」。0.3.27 的 5 个分支缺口全部是这样定位的。
 
 ## 5. 指标词典（防止同名不同义）
 

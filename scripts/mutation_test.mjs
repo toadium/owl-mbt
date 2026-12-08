@@ -97,6 +97,9 @@ const MUTATIONS = [
   { id: 'M82', file: 'ndarray/iteration.mbt', old: "  if n > 0 && (ax < 0 || ax >= n) {", new: "  if false {", desc: 'scani skips the axis range check' },
   { id: 'M83', file: 'ndarray/iteration.mbt', old: "  let ax = if axis < 0 { n + axis } else { axis }", new: "  let ax = if axis < 0 { n - 1 } else { axis }", desc: 'scani folds every negative axis to the last dimension' },
   { id: 'M84', file: 'stats/order.mbt', old: "  if x0.length() != x1.length() {", new: "  if false {", desc: 'kendall_tau pairs samples of different lengths' },
+  { id: 'M85', file: 'maths/gamma.mbt', old: "    let sgn = if n % 2.0 == 0.0 { -1.0 } else { 1.0 }", new: "    let sgn = if n % 2.0 == 0.0 { 1.0 } else { -1.0 }", desc: 'gamma sign recovery is inverted on the negative axis' },
+  { id: 'M86', file: 'neural/neuron.mbt', old: "  _min_scalar(@algodiff.relu(x), 6.0)", new: "  _min_scalar(@algodiff.relu(x), 5.0)", desc: 'relu6 saturates at 5 instead of 6' },
+  { id: 'M87', file: 'ndarray/matrix.mbt', old: "    n = if rows + kv < cols { rows + kv } else { cols }", new: "    n = if rows + kv < cols { rows + kv } else { rows + kv }", desc: 'diag ignores the column clamp on tall matrices' },
 ];
 
 function run() {

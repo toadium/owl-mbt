@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.27] - 2026-12-08
+
+### Fixed
+
+- **`gamma` 的负半轴符号分支从未被执行**：reflection 的符号项 `sgn` 只被 `Γ(−0.5)`（n 为偶数）覆盖，`sgn = +1` 的奇偶分支在整份测试里零命中。若奇偶判断写反，`Γ(−1.5)`、`Γ(−2.5)` 会整体变号而旧用例仍然全绿。现补 `Γ(−1.5) = 4/3·√π`、`Γ(−2.5) = −8/15·√π`、`Γ(−3.5) = 16/105·√π` 与负半轴递推自洽断言。
+- **`diag` 负偏移在高矩阵上走的分支未被验证**：`n = if rows + kv < cols { rows + kv } else { cols }` 的第二条只在「高矩阵」出现，此前只有 2×5 宽矩阵用例。5×2、k=-1/-3 的用例现已锁定列钳位，避免把列数当行数读越界。
+
+### Added
+
+- **6 个 `undiagnosed` 缺口全部下钻到具体行/分支**（0.3.26 台账把它们的 `review_by` 定在本版本）：`gamma.mbt` 符号奇偶、`order.mbt` 降序比较器的相等分支、`neuron.mbt` 的 `_min_scalar` 上钳位（ReLU6 / HardSigmoid 饱和区）、`matrix.mbt` 的 `diag` 列钳位、`shape.mbt` 的「输入无 shape 槽位」两侧兜底。新增 `maths/gamma_parity_test.mbt`、`stats/order_desc_test.mbt`、`neural/neuron_clamp_test.mbt`、`ndarray/diag_neg_offset_test.mbt`、`compute/broadcast_empty_shape_wbtest.mbt`。
+- **M85–M87 变异点**：gamma 符号反转、relu6 上限 6→5、diag 列钳位退化为 `rows + kv`。
+- **`nn_pool` 的 `cnt == 0` 分支改判为不可达并附证明**：SAME padding 下 `out = ceil(in/stride)`、`pad = max((out-1)*stride + k − in, 0)/2`，故窗口起点 `s = (out-1)*stride − pad < in` 且 `s + k − 1 ≥ 0`，每个窗口至少覆盖一个输入元素。台账里写明「只有放开 Valid/显式 padding 才会变成可测，届时不应保留死分支」。
+
+### Changed
+
+- 覆盖率 5579/5602 → **5585/5602（99.7%）**；测试 829 → **836**；变异 84 → **87**；缺口台账 12 文件/23 单元 → **7 文件/17 单元**，`undiagnosed` 归零。
 ## [0.3.26] - 2026-12-08
 
 ### Added

@@ -1,23 +1,31 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.26（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.27（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **829 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **836 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5579/5602 = 99.6%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **84 / 84 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5585/5602 = 99.7%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **87 / 87 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 12 文件 / 23 单元，全部有 owner 与到期） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 829 --mutation 84/84 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 7 文件 / 17 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 836 --mutation 87/87 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.26（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.27（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.26，质量治理闭环：控制卡与缺口台账）
+## 本轮增强（0.3.27，把「未诊断」变成「已定位」）
+
+1. **台账到期真的触发了动作**：0.3.26 把 6 个 `undiagnosed` 缺口的 `review_by` 定在 0.3.27，本轮第一件事就是把它们逐个下钻到行/分支，没有一个是「查不到就留着」。
+2. **定位手段换了一层**：`moon coverage report -f caret` 对这些文件只报「无未覆盖行」，`full_summary` 却显示少 1–2 个单元。改用 `-f html` 后从 `is-miss` 的 `<span>` 里读出具体字符位置（例如 `gamma.mbt` 的 miss 落在 `else { 1.0 }` 的 `1` 上），才确定是分支而不是行。这一步说明：覆盖率传感器给的是「区域」，不是「行」，两种报告必须交叉看。
+3. **两处是真风险，不是补覆盖率**：`gamma` 的负半轴奇偶符号若写反，`Γ(−1.5)`/`Γ(−2.5)` 整体变号而原用例（只有 `Γ(−0.5)`）全绿；`neuron._min_scalar` 的上钳位从未执行，ReLU6 与 HardSigmoid 的饱和区一直是「写了但没验过」。现在都有具体数值断言。
+4. **一处诚实改判**：`nn_pool` 的 `cnt == 0` 分支经推导在 SAME padding 下不可达（窗口起点与长度的不等式见台账），改判为 `defensive_unreachable`，并把「什么时候会变成可测」写进 `action`，而不是简单标成「不支持」。
+5. **测试 829 → 836 / 变异 84 → 87 / 覆盖率 5579/5602 → 5585/5602（99.7%）**：新增 7 个用例（gamma 2、order 1、neuron 2、diag 1、shape 1）与 M85–M87；台账从 12 文件/23 单元收敛到 7 文件/17 单元，`undiagnosed` 计数归零。
+6. **两次自打脸记在案**：首版 `diag` 用例把 5×2 的对角元算成 `(1,0)=3,(2,1)=4`（实际是 `(2,1)=6`，行优先），首版降序镜像断言写成 `asc[i] <= desc[i]`（应为 `asc[i] == desc[n-1-i]`）。两条都在 `moon test` 里立刻失败——这就是「用测试校准自己的推理」，而不是先改实现再找理由。
+## 上一轮（0.3.26，质量治理闭环：控制卡与缺口台账）
 
 1. **从「手改文档」到「单一副本 + 机器对账」**：此前每个版本要手动同步约 20 处数字（README badge、AGENTS、assessment 总览、index.html、10 个包 README、hackathon 注记）。这是开环执行器，必然漂移——本轮就在 `AGENTS.md` 抓到一处：变异点数写着 23，实际是 84。
 2. **`docs/quality-ledger.json`**：阈值（覆盖率 ≥ 90%、变异 1.0、文档 0 失败、页面 ≥ 62 项）、基线（829 测试、5579/5602 覆盖、84/84 变异）与 12 条缺口台账（每条带 class / owner / review_by / action）集中在一个文件里，改阈值必须留下 diff。
