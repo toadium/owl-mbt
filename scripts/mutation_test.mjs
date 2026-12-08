@@ -125,6 +125,13 @@ const MUTATIONS = [
   { id: 'M110', file: 'algodiff/ops_arr2.mbt', old: "let captured_axis = @ndarray.axis_index(\n      \"concatenate\",\n      axis,\n      shape(arrs[0]).length(),\n    )", new: "let captured_axis = axis", desc: 'concatenate adjoint keeps a raw negative axis and panics natively' },
   { id: 'M111', file: 'algodiff/ops_arr2.mbt', old: "  if has_dr {", new: "  if match arrs[0] {\n    DR(_, _, _, _, _, _) => true\n    _ => false\n  } {", desc: 'concatenate dispatches on the first element and drops the graph' },
   { id: 'M112', file: 'algodiff/ops_arr2.mbt', old: "tangent_arrs.push(Arr(@ndarray.zeros(arr.shape)))", new: "tangent_arrs.push(Arr(@ndarray.ones(arr.shape)))", desc: 'constant concatenate inputs get a non-zero tangent' },
+  { id: 'M113', file: 'ndarray/core.mbt', old: "dims_c[i] = if val_a == 1 { val_b } else { val_a }", new: "dims_c[i] = if val_a > val_b { val_a } else { val_b }", desc: 'broadcast picks the larger dim, so 0 vs 1 becomes 1 and reads out of bounds' },
+  { id: 'M114', file: 'ndarray/shape_ops.mbt', old: "  if total == 0 {\n    // Zero-length output (a zero rep, or an empty source dimension): the copy", new: "  if false {\n    // Zero-length output (a zero rep, or an empty source dimension): the copy", desc: 'tile copies into an empty buffer' },
+  { id: 'M115', file: 'ndarray/shape_ops.mbt', old: "  if total == 0 {\n    // Same guard as `tile`: with a zero rep the index mapping below divides by", new: "  if false {\n    // Same guard as `tile`: with a zero rep the index mapping below divides by", desc: 'repeat divides by a zero rep' },
+  { id: 'M116', file: 'ndarray/shape_ops.mbt', old: "      raise @core.OwlError::InvalidArgument(\n        \"tile: reps must be non-negative, got \\{reps[i]} at axis \\{i}\",\n      )", new: "      ignore(0)", desc: 'tile accepts negative reps' },
+  { id: 'M117', file: 'ndarray/shape_ops.mbt', old: "      raise @core.OwlError::InvalidArgument(\n        \"repeat: reps must be non-negative, got \\{reps[i]} at axis \\{i}\",\n      )", new: "      ignore(0)", desc: 'repeat accepts negative reps' },
+  { id: 'M118', file: 'ndarray/extra.mbt', old: "  if x.data.length() == 0 {\n    return { shape: s1, data, }\n  }", new: "  if false {\n    return { shape: s1, data, }\n  }", desc: 'pad copies from an empty source and reads out of bounds' },
+  { id: 'M119', file: 'ndarray/shape_ops.mbt', old: "  if total == 0 {\n    return { shape: new_shape, data, }\n  }", new: "  if false {\n    return { shape: new_shape, data, }\n  }", desc: 'transpose writes into an empty buffer' },
 ];
 
 function run() {

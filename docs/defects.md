@@ -461,3 +461,15 @@
 | 6 | `ndarray/real_ops.mbt` `softmax` | 标量输入抛 `InvalidArgument`，而 `log_sum_exp` 正常 | `softmax(create([], x))` | rank-0 早返回 `{shape: [], data: [1.0]}` |
 
 本轮的归纳：**「首元素代表全体」是这个库最常见的分派错误**——0.3.29 的 `Op` 轴语义、0.3.30 的 `concatenate` 零长守卫，到本轮的 `algodiff.concatenate`，都是拿一个样本推断整体。分派应基于「整组输入的性质」，而不是「第一个输入的形状」。另一半是**轴在跨层传递时被当成整数搬运**：`ndarray` 侧归一化后，`algodiff` 侧仍持有原始轴，于是同一语义在两层各自解释一次。修法是把归一化绑到「拿到真实形状的第一现场」。
+## 0.3.32 主动审计（零长维度：tile/repeat 的 reps 与拷贝循环）
+
+| # | 位置 | 症状 | 触发条件 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | `ndarray/shape_ops.mbt` `repeat` | `out_idx[i] / reps[i]` 整数除零，native `0xc0000094`，进程直接消失 | `reps[i] == 0` | 输出元素数为 0 时提前返回空结果 |
+| 2 | `ndarray/shape_ops.mbt` `tile` | `% x.shape[i]` 除零 + `data[0]` 越过空缓冲区 | `reps[i] == 0` 或源维为 0 | 同上 |
+| 3 | `ndarray/shape_ops.mbt` `tile` / `repeat` | 负 reps 让 `_numel_shape` 返回负数并传给 `FixedArray::make` | `reps[i] < 0` | 按轴校验 `reps >= 0`，错误信息带轴号 |
+| 4 | `ndarray/shape_ops.mbt` `transpose` | 通用路径（≥3 维）空数组写 `data[0]` → `PanicError`；2 维快路径无事 | 任一维为 0 且秩 ≥ 3 | 元素数为 0 时直接返回新形状与空缓冲 |
+| 5 | `ndarray/extra.mbt` `pad` | 空源仍进拷贝循环，读 `x.data[0]` → `PanicError` | `x` 元素数为 0（输出可能非空） | 空源直接返回全填充值结果 |
+| 6 | `ndarray/core.mbt` `get_broadcasted_dims` | `0 vs 1` 用「取较大值」得 1，形状算错并随后读空缓冲区 | `zeros([0,3]) + zeros([3])` | 改为标准规则：一方为 1 取另一方 |
+
+本轮的归纳：**「循环体至少执行一次」是这个库最持久的假设**——0.3.19 修切片、0.3.30 修 concatenate/stack、本轮修 transpose/pad/tile/repeat，每次都是同一句 `while !should_stop { ...; next_index(...) }`。`next_index` 只在索引走完时才返回 false，所以「先执行、后判断」的结构在零长形状上必然越界；正确的守卫位置是「进入循环前按元素数判断」，而不是循环内部。另外广播那条提醒：**形状规则错会伪装成崩溃**，只看 panic 堆栈容易在拷贝循环里补一个 if 就算修完，实际 `[1,3]` 本身就是错的答案。

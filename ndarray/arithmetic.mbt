@@ -44,6 +44,11 @@ fn _broadcasted_op(
   let (ext_a, ext_b, dims_c) = get_broadcasted_dims(x.shape, y.shape)
   let total = _numel_shape(dims_c)
   let data = FixedArray::make(total, 0.0)
+  // A zero-sized broadcast result (e.g. `zeros([0, 3]) + zeros([3])`) has no
+  // cells to fill, but the loop body would still index `data[0]`.
+  if total == 0 {
+    return { shape: dims_c, data, }
+  }
   let strides_a = calc_strides(ext_a)
   let strides_b = calc_strides(ext_b)
   let strides_c = calc_strides(dims_c)

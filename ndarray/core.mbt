@@ -102,7 +102,10 @@ fn get_broadcasted_dims(
         "arrays cannot be broadcast into the same shape",
       )
     } else {
-      dims_c[i] = if val_a > val_b { val_a } else { val_b }
+      // Exactly one side is 1 here. The result takes the *other* side, so a
+      // size-1 axis broadcast against a size-0 axis yields 0 — picking the
+      // larger value would give 1 and then read past the empty buffer.
+      dims_c[i] = if val_a == 1 { val_b } else { val_a }
     }
   }
   (ext_a, ext_b, dims_c)

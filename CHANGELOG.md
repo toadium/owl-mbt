@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.3.32] - 2026-12-08
+
+### Fixed
+
+- **`tile` / `repeat` 的零 reps 直接崩进程**：`repeat(x, [0])` 在 `out_idx[i] / reps[i]` 上整数除零（native 退出码 `0xc0000094`），`tile(zeros([0,3]), [2,1])` 在 `% x.shape[i]` 与 `data[0]` 上越界。两者都是原生崩溃，`try/catch` 接不住、整个测试进程中止。
+- **负 reps 造出负形状**：`new_shape` 为负、`_numel_shape` 为负，直接传给 `FixedArray::make`。现在两个函数都按轴报错。
+- **`transpose` 在 3 维及以上遇到空数组 panic**：2 维有专门的双层 `for` 快路径所以侥幸无事，通用路径的 `while` 循环体无条件先执行一次，`data[0]` 落在空缓冲区外。
+- **`pad` 空源 panic**：`pad(zeros([0]), [[1,1]], v)` 的输出长度是 2，但拷贝循环先读 `x.data[0]`。现在空源直接返回全填充值的结果。
+- **广播把 `0 vs 1` 算成 1**：`get_broadcasted_dims` 用「取较大值」，`zeros([0,3]) + zeros([3])` 被算成 `[1,3]`，随后按 `[1,3]` 逐元素拷贝并读空缓冲区。
+
+### Changed
+
+- 广播维度改为标准规则：两侧相等取该值，一方为 1 取另一方，否则抛 `InvalidArgument`。因此 `0` 与 `1` 广播得到 `0`（与 NumPy 一致），不会再凭空多出一行。
+
+### Added
+
+- `ndarray/tile_repeat_contract_test.mbt`（4 项）：零 reps、空源维度、负 reps 拒绝、`tile` 块重复与 `repeat` 元素重复的语义对照、秩 0 输入。
+- `ndarray/zero_copy_contract_test.mbt`（3 项）：3 维空数组转置（含自定义置换）、空源 `pad`、零长广播结果。
+- 变异点 M113–M119。
+
+### Metrics
+
+- 测试 862 → 869（×4 后端 = 3476 全绿）；core 覆盖率 5647/5660 → 5657/5670（99.8%，`shape_ops.mbt` 193/193、`arithmetic.mbt` 119/119、`extra.mbt` 159/159、`core.mbt` 49/49）；变异 112 → 119 全 KILLED；台账仍 5 文件 / 13 单元。
+
 ## [0.3.31] - 2026-12-08
 
 ### Fixed

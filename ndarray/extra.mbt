@@ -87,6 +87,11 @@ pub fn pad(
   let s1 = Array::makei(n, fn(i) { s0[i] + expanded[i][0] + expanded[i][1] })
   let total = _numel_shape(s1)
   let data = FixedArray::make(total, v)
+  // Every output cell already holds the fill value; copying from an empty source
+  // would read `x.data[0]` out of bounds.
+  if x.data.length() == 0 {
+    return { shape: s1, data, }
+  }
   let x_strides = calc_strides(s0)
   let out_strides = calc_strides(s1)
   let x_idx = Array::make(n, 0)

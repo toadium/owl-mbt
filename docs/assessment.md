@@ -1,23 +1,32 @@
 # owl-mbt 工程质量评估（2026-12-08）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.31（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.32（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **862 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **869 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5647/5660 = 99.8%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **112 / 112 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5657/5670 = 99.8%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **119 / 119 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 862 --mutation 112/112 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 5 文件 / 13 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 869 --mutation 119/119 --docs-failed 0 --pages-checks 62` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.31（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.32（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.31，softmax 签名对齐 + algodiff 轴传递）
+## 本轮增强（0.3.32，零长维度：tile/repeat 的 reps 与拷贝循环）
+
+1. **`repeat(x, [0])` 是原生除零，不是异常**：索引映射写成 `out_idx[i] / reps[i]`，`reps[i] == 0` 时 CPU 触发 `STATUS_INTEGER_DIVIDE_BY_ZERO`（退出码 `0xc0000094`），测试进程直接消失。`tile` 对应的是 `% x.shape[i]` 与 `data[0]` 越界，两者都被 `PanicError`/进程终止掩盖，`try` 无从捕获。
+2. **负 reps 走到 `FixedArray::make(负数)`**：`new_shape` 原样相乘后交给 `_numel_shape`，负数一路传下去。现在两个函数都先按轴校验 `reps >= 0`，错误信息带轴号与实际值。
+3. **`transpose` 只在 3 维以上暴露**：2 维有专门的双层 `for` 快路径，空数组上循环体不执行；通用路径的 `while` 循环体无条件先跑一次，`data[0]` 落在空缓冲区外。这条解释了为什么 0.3.19 补零长切片时没发现它。
+4. **`pad` 是「输出非空、输入为空」的特例**：`pad(zeros([0]), [[1,1]], v)` 的输出长度 2、缓冲区是满的，但拷贝循环仍会读 `x.data[0]`。这类「输出比输入长」的算子不能只按输出长度判断安全性。
+5. **广播 `0 vs 1` 是形状规则的错误，不只是崩溃**：`get_broadcasted_dims` 用「取较大值」，于是 `[0,3]` 与 `[3]` 得到 `[1,3]`——形状本身就错了（NumPy 是 `[0,3]`），崩溃只是随后的症状。改成标准规则（相等取该值 / 一方为 1 取另一方 / 否则报错）后，形状与安全性一起修正。
+6. **测试 862 → 869 / 变异 112 → 119 / 覆盖率 5647/5660 → 5657/5670**：`shape_ops.mbt` 193/193、`arithmetic.mbt` 119/119、`extra.mbt` 159/159、`core.mbt` 49/49 全部命中，台账仍 5 文件 / 13 单元（本轮没有新增缺口）。
+
+## 上一轮（0.3.31，softmax 签名对齐 + algodiff 轴传递）
 
 1. **三个探针，三条真实缺陷**：`algodiff.concatenate(axis=-1)` 反向时 native `PanicError`（adjoint 拿原始轴去取 `shape[-1]`，`try` 接不住、整个测试进程中止）；`ndarray.split(axis=-1)` 抛 `InvalidArgument`，而同一族的 `concatenate` 早已接受负轴，导致「拼得起来、拆不回去」；`ndarray.softmax(create([], 2.0))` 抛 `InvalidArgument`，而 `log_sum_exp` 对标量一切正常。
 2. **最隐蔽的一条不是崩，是静默丢图**：`algodiff.concatenate` 只按首个元素分派。`concatenate([常量 Arr, 变量 DR])` 走 `Arr` 分支返回普通数组——调用方拿到形状完全正确的对象，但计算图整段消失，反向梯度恒为 0 且不报错。现在先扫描 `has_dr` / `has_df` 再分派（DR 优先），并给 DF 分支的常量补齐 `zeros` 切向。

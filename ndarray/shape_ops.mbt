@@ -159,6 +159,12 @@ pub fn transpose(x : Ndarray, axis~ : Array[Int32] = []) -> Ndarray raise {
   let new_strides = calc_strides(new_shape)
   let total = _numel_shape(x.shape)
   let data = FixedArray::make(total, 0.0)
+  // An empty source has nothing to copy. The loop below still runs its body once
+  // (next_index only stops after the last index), which would write past an
+  // empty buffer — a native panic that no try/catch can catch.
+  if total == 0 {
+    return { shape: new_shape, data, }
+  }
   let old_idx = Array::make(n, 0)
   // Pre-allocate new_idx to avoid per-iteration allocation
   let new_idx = Array::make(n, 0)
@@ -313,9 +319,20 @@ pub fn tile(x : Ndarray, reps : Array[Int32]) -> Ndarray raise {
   }
   let new_shape = Array::make(n, 0)
   for i in 0..<n {
+    if reps[i] < 0 {
+      raise @core.OwlError::InvalidArgument(
+        "tile: reps must be non-negative, got \{reps[i]} at axis \{i}",
+      )
+    }
     new_shape[i] = x.shape[i] * reps[i]
   }
   let total = _numel_shape(new_shape)
+  if total == 0 {
+    // Zero-length output (a zero rep, or an empty source dimension): the copy
+    // loop would divide by `x.shape[i]` and write `data[0]` on an empty buffer,
+    // both of which crash natively.
+    return { shape: new_shape, data: FixedArray::make(0, 0.0), }
+  }
   let data = FixedArray::make(total, 0.0)
   let new_strides = calc_strides(new_shape)
   let old_strides = calc_strides(x.shape)
@@ -348,9 +365,20 @@ pub fn repeat(x : Ndarray, reps : Array[Int32]) -> Ndarray raise {
   }
   let new_shape = Array::make(n, 0)
   for i in 0..<n {
+    if reps[i] < 0 {
+      raise @core.OwlError::InvalidArgument(
+        "repeat: reps must be non-negative, got \{reps[i]} at axis \{i}",
+      )
+    }
     new_shape[i] = x.shape[i] * reps[i]
   }
   let total = _numel_shape(new_shape)
+  if total == 0 {
+    // Same guard as `tile`: with a zero rep the index mapping below divides by
+    // zero (native STATUS_INTEGER_DIVIDE_BY_ZERO), and an empty source dim
+    // leaves the copy loop reading past the end.
+    return { shape: new_shape, data: FixedArray::make(0, 0.0), }
+  }
   let data = FixedArray::make(total, 0.0)
   let new_strides = calc_strides(new_shape)
   let old_strides = calc_strides(x.shape)
