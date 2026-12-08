@@ -96,6 +96,7 @@ const MUTATIONS = [
   { id: 'M81', file: 'ndarray/creation.mbt', old: "    if arrays[i].length() != cols {\n      raise @core.OwlError::InvalidArgument(", new: "    if false {\n      raise @core.OwlError::InvalidArgument(", desc: 'of_arrays accepts ragged rows' },
   { id: 'M82', file: 'ndarray/iteration.mbt', old: "  if n > 0 && (ax < 0 || ax >= n) {", new: "  if false {", desc: 'scani skips the axis range check' },
   { id: 'M83', file: 'ndarray/iteration.mbt', old: "  let ax = if axis < 0 { n + axis } else { axis }", new: "  let ax = if axis < 0 { n - 1 } else { axis }", desc: 'scani folds every negative axis to the last dimension' },
+  { id: 'M84', file: 'stats/order.mbt', old: "  if x0.length() != x1.length() {", new: "  if false {", desc: 'kendall_tau pairs samples of different lengths' },
 ];
 
 function run() {

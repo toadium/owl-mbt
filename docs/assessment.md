@@ -1,22 +1,29 @@
 # owl-mbt 工程质量评估（2026-12-07）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.24（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.25（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **827 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **829 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5576/5599 = 99.6%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **83 / 83 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5579/5602 = 99.6%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **84 / 84 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **6 / 6** | `node scripts/check_docs.mjs` |
 | 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.24（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.25（license LGPL-2.1-or-later） | — |
 
-## 本轮增强（0.3.24，scani/scan 的轴契约）
+## 本轮增强（0.3.25，kendall_tau 的样本等长契约）
+
+1. **短样本越界读导致 panic（真实缺陷）**：`kendall_tau` 只在开头检查 `x0.length() < 2`，配对循环用 `x0.length()` 定边界却索引 `x1`。`kendall_tau([1,2,3], [1])` 读 `x1[1]` 越界，native `PanicError` 中止进程。
+2. **长样本被静默截断（更隐蔽）**：`x1` 比 `x0` 长时不报错，多出的样本完全不参与统计，返回的 τ 基于截断后的样本——统计量本身合法，只是算的不是调用者给的这组数据。
+3. **测试 827 → 829 / 变异 83 → 84**：新增 `stats/kendall_guard_test.mbt`（三种不等长组合 + 等长数值回归，含 tie 的 2/3 场景），新增 M84。
+4. **覆盖率 5579/5602 = 99.6%**：`stats/order.mbt` 从 94/95 提到 97/98（新增守卫分支全部命中，剩 1 个单元为既有防御分支）。
+5. **一次差点写错的结论**：初读 `neural/neuron.mbt` 的注释时看到成片乱码，准备当作「文档注释被 GBK 误解码」来修；实际是 PowerShell 用 GBK 解码 UTF-8 文件的显示问题，用 Node 按 UTF-8 扫描全仓后乱码命中数为 0。没有据此改任何文件——先验证再动手。
+## 上一轮（0.3.24，scani/scan 的轴契约）
 
 1. **`axis` 越界直接 panic（真实缺陷）**：`scani` 只处理了负数轴，没有上界检查，`x.shape[ax]` 在 `ax == rank` 时越界，native `PanicError` 中止进程（探针确认 `scani(fn, zeros([2,2]), axis=2)` 即 abort）。现在轴必须在 `[-rank, rank)` 内。
 2. **负数轴被折叠成「最后一维」（语义错误）**：原实现 `if axis < 0 { n - 1 }`，`-2`、`-7` 全都指向最后一维——按行扫描的意图被静默执行成按列扫描。现在 `rank + axis` 归一化，越界抛错。
@@ -220,7 +227,7 @@
 | `stats/order.mbt` | 98.9%（94/95） | `quantile`/排序的空输入守卫 |
 | `compute/shape.mbt` | 99.5%（440/442） | 形状推断的两处非法组合 |
 | `neural/neuron.mbt` | 99.6%（222/223） | 单条激活/初始化分支 |
-> 覆盖率门槛 90% 为当前红线；全仓已达 99.6%（5576/5599）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.24 给 `scani`/`scan` 补轴范围守卫并让负数轴真正从末维倒数，`ndarray/iteration.mbt` 随之满覆盖。0.3.23 给 `of_array`/`of_arrays` 补源长度守卫（短源 panic、长源静默截断），`ndarray/creation.mbt` 随之满覆盖。0.3.22 给 `to_rows`/`to_cols` 补秩守卫并锁定三种零长形状，`ndarray/matrix.mbt` 随之满覆盖。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛 90% 为当前红线；全仓已达 99.6%（5579/5602）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.25 给 `kendall_tau` 补样本等长校验（短样本越界 panic、长样本静默截断）。0.3.24 给 `scani`/`scan` 补轴范围守卫并让负数轴真正从末维倒数，`ndarray/iteration.mbt` 随之满覆盖。0.3.23 给 `of_array`/`of_arrays` 补源长度守卫（短源 panic、长源静默截断），`ndarray/creation.mbt` 随之满覆盖。0.3.22 给 `to_rows`/`to_cols` 补秩守卫并锁定三种零长形状，`ndarray/matrix.mbt` 随之满覆盖。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 

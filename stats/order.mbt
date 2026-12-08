@@ -31,7 +31,14 @@ fn discordant(x0 : Array[Double], x1 : Array[Double]) -> Int32 {
 
 ///|
 /// Kendall 秩相关系数 τ（未对 ties 校正）
+/// 两个样本必须等长：配对由 `x0` 的长度决定，`x1` 更短会越界读（native
+/// `PanicError`），更长则尾部被静默忽略、给出一个基于截断样本的 τ。
 pub fn kendall_tau(x0 : Array[Double], x1 : Array[Double]) -> Double raise {
+  if x0.length() != x1.length() {
+    raise @core.OwlError::InvalidArgument(
+      "kendall_tau: samples differ in length (\{x0.length()} vs \{x1.length()})",
+    )
+  }
   if x0.length() < 2 {
     raise @core.OwlError::InvalidArgument(
       "kendall_tau: need at least 2 elements",

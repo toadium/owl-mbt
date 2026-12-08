@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.25] - 2026-12-08
+
+### Fixed
+
+- **`kendall_tau` 不校验两个样本等长（真实缺陷）**：配对循环的边界取自 `x0.length()`，却用它索引 `x1`。`kendall_tau([1.0,2.0,3.0], [1.0])` 读到 `x1[1]` 越界，native `PanicError` 中止进程（探针复现）；反方向 `x0` 短、`x1` 长时不报错，多出来的样本被静默丢弃，返回一个基于「截断后样本」的 τ——数值看起来完全合法。现在要求两者等长，否则 `InvalidArgument("kendall_tau: samples differ in length (3 vs 1)")`。
+
+### Added
+
+- `stats/kendall_guard_test.mbt`（2 项）：三种不等长组合（`x1` 短、`x0` 短、`x1` 长）全部抛错，等长但少于 2 个元素仍报原有错误；等长样本的数值不回归（完全一致 `1.0`、完全反向 `-1.0`、含 tie 的 `2/3`）。
+- `scripts/mutation_test.mjs` 新增 M84（长度守卫），共 84 个变异点。
 ## [0.3.24] - 2026-12-08
 
 ### Fixed
