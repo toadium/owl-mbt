@@ -1,0 +1,36 @@
+{
+  "schema": "published@1",
+  "updated": "2026-12-09",
+  "name": "walkzzz/owl_mbt",
+  "version": "0.3.36",
+  "checksum": "d489d69c702615de97d4b9ebc5ea7790e37ffed7a28010231ef052328036f77e",
+  "published_at": "2026-12-09T11:11:32.239501+00:00",
+  "build_status": "success",
+  "checks": [
+    {
+      "id": "PUB1",
+      "ok": true
+    },
+    {
+      "id": "PUB2",
+      "ok": true
+    },
+    {
+      "id": "PUB3",
+      "ok": true
+    },
+    {
+      "id": "PUB4",
+      "ok": true
+    },
+    {
+      "id": "PUB5",
+      "ok": true
+    },
+    {
+      "id": "PUB6",
+      "ok": true
+    }
+  ],
+  "ok": true
+}

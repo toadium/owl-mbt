@@ -64,8 +64,12 @@
   文档断言 7/7；Pages 62 checks；包 253 条目。
 - 性能（本机 native release）：add128 50us、dot64 560us、fft1024 40us、inv32 140us、
   gaussian1000 130us；八条比值判据全部在区间内。
-- **发布状态（未修，需人工执行）**：registry `latest_version` = **0.3.2**，本仓库 = 0.3.36。
-  0.3.3–0.3.35 从未上架，README 主打的 hessian 修复装不到。## [0.3.35] - 2026-12-08
+- **发布状态（2026-12-09 已闭环）**：维护者执行 `moon publish` 后 0.3.36 上架，
+  registry `latest_version` 已指向 0.3.36；`node scripts/verify_published.mjs` 的
+  PUB1–PUB6 全绿（含端到端 `moon add → 消费者包 → moon run`），快照见 `docs/published.json`。
+  0.3.3–0.3.35 仍未上架，但「装得到的版本」与「文档写的版本」从此一致。
+
+## [0.3.35] - 2026-12-08
 
 ### Fixed
 
