@@ -201,8 +201,18 @@ const failed = results.filter((r) => !r.ok);
 
 if (!JSON_OUT) {
   for (const r of results) {
-    console.log(`  ${r.ok ? 'ok  ' : 'FAIL'} ${r.id.padEnd(28)} ${r.desc}`);
-    if (!r.ok) console.log(`        ${JSON.stringify(r.evidence)}`);
+    // 通过时也打印实测值：否则 CI 上"全绿"只是一行 PASS，事后无法复核比值是否贴边。
+    const e = r.evidence ?? {};
+    const measured =
+      e.ratio !== undefined
+        ? `  → ${e.ratio}`
+        : e.us !== undefined
+          ? `  → ${e.us}us`
+          : e.benchmarks !== undefined
+            ? `  → ${e.benchmarks}`
+            : '';
+    console.log(`  ${r.ok ? 'ok  ' : 'FAIL'} ${r.id.padEnd(28)} ${r.desc}${measured}`);
+    if (!r.ok) console.log(`        ${JSON.stringify(e)}`);
   }
   console.log(
     failed.length === 0

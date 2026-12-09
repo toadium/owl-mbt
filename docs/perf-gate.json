@@ -9,20 +9,20 @@
       "id": "R1",
       "ok": true,
       "evidence": {
-        "ratio": 4.17,
+        "ratio": 2.35,
         "expect": 4,
-        "num": "ndarray.add[128x128] 25us",
-        "den": "ndarray.add[64x64] 6us"
+        "num": "ndarray.add[128x128] 40us",
+        "den": "ndarray.add[64x64] 17us"
       }
     },
     {
       "id": "R2",
       "ok": true,
       "evidence": {
-        "ratio": 7.22,
+        "ratio": 7.24,
         "expect": 8,
-        "num": "ndarray.dot[64x64] 285us",
-        "den": "ndarray.dot[32x32] 39.5us"
+        "num": "ndarray.dot[64x64] 315us",
+        "den": "ndarray.dot[32x32] 43.5us"
       }
     },
     {
@@ -39,9 +39,9 @@
       "id": "R4",
       "ok": true,
       "evidence": {
-        "ratio": 1.5,
+        "ratio": 2,
         "expect": 2,
-        "num": "ndarray.ifft[256] round-trip 12us",
+        "num": "ndarray.ifft[256] round-trip 16us",
         "den": "ndarray.fft[256] 8us"
       }
     },
@@ -49,30 +49,30 @@
       "id": "R5",
       "ok": true,
       "evidence": {
-        "ratio": 6.67,
+        "ratio": 6.4,
         "expect": 8,
         "num": "linalg.inv[32x32] 80us",
-        "den": "linalg.inv[16x16] 12us"
+        "den": "linalg.inv[16x16] 12.5us"
       }
     },
     {
       "id": "R6",
       "ok": true,
       "evidence": {
-        "ratio": 8.89,
+        "ratio": 10,
         "expect": 8,
-        "num": "linalg.svd[16x16] 66.667us",
-        "den": "linalg.svd[8x8] 7.5us"
+        "num": "linalg.svd[16x16] 100us",
+        "den": "linalg.svd[8x8] 10us"
       }
     },
     {
       "id": "R7",
       "ok": true,
       "evidence": {
-        "ratio": 12.06,
+        "ratio": 14.32,
         "expect": 10,
-        "num": "ndarray.gaussian[1000] (PRNG) 82us",
-        "den": "ndarray.gaussian[100] (PRNG) 6.8us"
+        "num": "ndarray.gaussian[1000] (PRNG) 106us",
+        "den": "ndarray.gaussian[100] (PRNG) 7.4us"
       }
     },
     {
@@ -87,7 +87,7 @@
       "id": "C:ndarray.add[64x64]",
       "ok": true,
       "evidence": {
-        "us": 6,
+        "us": 17,
         "ceiling": 218
       }
     },
@@ -95,7 +95,7 @@
       "id": "C:ndarray.add[128x128]",
       "ok": true,
       "evidence": {
-        "us": 25,
+        "us": 40,
         "ceiling": 580
       }
     },
@@ -103,7 +103,7 @@
       "id": "C:ndarray.dot[32x32]",
       "ok": true,
       "evidence": {
-        "us": 39.5,
+        "us": 43.5,
         "ceiling": 580
       }
     },
@@ -111,7 +111,7 @@
       "id": "C:ndarray.dot[64x64]",
       "ok": true,
       "evidence": {
-        "us": 285,
+        "us": 315,
         "ceiling": 3800
       }
     },
@@ -135,7 +135,7 @@
       "id": "C:ndarray.ifft[256] round-trip",
       "ok": true,
       "evidence": {
-        "us": 12,
+        "us": 16,
         "ceiling": 200
       }
     },
@@ -143,7 +143,7 @@
       "id": "C:maths.gamma",
       "ok": true,
       "evidence": {
-        "us": 0.27,
+        "us": 0.31,
         "ceiling": 5
       }
     },
@@ -151,7 +151,7 @@
       "id": "C:maths.j0",
       "ok": true,
       "evidence": {
-        "us": 0.09,
+        "us": 0.08,
         "ceiling": 2
       }
     },
@@ -159,7 +159,7 @@
       "id": "C:linalg.inv[16x16]",
       "ok": true,
       "evidence": {
-        "us": 12,
+        "us": 12.5,
         "ceiling": 195
       }
     },
@@ -175,7 +175,7 @@
       "id": "C:linalg.svd[8x8]",
       "ok": true,
       "evidence": {
-        "us": 7.5,
+        "us": 10,
         "ceiling": 150
       }
     },
@@ -183,7 +183,7 @@
       "id": "C:linalg.svd[16x16]",
       "ok": true,
       "evidence": {
-        "us": 66.667,
+        "us": 100,
         "ceiling": 1334
       }
     },
@@ -191,7 +191,7 @@
       "id": "C:algodiff.diff sin(exp(x))",
       "ok": true,
       "evidence": {
-        "us": 0.7,
+        "us": 0.6,
         "ceiling": 8
       }
     },
@@ -199,7 +199,7 @@
       "id": "C:ndarray.gaussian[100] (PRNG)",
       "ok": true,
       "evidence": {
-        "us": 6.8,
+        "us": 7.4,
         "ceiling": 110
       }
     },
@@ -207,7 +207,7 @@
       "id": "C:ndarray.gaussian[1000] (PRNG)",
       "ok": true,
       "evidence": {
-        "us": 82,
+        "us": 106,
         "ceiling": 1000
       }
     },
@@ -215,7 +215,7 @@
       "id": "C:stats.prng_init+seed",
       "ok": true,
       "evidence": {
-        "us": 0.58,
+        "us": 0.66,
         "ceiling": 11
       }
     },
