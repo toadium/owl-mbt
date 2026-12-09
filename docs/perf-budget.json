@@ -1,0 +1,92 @@
+{
+  "schema": "perf-budget@1",
+  "updated": "2026-12-09",
+  "profile": "moon run bench --release --target native",
+  "min_benchmarks": 18,
+  "ratios": [
+    {
+      "id": "R1",
+      "num": "ndarray.add[128x128]",
+      "den": "ndarray.add[64x64]",
+      "expect": 4,
+      "max": 8,
+      "min": 1.5,
+      "desc": "add 随元素数线性（128²/64² = 4）"
+    },
+    {
+      "id": "R2",
+      "num": "ndarray.dot[64x64]",
+      "den": "ndarray.dot[32x32]",
+      "expect": 8,
+      "max": 16,
+      "min": 3,
+      "desc": "dot 立方（8³ / 4³ = 8）"
+    },
+    {
+      "id": "R3",
+      "num": "ndarray.fft[1024]",
+      "den": "ndarray.fft[256]",
+      "expect": 5,
+      "max": 12,
+      "min": 2,
+      "desc": "fft n log n（4 × log1024/log256 = 5）"
+    },
+    {
+      "id": "R4",
+      "num": "ndarray.ifft[256] round-trip",
+      "den": "ndarray.fft[256]",
+      "expect": 2,
+      "max": 6,
+      "min": 1.2,
+      "desc": "ifft 往返 ≈ 1.5~2 倍单次 fft"
+    },
+    {
+      "id": "R5",
+      "num": "linalg.inv[32x32]",
+      "den": "linalg.inv[16x16]",
+      "expect": 8,
+      "max": 20,
+      "min": 3,
+      "desc": "inv 立方（8³ / 4³ = 8）"
+    },
+    {
+      "id": "R6",
+      "num": "linalg.svd[16x16]",
+      "den": "linalg.svd[8x8]",
+      "expect": 8,
+      "max": 25,
+      "min": 2,
+      "desc": "svd 立方（小尺寸受常数项影响，上界放宽）"
+    },
+    {
+      "id": "R7",
+      "num": "ndarray.gaussian[1000] (PRNG)",
+      "den": "ndarray.gaussian[100] (PRNG)",
+      "expect": 10,
+      "max": 25,
+      "min": 4,
+      "desc": "gaussian 线性（10 倍元素 = 10 倍时间）"
+    }
+  ],
+  "ceilings": {
+    "ndarray.zeros[100x100]": 15,
+    "ndarray.add[64x64]": 218,
+    "ndarray.add[128x128]": 580,
+    "ndarray.dot[32x32]": 580,
+    "ndarray.dot[64x64]": 3800,
+    "ndarray.fft[256]": 100,
+    "ndarray.fft[1024]": 400,
+    "ndarray.ifft[256] round-trip": 200,
+    "maths.gamma": 5,
+    "maths.j0": 2,
+    "linalg.inv[16x16]": 195,
+    "linalg.inv[32x32]": 1200,
+    "linalg.svd[8x8]": 150,
+    "linalg.svd[16x16]": 1334,
+    "algodiff.diff sin(exp(x))": 8,
+    "ndarray.gaussian[100] (PRNG)": 110,
+    "ndarray.gaussian[1000] (PRNG)": 1000,
+    "stats.prng_init+seed": 11
+  },
+  "note": "绝对上限 = 本机实测 us/iter 的 10 倍，只做数量级护栏（本机与 GitHub runner 实测差约 10 倍）。真正守的是同轮比值：比值上界抓复杂度退化，比值下界抓\"基准被优化掉\"。"
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "package@1",
+  "updated": "2026-12-09",
+  "name": "walkzzz/owl_mbt",
+  "version": "0.3.36",
+  "license": "LGPL-2.1-or-later",
+  "zip": "walkzzz-owl_mbt-0.3.36.zip",
+  "zipBytes": 561577,
+  "entries": 262,
+  "uncompressedBytes": 1915938,
+  "checks": [
+    {
+      "id": "PKG1",
+      "ok": true
+    },
+    {
+      "id": "PKG2",
+      "ok": true
+    },
+    {
+      "id": "PKG3",
+      "ok": true
+    },
+    {
+      "id": "PKG4",
+      "ok": true
+    },
+    {
+      "id": "PKG5",
+      "ok": true
+    },
+    {
+      "id": "PKG6",
+      "ok": true
+    },
+    {
+      "id": "PKG7",
+      "ok": true
+    },
+    {
+      "id": "PKG8",
+      "ok": true
+    },
+    {
+      "id": "PKG9",
+      "ok": true
+    }
+  ],
+  "ok": true
+}

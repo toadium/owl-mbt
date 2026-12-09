@@ -1,0 +1,65 @@
+{
+  "schema": "coverage-matrix@1",
+  "updated": "2026-12-09",
+  "backends": [
+    {
+      "backend": "native",
+      "tests": 888,
+      "failed": 0,
+      "covered": 5690,
+      "total": 5694,
+      "percent": 99.93,
+      "okAgg": true,
+      "unregistered": [],
+      "stale": [],
+      "resolved": [],
+      "ok": true
+    },
+    {
+      "backend": "js",
+      "tests": 888,
+      "failed": 0,
+      "covered": 5690,
+      "total": 5694,
+      "percent": 99.93,
+      "okAgg": true,
+      "unregistered": [],
+      "stale": [],
+      "resolved": [],
+      "ok": true
+    },
+    {
+      "backend": "wasm",
+      "tests": 888,
+      "failed": 0,
+      "covered": 5690,
+      "total": 5694,
+      "percent": 99.93,
+      "okAgg": true,
+      "unregistered": [],
+      "stale": [],
+      "resolved": [],
+      "ok": true
+    },
+    {
+      "backend": "wasm-gc",
+      "tests": 888,
+      "failed": 0,
+      "covered": 5690,
+      "total": 5694,
+      "percent": 99.93,
+      "okAgg": true,
+      "unregistered": [],
+      "stale": [],
+      "resolved": [],
+      "ok": true
+    }
+  ],
+  "consistent": true,
+  "thresholds": {
+    "aggregate": 90,
+    "per_file": 100
+  },
+  "ok": true,
+  "note": "四后端行覆盖。口径与 check_coverage.mjs 一致（排除 bench/examples/playground）。逐文件要求 100%，例外必须登记在 docs/quality-ledger.json 的 gaps 且数字吻合。后端之间数值差异只报告不判红（不同后端插桩粒度可能不同）。"
+}

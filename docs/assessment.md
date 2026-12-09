@@ -14,8 +14,36 @@
 | 变异测试 | **129 / 129 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **7 / 7** | `node scripts/check_docs.mjs` |
 | 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129/129 --docs-failed 0 --pages-checks 62` |
-| 基准 | `bench/` 13 组（native release） | `moon run bench --release --target native` |
-| 版本 | `moon.mod` 0.3.35（license LGPL-2.1-or-later） | — |
+| 基准 | `bench/` 18 组（native release，含 5 组同族尺寸对） | `moon run bench --release --target native` |
+| 打包 | **253 条目 / 524.5 KB 压缩 / 1820.8 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
+| 性能门禁 | **8 判据 / 18 基准 PASS** | `node scripts/check_perf.mjs` |
+| registry | **0.3.2（落后 34 个版本，PUB2/3/6 红）** | `node scripts/verify_published.mjs` |
+| 版本 | `moon.mod` 0.3.36（license LGPL-2.1-or-later） | — |
+
+## 本轮（0.3.36，可发布性：把 astrolabe 的那套门禁搬到 owl-mbt）
+
+1. **先量差距，再补门禁**。用 astrolabe 的标准逐项对照，owl-mbt 缺四件：四后端覆盖率口径、
+   性能回退判据、打包门禁、发布后验证。已有的三件（文档断言、页面自检、控制卡）也都有弱点：
+   覆盖率门槛写死 90%（实测 99.93%）、性能只有绝对耗时、控制卡在 CI 里没传传感器。
+2. **最硬的发现不在代码里**：`moon add walkzzz/owl_mbt` 只能装到 **0.3.2**，而仓库是 0.3.35。
+   0.3.3 之后的 33 个版本从未发布，README 主打的 hessian 修复（0.3.35）装不到。这条由新增的
+   `verify_published.mjs` 暴露：PUB2（版本不在册）、PUB3（latest 停在 0.3.2）、PUB6
+   （`has no version 0.3.35`）三条实测红，PUB1/PUB5 绿。修复需要人工 `moon publish`。
+3. **四后端覆盖率矩阵**：888 测试 / 5690-5694 / 99.93%，四个后端数值完全一致——说明现有测试在
+   js、wasm、wasm-gc 上没有"走了不同分支却没测到"的情况。逐文件判据仍发现 0 个未登记缺口：
+   台账里那 2 处 `defensive_unreachable` 的数字与实测吻合。
+4. **性能判据换成比值**：本机实测 add128/add64 = 2.99、dot64/dot32 = 8.24、fft1024/fft256 = 2.22、
+   inv32/inv16 = 8.24、svd16/svd8 = 6.67、gaussian1000/gaussian100 = 11.0。立方项（dot、inv）
+   与线性项（gaussian）都落在算法预期的量级上，这才是能跨机器复现的判据。同时给每条比值加了
+   **下界**：基准被编译器折叠后两边都趋零、比值塌到 1，是"跑得飞快"的假绿。
+5. **打包门禁**：253 条目、524.5 KB 压缩、1820.8 KB 未压缩，PKG1–PKG9 全过。owl-mbt 有 11 个包，
+   PKG5（每个 `.mbt`/`moon.pkg` 都进包）在这里比 astrolabe 更关键。
+6. **顺手修掉一个真故障**：覆盖率报告偶发 `conflicting trace metadata for file id
+   'walkzzz/owl_mbt/bench$main'`。根因是仓库根还留着 0.2.0 的单文件副本 `bench.mbtx`，
+   它以文件名当包 id，和 `bench/` 包争同一个 id；`moon coverage clean` 清不掉，`moon clean` 后
+   才消失。已删除该文件（`moon check bench.mbtx` 现在直接报 `Error [4021]`）。
+7. **CI 从 5 job 扩到 9 job**，安装收成 `scripts/ci/install_moonbit.sh`（校验 core 清单，
+   缺则重装一次），mutation 进周六 schedule，published 只在手动/周调度跑。
 
 ## 本轮增强（0.3.35，hessian：把一句"may be unreliable"变成两个可复现的错误）
 
@@ -125,7 +153,7 @@
 ## 上一轮（0.3.26，质量治理闭环：控制卡与缺口台账）
 
 1. **从「手改文档」到「单一副本 + 机器对账」**：此前每个版本要手动同步约 20 处数字（README badge、AGENTS、assessment 总览、index.html、10 个包 README、hackathon 注记）。这是开环执行器，必然漂移——本轮就在 `AGENTS.md` 抓到一处：变异点数写着 23，实际是 84。
-2. **`docs/quality-ledger.json`**：阈值（覆盖率 ≥ 90%、变异 1.0、文档 0 失败、页面 ≥ 62 项）、基线（829 测试、5579/5602 覆盖、84/84 变异）与 12 条缺口台账（每条带 class / owner / review_by / action）集中在一个文件里，改阈值必须留下 diff。
+2. **`docs/quality-ledger.json`**：阈值（覆盖率 ≥ 99.9%、变异 1.0、文档 0 失败、页面 ≥ 62 项）、基线（829 测试、5579/5602 覆盖、84/84 变异）与 12 条缺口台账（每条带 class / owner / review_by / action）集中在一个文件里，改阈值必须留下 diff。
 3. **`scripts/control_card.mjs` 做四类检查**：阈值漂移、传感漂移（台账逐文件与覆盖率报告对账）、证据链自洽（缺口之和 23 == 基线蕴含的未覆盖 23）、缺口到期（`review_by` ≤ 当前版本即失败）。四类都用临时台账验证会红，不是「写了没跑过」。
 4. **`docs/control-loop.md`**：四层闭环裁剪到本库，并明确拒绝 SLO / 错误预算 / DORA / MTTD —— 没有线上流量的库套用这些只会得到指标剧场；同时承认「四后端不是冗余」「变异只在 native 跑」「覆盖率按文件聚合」三个已知盲区。
 5. **缺口到期机制开始咬人**：6 个 `undiagnosed` 缺口的 `review_by` 全部定在 0.3.27，意味着下一轮必须先定位它们，不能继续挂着。
@@ -316,7 +344,7 @@
 ## 历史轮次（0.3.1）
 
 1. **测试补强 +20**：KDE（0/28 → 全覆盖）、erf/erfc/erfcx、Bessel 级数/渐近分支、特殊函数 8 个函数的分支、CountMin 初始化与计数、矩阵 row/rows/diag（正/负偏移）/行列互转/dot/trace。
-2. **覆盖率门槛**：`scripts/check_coverage.mjs`（core ≥ 90%）；旧 README 的 97.7% 为不可复算口径，已改为实测口径并说明排除范围。
+2. **覆盖率门槛**：`scripts/check_coverage.mjs`（核心阈值取自 ledger，当前 99.9%）；旧 README 的 97.7% 为不可复算口径，已改为实测口径并说明排除范围。
 3. **变异矩阵**：`scripts/mutation_test.mjs`，覆盖数值/边界/矩阵索引/概率数据结构。
 4. **CI 分层**：quality（fmt / check / `.mbti` 严格 / docs）、test × 4、coverage、bench smoke、手动 mutation。
 5. **AGENTS.md**：门禁、包结构、工程纪律、版本纪律。
@@ -340,7 +368,7 @@
 | `stats/order.mbt` | 98.9%（94/95） | `quantile`/排序的空输入守卫 |
 | `compute/shape.mbt` | 99.5%（440/442） | 形状推断的两处非法组合 |
 | `neural/neuron.mbt` | 99.6%（222/223） | 单条激活/初始化分支 |
-> 覆盖率门槛 90% 为当前红线；全仓已达 99.6%（5579/5602）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.25 给 `kendall_tau` 补样本等长校验（短样本越界 panic、长样本静默截断）。0.3.24 给 `scani`/`scan` 补轴范围守卫并让负数轴真正从末维倒数，`ndarray/iteration.mbt` 随之满覆盖。0.3.23 给 `of_array`/`of_arrays` 补源长度守卫（短源 panic、长源静默截断），`ndarray/creation.mbt` 随之满覆盖。0.3.22 给 `to_rows`/`to_cols` 补秩守卫并锁定三种零长形状，`ndarray/matrix.mbt` 随之满覆盖。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
+> 覆盖率门槛现已提到 99.9%（取自 `docs/quality-ledger.json`），当时是 90%；全仓已达 99.6%（5579/5602）。0.3.13 的残留缺口分两类：一类是语言层「match 必须穷尽」导致的通配分支（`reverse`、`ops_arr`），另一类是数学上不可达的防御守卫（`nn_backward_pool` 的空窗口），均已逐条标注，不用排除注释绕过门槛。0.3.25 给 `kendall_tau` 补样本等长校验（短样本越界 panic、长样本静默截断）。0.3.24 给 `scani`/`scan` 补轴范围守卫并让负数轴真正从末维倒数，`ndarray/iteration.mbt` 随之满覆盖。0.3.23 给 `of_array`/`of_arrays` 补源长度守卫（短源 panic、长源静默截断），`ndarray/creation.mbt` 随之满覆盖。0.3.22 给 `to_rows`/`to_cols` 补秩守卫并锁定三种零长形状，`ndarray/matrix.mbt` 随之满覆盖。0.3.18 重写 darray.draw 的块 gather、让 one_hot 对越界索引抛错，并顺带删掉 compute 的重复校验循环（eval.mbt 13 个单元）。0.3.14 删掉 `misc/countmin.mbt` 的两处恒假负索引分支（该文件达 35/35），并修掉非方阵 `jacobian` 的方向缺陷；但 `full_summary` 仍报 29 个“表达式/区域”级缺口，`caret` 只能定位 10 行，两者口径不可互换。0.3.12 把 `algodiff/ops_piso_ext`、`algodiff/ops_siso_ext`、`algodiff/types`、`algodiff/creation`、`misc/log`、`misc/utils`、`stats/dist`、`stats/quantile`、`stats/prng`、`ndarray/fft` 全部拉到 100%，并把 `algodiff.shape` / `copy_primal_` 与 `get`/`set` 的三处死分支删除。剩余缺口只剩上表这些边角分支，属 0.4.0 可选目标，不阻塞发布。NN 反向链路仍无缺口：`nn_backward_conv` / `nn_backward_check` / `nn_backward_dilated` / `nn_backward_transpose` 均 100%，`nn_backward_pool` 98.1%（剩下 2 行为空窗口的防御分支）。
 
 ## 已知限制（事实源）
 

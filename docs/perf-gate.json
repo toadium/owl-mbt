@@ -1,0 +1,232 @@
+{
+  "schema": "perf-gate@1",
+  "updated": "2026-12-09",
+  "profile": "moon run bench --release --target native",
+  "machine": "win32",
+  "benchmarks": 18,
+  "checks": [
+    {
+      "id": "R1",
+      "ok": true,
+      "evidence": {
+        "ratio": 4.17,
+        "expect": 4,
+        "num": "ndarray.add[128x128] 25us",
+        "den": "ndarray.add[64x64] 6us"
+      }
+    },
+    {
+      "id": "R2",
+      "ok": true,
+      "evidence": {
+        "ratio": 7.22,
+        "expect": 8,
+        "num": "ndarray.dot[64x64] 285us",
+        "den": "ndarray.dot[32x32] 39.5us"
+      }
+    },
+    {
+      "id": "R3",
+      "ok": true,
+      "evidence": {
+        "ratio": 3.75,
+        "expect": 5,
+        "num": "ndarray.fft[1024] 30us",
+        "den": "ndarray.fft[256] 8us"
+      }
+    },
+    {
+      "id": "R4",
+      "ok": true,
+      "evidence": {
+        "ratio": 1.5,
+        "expect": 2,
+        "num": "ndarray.ifft[256] round-trip 12us",
+        "den": "ndarray.fft[256] 8us"
+      }
+    },
+    {
+      "id": "R5",
+      "ok": true,
+      "evidence": {
+        "ratio": 6.67,
+        "expect": 8,
+        "num": "linalg.inv[32x32] 80us",
+        "den": "linalg.inv[16x16] 12us"
+      }
+    },
+    {
+      "id": "R6",
+      "ok": true,
+      "evidence": {
+        "ratio": 8.89,
+        "expect": 8,
+        "num": "linalg.svd[16x16] 66.667us",
+        "den": "linalg.svd[8x8] 7.5us"
+      }
+    },
+    {
+      "id": "R7",
+      "ok": true,
+      "evidence": {
+        "ratio": 12.06,
+        "expect": 10,
+        "num": "ndarray.gaussian[1000] (PRNG) 82us",
+        "den": "ndarray.gaussian[100] (PRNG) 6.8us"
+      }
+    },
+    {
+      "id": "C:ndarray.zeros[100x100]",
+      "ok": true,
+      "evidence": {
+        "us": 1.5,
+        "ceiling": 15
+      }
+    },
+    {
+      "id": "C:ndarray.add[64x64]",
+      "ok": true,
+      "evidence": {
+        "us": 6,
+        "ceiling": 218
+      }
+    },
+    {
+      "id": "C:ndarray.add[128x128]",
+      "ok": true,
+      "evidence": {
+        "us": 25,
+        "ceiling": 580
+      }
+    },
+    {
+      "id": "C:ndarray.dot[32x32]",
+      "ok": true,
+      "evidence": {
+        "us": 39.5,
+        "ceiling": 580
+      }
+    },
+    {
+      "id": "C:ndarray.dot[64x64]",
+      "ok": true,
+      "evidence": {
+        "us": 285,
+        "ceiling": 3800
+      }
+    },
+    {
+      "id": "C:ndarray.fft[256]",
+      "ok": true,
+      "evidence": {
+        "us": 8,
+        "ceiling": 100
+      }
+    },
+    {
+      "id": "C:ndarray.fft[1024]",
+      "ok": true,
+      "evidence": {
+        "us": 30,
+        "ceiling": 400
+      }
+    },
+    {
+      "id": "C:ndarray.ifft[256] round-trip",
+      "ok": true,
+      "evidence": {
+        "us": 12,
+        "ceiling": 200
+      }
+    },
+    {
+      "id": "C:maths.gamma",
+      "ok": true,
+      "evidence": {
+        "us": 0.27,
+        "ceiling": 5
+      }
+    },
+    {
+      "id": "C:maths.j0",
+      "ok": true,
+      "evidence": {
+        "us": 0.09,
+        "ceiling": 2
+      }
+    },
+    {
+      "id": "C:linalg.inv[16x16]",
+      "ok": true,
+      "evidence": {
+        "us": 12,
+        "ceiling": 195
+      }
+    },
+    {
+      "id": "C:linalg.inv[32x32]",
+      "ok": true,
+      "evidence": {
+        "us": 80,
+        "ceiling": 1200
+      }
+    },
+    {
+      "id": "C:linalg.svd[8x8]",
+      "ok": true,
+      "evidence": {
+        "us": 7.5,
+        "ceiling": 150
+      }
+    },
+    {
+      "id": "C:linalg.svd[16x16]",
+      "ok": true,
+      "evidence": {
+        "us": 66.667,
+        "ceiling": 1334
+      }
+    },
+    {
+      "id": "C:algodiff.diff sin(exp(x))",
+      "ok": true,
+      "evidence": {
+        "us": 0.7,
+        "ceiling": 8
+      }
+    },
+    {
+      "id": "C:ndarray.gaussian[100] (PRNG)",
+      "ok": true,
+      "evidence": {
+        "us": 6.8,
+        "ceiling": 110
+      }
+    },
+    {
+      "id": "C:ndarray.gaussian[1000] (PRNG)",
+      "ok": true,
+      "evidence": {
+        "us": 82,
+        "ceiling": 1000
+      }
+    },
+    {
+      "id": "C:stats.prng_init+seed",
+      "ok": true,
+      "evidence": {
+        "us": 0.58,
+        "ceiling": 11
+      }
+    },
+    {
+      "id": "B1",
+      "ok": true,
+      "evidence": {
+        "benchmarks": 18,
+        "required": 18
+      }
+    }
+  ],
+  "ok": true
+}

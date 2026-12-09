@@ -1,6 +1,71 @@
 # Changelog
 
-## [0.3.35] - 2026-12-08
+## [0.3.36] - 2026-12-09
+
+本版没有库代码改动：把 astrolabe 上已经跑通的那套"可发布性"门禁搬到 owl-mbt，并补掉 0.3.35
+遗留的发布侧缺口。**registry 目前仍是 0.3.2，本版需要一次 `moon publish` 才生效。**
+
+### Added
+
+- **发布前总闸** `scripts/check_release_ready.mjs`：11 步固定顺序（fmt / check --deny-warn /
+  docs / pages / package / coverage / ledger / 覆盖率矩阵 / perf / mutation / published）。
+  `--skip-slow` 只跑快步骤（约 3 分钟），`--online` 才验 registry，`--only docs,package` 可单跑。
+- **四后端覆盖率矩阵** `scripts/check_coverage_matrix.mjs`：逐后端 clean → test --enable-coverage →
+  report。两道判据——聚合不低于 ledger 门槛（99.9%），且**逐文件 100%**；低于 100% 的文件必须登记在
+  `docs/quality-ledger.json` 的 gaps 里且数字吻合；登记了却已补满算"登记过期"，同样红。
+  实测四后端一致：888 测试 / 5690-5694 / 99.93%。
+- **性能门禁** `scripts/check_perf.mjs` + `docs/perf-budget.json`：绝对微秒数只做 10 倍数量级护栏
+  （本机与 GitHub runner 实测差约 10 倍），真正守的是**同轮比值**——add128/add64 ≈ 4、
+  dot64/dot32 ≈ 8、fft1024/fft256 ≈ 5、ifft/fft ≈ 2、inv32/inv16 ≈ 8、svd16/svd8 ≈ 8、
+  gaussian1000/gaussian100 ≈ 10。每条比值有上界（复杂度退化）**也有下界**（基准被常量折叠后
+  比值塌到 1，是"跑得飞快"的假绿）。8 判据 / 18 基准，`--self-test` 五个反例全对。
+- **打包门禁** `scripts/check_package.mjs`：跑 `moon package` 后用纯 JS 读 zip 中央目录（无外部
+  依赖）验 PKG1–PKG9。实测 253 条目 / 524.5 KB 压缩 / 1820.8 KB 未压缩，全过。owl-mbt 有 163 个
+  `.mbt`、16 个 `moon.pkg` 分布在 11 个包里，PKG5（每个源文件都进包）在这里比 astrolabe 更要紧：
+  漏一个包的 `moon.pkg`，消费者 `moon add` 后整块模块就缺了。
+- **发布后验证** `scripts/verify_published.mjs`：PUB1–PUB6（registry 可达且 name 一致 / 版本在册
+  未 yank / latest 指向目标 / build_status success / metadata 与 moon.mod 逐字段一致 / 端到端
+  `moon add` → 消费者包调 `@maths` 的 sin、exp、cos、hypot → 输出 ok）。失败不写快照。
+- **基准补齐同族尺寸对**：`ndarray.add[64x64]`、`ndarray.dot[32x32]`、`linalg.inv[16x16]`、
+  `linalg.svd[8x8]`、`ndarray.gaussian[100]`。没有这一半，性能门禁只能比绝对时间。
+- `scripts/ci/install_moonbit.sh`：安装后校验 `~/.moon/lib/core/moon.mod`，缺则清理重装一次，
+  仍缺才 `::error::` 并打印目录诊断。CI 里 5 处重复安装收成一处。
+- `.gitattributes`：`*.sh text eol=lf`（Windows 上 `core.autocrlf=true` 会把脚本存成 CRLF）。
+
+### Changed
+
+- `scripts/check_coverage.mjs`：门槛从写死的 90% 改为从 `docs/quality-ledger.json` 读
+  （targets 99.9% + baseline 绝对数 5690，两条都要满足）；开跑前先 `moon coverage clean`；
+  `--cov-out` 保留完整报告供 control card 对账；写 `docs/coverage.json` 真值。
+- `docs/quality-ledger.json`：`targets.coverage_pct_min` 90 → 99.9（剩余 0.07% 是台账里
+  两处 defensive_unreachable）。
+- `scripts/check_docs.mjs` A4：原来钉死 `CORE_MIN === '90.0'`，改为校验"门槛确实来自 ledger
+  且不低于 99.9%"——阈值只能被有 diff 地调整。
+- CI 5 job → 9 job：新增 coverage-matrix / perf / published；bench 改 wasm smoke；mutation 进
+  周六 schedule（`timeout-minutes: 180`）；published 与 mutation 只在手动与周调度跑。
+
+### Fixed
+
+- **覆盖率报告偶发 `error: conflicting trace metadata for file id 'walkzzz/owl_mbt/bench$main'`**：
+  根因是 `_build` 里同时留着单文件项目 `bench.mbtx` 与 `bench/` 包的旧构建元数据，两者争同一个
+  包 id；`moon coverage clean` 清不掉，`moon clean` 后消失。脚本已固定"先 clean 再采"的顺序。
+- `check_coverage.mjs` 的 `shell: true`：单字符串命令虽不触发 DEP0190，仍与仓库其余脚本统一为
+  直接 spawn，并去掉一层 shell 解析。
+
+### Removed
+
+- `bench.mbtx`：0.2.0 时期的单文件基准副本，用的是旧 `bench(name, iters, () => ...)` 签名，
+  `moon check bench.mbtx` 现在直接报 `Error [4021]`；它还和 `bench/` 争同一个包 id，正是上面那条
+  trace 冲突的来源。真正的基准是 `bench/main.mbt`。
+
+### Metrics
+
+- 测试 888 × 4 后端 = 3552 全绿；四后端覆盖率一致 5690/5694 = 99.93%；变异 129/129 KILLED；
+  文档断言 7/7；Pages 62 checks；包 253 条目。
+- 性能（本机 native release）：add128 50us、dot64 560us、fft1024 40us、inv32 140us、
+  gaussian1000 130us；八条比值判据全部在区间内。
+- **发布状态（未修，需人工执行）**：registry `latest_version` = **0.3.2**，本仓库 = 0.3.36。
+  0.3.3–0.3.35 从未上架，README 主打的 hessian 修复装不到。## [0.3.35] - 2026-12-08
 
 ### Fixed
 

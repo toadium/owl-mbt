@@ -528,4 +528,21 @@
 变成硬断言（负向验证：把徽章改回 99.8% 会让 `failed: 1`）；新增 `docs/README.md` 作为文档
 地图，写明每份文档的职责、当前数字与逐条复算命令，避免"数字散落十处、只改一处"。
 
+## 0.3.36 可发布性审计（用 astrolabe 的标准倒查 owl-mbt）
 
+这一轮没有改库代码，问题全在"能不能发布"这条链上。逐条都是拿 astrolabe 已经跑通的门禁来照，
+照出来的缺口。
+
+| # | 位置 | 症状 | 根因 | 处置 |
+| --- | --- | --- | --- | --- |
+| 1 | registry vs `moon.mod` | `moon add walkzzz/owl_mbt` 只可能拿到 **0.3.2**，仓库已是 0.3.35 | 0.3.3 之后没有任何版本发布过；README 却在讲 0.3.35 才有的 hessian 修复 | **未修（需人工）**：新增 `verify_published.mjs`，PUB2/PUB3/PUB6 现在实测红；发布 0.3.36 后应转绿 |
+| 2 | `scripts/check_coverage.mjs` | 只量 native，门槛写死 90%，而实测已 99.93% | 门槛远低于实际，等于没有门禁；其他三个后端"测试通过"被当成"代码被执行过" | 门槛改读 ledger（99.9% + baseline 绝对数）；新增 `check_coverage_matrix.mjs` 做四后端逐文件 100% |
+| 3 | `docs/quality-ledger.json` gaps | 台账登记 2 文件 / 4 单元，但没有门禁核对"实测是否仍与登记一致" | 台账靠人工回写；`control_card` 的传感器参数是可选的，CI 里一直没传 | 矩阵门禁逐文件对账；CI 的 coverage job 现在传 `--coverage cov.full.txt` |
+| 4 | `bench/` | 只有绝对耗时表，没有判据；bench job 跑完就算过 | 绝对时间在 CI 与本机差约 10 倍，没法当门禁 | 补同族尺寸对 + `check_perf.mjs`（同轮比值上/下界 + 10 倍上限） |
+| 5 | 打包 | 没有任何一步碰过 `moon package` | zip 内容、体量、BOM 只能发布当天才暴露 | `check_package.mjs`（PKG1–PKG9） |
+| 6 | `bench.mbtx` | 覆盖率报告偶发 `conflicting trace metadata for file id 'walkzzz/owl_mbt/bench$main'` | 根目录 `bench.mbtx` 是 0.2.0 的单文件副本，走 single-file 模式以文件名当包 id，与 `bench/` 包争同一个 id；`moon coverage clean` 清不掉 | 删除（`moon check bench.mbtx` 现已报 `Error [4021]`）；脚本固定"先 clean 再采" |
+| 7 | `.github/workflows/ci.yml` | 5 个 job 各复制三行安装命令，没验 `~/.moon/lib/core` | 同一类故障在 astrolabe 上已经表现为"js 测试失败"，其实与代码无关 | 收成 `scripts/ci/install_moonbit.sh`，清单缺失则清装重试一次 |
+
+本轮的归纳：**"库能跑"和"能发布"是两条链**。888 测试 × 4、129 变异、99.9% 覆盖都只能证明第一条；
+0.3.2 停在 registry 上 34 个版本，证明第二条一直没人看。第二条的每一环（覆盖率口径、复杂度、
+包内容、registry 状态）都必须有自己的判据，否则它只会以"发布那天才发现"的形式存在。

@@ -4,10 +4,11 @@
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
     "tests_min": 888,
-    "coverage_pct_min": 90,
+    "coverage_pct_min": 99.9,
     "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
-    "pages_checks_min": 62
+    "pages_checks_min": 62,
+    "note": "聚合门槛 99.9% = 实测 99.93% 的地板，剩余 0.07% 是 gaps 里两处 defensive_unreachable。逐文件 100% 的硬判据在 check_coverage_matrix.mjs（低于 100% 必须登记 gaps）。"
   },
   "baseline": {
     "tests_per_backend": 888,

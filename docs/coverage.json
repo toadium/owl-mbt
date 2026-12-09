@@ -1,0 +1,33 @@
+{
+  "schema": "coverage@1",
+  "updated": "2026-12-09",
+  "backend": "native",
+  "tests": 888,
+  "failed": 0,
+  "covered": 5690,
+  "total": 5694,
+  "percent": 99.93,
+  "checks": [
+    {
+      "id": "COV1",
+      "desc": "聚合覆盖率 ≥ 99.9%",
+      "ok": true,
+      "evidence": {
+        "percent": 99.93,
+        "threshold": 99.9
+      }
+    },
+    {
+      "id": "COV2",
+      "desc": "covered 绝对数不低于 baseline（5690/5694）",
+      "ok": true,
+      "evidence": {
+        "covered": 5690,
+        "baseline": 5690,
+        "total": 5694,
+        "baselineTotal": 5694
+      }
+    }
+  ],
+  "ok": true
+}

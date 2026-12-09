@@ -57,14 +57,19 @@ const ASSERTIONS = [
   },
   {
     id: 'A4',
-    desc: '覆盖率门槛脚本存在（core 90%）且 CI 引用',
+    desc: '覆盖率门槛来自 ledger（≥ 99.9%）且 CI 引用（防阈值被悄悄调低）',
     async run() {
       const cov = await read('scripts/check_coverage.mjs');
-      const min = cap(/const CORE_MIN = ([\d.]+)/, cov, 'scripts/check_coverage.mjs', 'CORE_MIN');
-      if (min !== '90.0') throw new Error(`CORE_MIN=${min} != 90.0`);
+      if (!cov.includes('quality-ledger.json')) {
+        throw new Error('check_coverage.mjs 未从 docs/quality-ledger.json 读门槛（阈值会漂移）');
+      }
+      if (/const CORE_MIN = 90/.test(cov)) throw new Error('check_coverage.mjs 里还留着硬编码的 90% 门槛');
+      const ledger = JSON.parse(await read('docs/quality-ledger.json'));
+      const min = Number(ledger?.targets?.coverage_pct_min);
+      if (!(min >= 99.9)) throw new Error(`ledger targets.coverage_pct_min=${min} < 99.9（阈值被调低）`);
       const ci = await read('.github/workflows/ci.yml');
       if (!ci.includes('node scripts/check_coverage.mjs')) throw new Error('CI 未引用 check_coverage.mjs');
-      return { core_min: min };
+      return { core_min: min, source: 'docs/quality-ledger.json' };
     },
   },
   {

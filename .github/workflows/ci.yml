@@ -6,13 +6,16 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # 每周六 18:00 UTC（周日 02:00 北京）跑重量级作业：变异、发布一致性
+    - cron: '0 18 * * 6'
 
 env:
   MOONBIT_VERSION: latest
 
 jobs:
   quality:
-    name: fmt / check / .mbti / docs
+    name: fmt / check / .mbti / docs / pages / package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,16 +23,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install MoonBit + update registry (retry)
+      - name: Install MoonBit (retry)
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 10
           max_attempts: 3
           retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+          command: bash scripts/ci/install_moonbit.sh
       - name: moon fmt --check
         run: moon fmt --check
       - name: moon check --deny-warn --target all
@@ -42,6 +42,8 @@ jobs:
         run: node scripts/check_docs.mjs
       - name: Pages demo self-check (assets / wasm exports / numeric parity)
         run: node scripts/check_pages.mjs
+      - name: Package gate (moon package → zip 判据 PKG1–PKG9)
+        run: node scripts/check_package.mjs
 
   test:
     name: moon test --target ${{ matrix.target }}
@@ -52,21 +54,18 @@ jobs:
         target: [native, wasm, wasm-gc, js]
     steps:
       - uses: actions/checkout@v4
-      - name: Install MoonBit + update registry (retry)
+      - name: Install MoonBit (retry)
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 10
           max_attempts: 3
           retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
+          command: bash scripts/ci/install_moonbit.sh
       - name: moon test --target ${{ matrix.target }}
         run: moon test --target ${{ matrix.target }}
 
   coverage:
-    name: coverage gate (core >= 90%)
+    name: coverage gate (core ≥ 99.9% + ledger 对账)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,40 +73,95 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install MoonBit + update registry (retry)
+      - name: Install MoonBit (retry)
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 10
           max_attempts: 3
           retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
-      - name: Coverage gate
-        run: node scripts/check_coverage.mjs
+          command: bash scripts/ci/install_moonbit.sh
+      - name: Coverage gate (native)
+        run: node scripts/check_coverage.mjs --cov-out cov.full.txt
+      - name: Control card (ledger vs 传感器)
+        run: node scripts/control_card.mjs --coverage cov.full.txt --tests "$(node -p "require('./docs/coverage.json').tests")"
 
-  bench:
-    name: bench smoke (native release)
+  coverage-matrix:
+    name: coverage matrix (4 后端, 逐文件 100%)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install MoonBit + update registry (retry)
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install MoonBit (retry)
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 10
           max_attempts: 3
           retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
-      - name: Run benchmarks
-        run: moon run bench --release --target native
+          command: bash scripts/ci/install_moonbit.sh
+      - name: Coverage matrix
+        run: node scripts/check_coverage_matrix.mjs
+
+  perf:
+    name: perf gate (native release, 同轮比值 + 数量级上限)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install MoonBit (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: bash scripts/ci/install_moonbit.sh
+      - name: Perf gate
+        run: node scripts/check_perf.mjs --bench-out bench-raw.txt
+
+  bench-wasm:
+    name: bench smoke (wasm release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MoonBit (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: bash scripts/ci/install_moonbit.sh
+      - name: Run benchmarks (wasm)
+        run: moon run bench --release --target wasm
 
   mutation:
-    name: mutation testing (manual)
-    if: github.event_name == 'workflow_dispatch'
+    name: mutation testing (weekly / manual)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install MoonBit (retry)
+        uses: nick-fields/retry@v3
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          retry_wait_seconds: 10
+          command: bash scripts/ci/install_moonbit.sh
+      - name: Mutation testing
+        run: node scripts/mutation_test.mjs
+
+  published:
+    name: published (registry 一致性, weekly / manual)
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -115,15 +169,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install MoonBit + update registry (retry)
+      - name: Install MoonBit (retry)
         uses: nick-fields/retry@v3
         with:
           timeout_minutes: 10
           max_attempts: 3
           retry_wait_seconds: 10
-          command: |
-            curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$MOONBIT_VERSION"
-            echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-            "$HOME/.moon/bin/moon" update
-      - name: Mutation testing
-        run: node scripts/mutation_test.mjs
+          command: bash scripts/ci/install_moonbit.sh
+      # 这一步会红，直到 moon.mod 里的版本真的上架。2026-12-09 的实测就是红的：
+      # registry latest 0.3.2，仓库 0.3.35 —— 33 个版本没发出去，README 主打的 hessian 修复装不到。
+      - name: Verify published (PUB1–PUB6)
+        run: node scripts/verify_published.mjs

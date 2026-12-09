@@ -1,6 +1,6 @@
 # 文档地图（docs/）
 
-> 版本：**0.3.35** · 本文件是 `docs/` 的入口：每份文档负责什么、数字从哪来、什么时候必须改。
+> 版本：**0.3.36** · 本文件是 `docs/` 的入口：每份文档负责什么、数字从哪来、什么时候必须改。
 > 规则：**数字只有一份真相源**。文档里出现的测试数 / 覆盖率 / 变异数，必须能从下面「复算命令」原样跑出来；跑不出来就改文档，不许改断言。
 
 ## 1. 读哪份、什么时候读
@@ -8,6 +8,7 @@
 | 文档 | 回答什么问题 | 什么时候必须更新 |
 | --- | --- | --- |
 | [assessment.md](assessment.md) | 逐版本工程评估：门禁实测数据、指标漂移修正、本轮增强了什么 | 每个版本的收尾提交 |
+| [release.md](release.md) | 发布清单：发什么、按什么顺序跑 11 步门禁、`moon publish` 之后还要做什么、失败怎么分类 | 门禁步骤或发布流程变化时 |
 | [defects.md](defects.md) | 缺陷台账：缺陷 → 根因 → 修复 → 回归资产 → 后续项 | 每次修缺陷（含"诚实标注未修"） |
 | [quality-ledger.json](quality-ledger.json) | 机读真值：阈值、基线、缺口台账（含 `review_by` 到期） | 改动阈值或缺口即改，必须产生 diff |
 | [control-loop.md](control-loop.md) | 控制回路：四层职责、控制卡五指标、缺口如何变成有到期的债务 | 门禁口径变化时 |
@@ -18,16 +19,19 @@
 
 `reviews/`（仓库根）保存 6 轮代码审查的原始记录，属**历史档案**：不再随版本更新，引用时按"当年结论"理解。
 
-## 2. 当前数字（0.3.35 实测）
+## 2. 当前数字（0.3.36 实测）
 
 | 指标 | 值 | 口径 | 门禁 |
 | --- | --- | --- | --- |
 | 测试 | **888 × 4 后端 = 3,552** | wasm / wasm-gc / js / native 各跑一遍 | 全绿，零失败 |
-| 核心覆盖率 | **5,690 / 5,694 = 99.9%** | 只统计 10 个 core 包，排除 `bench/`、`examples/`、`playground/` | ≥ 90% |
+| 核心覆盖率 | **5,690 / 5,694 = 99.9%** | 只统计 10 个 core 包，排除 `bench/`、`examples/`、`playground/` | ≥ 99.9% |
 | 变异 | **129 / 129 KILLED** | `survived` 与 `skipped` 都算失败 | 1.0 |
 | 文档断言 | **failed 0** | 版本 / CHANGELOG / 测试数 / 死链 / 徽章一致性 7 条断言 | 0 |
 | 展示页自检 | **62 checks PASS** | 静态资源 + 分区结构 + wasm 导出 + 数值一致性 | 全过 |
 | 已知缺口 | **2 文件 / 4 单元** | 全部 `defensive_unreachable`，`review_by: 0.4.0` | 到期即失败 |
+| 打包 | **253 条目 / 524.5 KB** | `moon package` 的 zip 中央目录判据 PKG1–PKG9 | 全过 |
+| 性能 | **8 判据 / 18 基准** | 同轮比值（复杂度）+ 每项 10 倍数量级上限 | 全过 |
+| registry 版本 | **0.3.2（落后 34 个版本）** | `verify_published.mjs` PUB3 判据 | **当前未修**，需 `moon publish` |
 
 ## 3. 复算命令（按顺序，任何一条红都算没做完）
 
@@ -49,9 +53,17 @@ node scripts/mutation_test.mjs
 node scripts/check_docs.mjs        # 期望 "failed": 0
 node scripts/check_pages.mjs       # 期望 PASS · 62 checks
 
+# 可发布性三道硬门禁
+node scripts/check_coverage_matrix.mjs   # 四后端逐文件 100%（例外须在 ledger 登记）
+node scripts/check_perf.mjs              # 同轮比值 + 10 倍上限（18 基准 / 8 判据）
+node scripts/check_package.mjs           # PKG1–PKG9，253 条目
+
 # 控制卡：把覆盖率 / 测试数 / 变异 / 文档 / 页面一次对账
 node scripts/control_card.mjs --coverage cov.full.txt --tests 888 \
      --mutation 129/129 --docs-failed 0 --pages-checks 62
+
+# 一条命令跑完上面全部（--skip-slow 跳覆盖率矩阵/性能/变异，--online 加 registry 验证）
+node scripts/check_release_ready.mjs --skip-slow
 ```
 
 ## 4. 写作约定
