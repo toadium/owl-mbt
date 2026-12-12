@@ -21,17 +21,17 @@
 
 `reviews/`（仓库根）保存 6 轮代码审查的原始记录，属**历史档案**：不再随版本更新，引用时按"当年结论"理解。
 
-## 2. 当前数字（0.3.37 实测）
+## 2. 当前数字（0.3.38 实测）
 
 | 指标 | 值 | 口径 | 门禁 |
 | --- | --- | --- | --- |
-| 测试 | **888 × 4 后端 = 3,552** | wasm / wasm-gc / js / native 各跑一遍 | 全绿，零失败 |
+| 测试 | **895 × 4 后端 = 3,580** | wasm / wasm-gc / js / native 各跑一遍 | 全绿，零失败 |
 | 核心覆盖率 | **5,690 / 5,694 = 99.9%** | 只统计 10 个 core 包，排除 `bench/`、`examples/`、`playground/` | ≥ 99.9% |
-| 变异 | **129 / 129 KILLED** | `survived` 与 `skipped` 都算失败 | 1.0 |
+| 变异 | **135 / 135 KILLED** | `survived` 与 `skipped` 都算失败 | 1.0 |
 | 文档断言 | **failed 0** | 版本 / CHANGELOG / 测试数 / 死链 / 徽章一致性 7 条断言 | 0 |
 | 展示页自检 | **62 checks PASS** | 静态资源 + 分区结构 + wasm 导出 + 数值一致性 | 全过 |
 | 已知缺口 | **2 文件 / 4 单元** | 全部 `defensive_unreachable`，`review_by: 0.4.0` | 到期即失败 |
-| 打包 | **268 条目 / 567.1 KB** | `moon package` 的 zip 中央目录判据 PKG1–PKG9 | 全过 |
+| 打包 | **271 条目 / 572.6 KB** | `moon package` 的 zip 中央目录判据 PKG1–PKG9 | 全过 |
 | 性能 | **8 判据 / 18 基准** | 同轮比值（复杂度）+ 每项 10 倍数量级上限 | 全过 |
 | registry 版本 | **0.3.2（落后 34 个版本）** | `verify_published.mjs` PUB3 判据 | **当前未修**，需 `moon publish` |
 | 状态向量 | **PASS · 成熟度 L4（闭环型）** | `scripts/state_vector.mjs` 的 C1–C7 合取 + 文件事实判定 | 任一硬约束越界即 FAIL；C3 需当轮变异快照，缺失时标 UNV 不算通过 |

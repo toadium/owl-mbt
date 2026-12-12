@@ -25,7 +25,7 @@ node scripts/check_release_ready.mjs --online    # 额外验 registry（发布�
 | 8 | `node scripts/state_vector.mjs` | C1–C7 全过，成熟度可判 | 状态向量与台账/传感器不一致 |
 | 9 | `node scripts/check_coverage_matrix.mjs` | 四后端逐文件 100%（例外须登记） | 某后端走了没测到的分支 |
 | 10 | `node scripts/check_perf.mjs` | 7 条比值 + 1 条条目数 | 复杂度退化，或基准被优化掉 |
-| 11 | `node scripts/mutation_test.mjs` | 129/129 KILLED | 有变异体存活 = 测试没抓住 |
+| 11 | `node scripts/mutation_test.mjs` | 135/135 KILLED | 有变异体存活 = 测试没抓住 |
 | 12 | `node scripts/verify_published.mjs` | PUB1–PUB6 | registry 上没有这个版本（发布前**必然红**） |
 
 第 12 步在发布前一定是红的——这是设计，不是故障。它红就是在提醒"这个版本还装不到"。

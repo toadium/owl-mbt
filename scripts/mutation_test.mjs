@@ -142,6 +142,12 @@ const MUTATIONS = [
   { id: 'M127', file: 'algodiff/api.mbt', old: "  let n = if xs.length() == 1 {", new: "  let n = if false {", desc: "hessian stops accepting 1-D points" },
   { id: 'M128', file: 'algodiff/api.mbt', old: "  for j in 0..<n {\n    let h = 1.0e-5 * (1.0 + flat[j].abs())", new: "  for j in 0..<n - 1 {\n    let h = 1.0e-5 * (1.0 + flat[j].abs())", desc: "hessian drops the last column of the matrix" },
   { id: 'M129', file: 'algodiff/api.mbt', old: "  } else if xs.length() == 2 {\n    xs[1]", new: "  } else if xs.length() == 2 {\n    xs[0]", desc: "hessian reads the row-vector size from the wrong dimension" },
+  { id: 'M130', file: 'maths/bessel_y.mbt', old: "  let mut s = -@core.euler", new: "  let mut s = 0.0", desc: "Y0 Neumann series drops the k = 0 term -gamma" },
+  { id: 'M131', file: 'maths/bessel_y.mbt', old: "2.0 / (@core.pi * x) -\n  hx / @core.pi * s", new: "2.0 / (@core.pi * x) +\n  hx / @core.pi * s", desc: "Y1 series third term sign flipped" },
+  { id: 'M132', file: 'maths/bessel_y.mbt', old: "    let chi = x - @core.pi_4\n    let amp = (2.0 / (@core.pi * x)).sqrt()\n    return amp * (@math.sin(chi) * p + @math.cos(chi) * q)", new: "    let chi = x - @core.pi_4\n    let amp = (2.0 / (@core.pi * x)).sqrt()\n    return amp * (@math.sin(chi) * p - @math.cos(chi) * q)", desc: "Y0 asymptotic drops the cos chi * Q branch" },
+  { id: 'M133', file: 'maths/bessel_y.mbt', old: "    if mag >= prev {", new: "    if mag > 1.0e30 {", desc: "P/Q series runs into the divergent tail instead of stopping at the least term" },
+  { id: 'M134', file: 'maths/bessel_y.mbt', old: "let _bessel_y_series_switch : Double = 12.0", new: "let _bessel_y_series_switch : Double = 8.0", desc: "Y switches to the asymptotic branch while it is still at 4e-9" },
+  { id: 'M135', file: 'maths/bessel.mbt', old: "let (p, q) = _bessel_pq(ax, 0.0)", new: "let (p, q) = _bessel_pq(ax, 4.0)", desc: "J0 asymptotic uses the nu = 1 coefficients" },
 ];
 
 function run() {
@@ -174,6 +180,28 @@ let killed = 0;
 let survived = 0;
 let skipped = 0;
 const results = [];
+// 每条结果即时落盘：全量 135 点要跑几十分钟，只在末尾统一打印会让人误以为进程卡死。
+const report = (line) => {
+  results.push(line);
+  console.log(`[${results.length}/${SELECTED.length}] ${line}`);
+};
+
+// 被中断时把正在变异的文件写回原样：否则工作区会留下一个变异体，
+// 下一次运行会在 baseline 阶段报「tests are red」，看起来像真失败。
+let active = null;
+const restoreActive = () => {
+  if (active) {
+    writeFileSync(active.path, active.text, 'utf8');
+    active = null;
+  }
+};
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(sig, () => {
+    restoreActive();
+    process.exit(130);
+  });
+}
+
 for (const m of SELECTED) {
   const p = join(ROOT, m.file);
   const raw = readFileSync(p, 'utf8');
@@ -186,23 +214,24 @@ for (const m of SELECTED) {
   const hits = original.split(m.old).length - 1;
   if (hits !== 1) {
     skipped++;
-    results.push(`${m.id}: SKIPPED (occurrences=${hits}) — ${m.desc}`);
+    report(`${m.id}: SKIPPED (occurrences=${hits}) — ${m.desc}`);
     continue;
   }
+  active = { path: p, text: toDisk(original) };
   writeFileSync(p, toDisk(original.replace(m.old, m.new)), 'utf8');
   const code = run();
   writeFileSync(p, toDisk(original), 'utf8');
+  active = null;
   if (code === 0) {
     survived++;
-    results.push(`${m.id}: SURVIVED — ${m.desc}`);
+    report(`${m.id}: SURVIVED — ${m.desc}`);
   } else {
     killed++;
-    results.push(`${m.id}: KILLED — ${m.desc}`);
+    report(`${m.id}: KILLED — ${m.desc}`);
   }
 }
 
 const finalCode = run();
-for (const r of results) console.log(r);
 console.log('=== mutation summary ===');
 console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${SELECTED.length}`);
 // 写机读快照，供 scripts/state_vector.mjs 当传感器用（带版本号，跨版本复用会被判 stale）

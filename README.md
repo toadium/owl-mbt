@@ -4,13 +4,13 @@
 
 **Owl 科学计算库的纯 MoonBit 移植**
 
-无 C FFI · 多后端兼容 (Native/Wasm/JS) · 888 测试全通过
+无 C FFI · 多后端兼容 (Native/Wasm/JS) · 895 测试全通过
 
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-888%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/Tests-895%20passed-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-99.9%25%20(core)-brightgreen)](docs/assessment.md)
-[![Mutation](https://img.shields.io/badge/mutation-129%2F129%20KILLED-brightgreen)](scripts/mutation_test.mjs)
+[![Mutation](https://img.shields.io/badge/mutation-135%2F135%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-WasmGC%20live%20demo-3b82f6)](https://toadium.github.io/owl-mbt/)
@@ -66,8 +66,8 @@ node scripts/serve_pages.mjs          # http://127.0.0.1:8080/
 | 原项目许可证 | LGPL-2.1+ |
 | 移植范围 | `owl-base` 包（纯 OCaml，34,326 行），不含 C 绑定层 |
 | 本项目许可证 | LGPL-2.1+（与上游一致，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)） |
-| 代码规模 | 32,001 行 MoonBit（163 个文件；不含测试与基准 15,055 行 / 71 个文件） |
-| 测试 | 888 个，全部通过（四后端各 888，合计 3,552） |
+| 代码规模 | 32,077 行 MoonBit（165 个文件；库代码 15,037 行 / 71 个文件，排除 `*_test.mbt`、`*_wbtest.mbt`、bench/examples/playground） |
+| 测试 | 895 个，全部通过（四后端各 895，合计 3,580） |
 | mooncakes | `walkzzz/owl_mbt` |
 
 ## 包结构
@@ -148,7 +148,7 @@ moon run examples/stats_demo     # 统计与分布采样
 
 ```sh
 moon check   # 类型检查
-moon test    # 运行测试（888 个）
+moon test    # 运行测试（895 个）
 moon fmt     # 格式化
 moon info    # 生成接口
 ```
@@ -163,11 +163,10 @@ moon info    # 生成接口
 4. **纯后端实现** — 移除所有 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端
 5. **错误处理** — OCaml 异常 → MoonBit checked errors（suberror + raise）
 6. **可变状态** — OCaml `ref` → MoonBit `Ref[T]`
-7. **原项目未实现项自行实现** — dawsn（原 NOT_IMPLEMENTED 占位）、SVD、FFT（radix-2，一维 2 的幂）、gamma/beta/J0/J1（原在 Cephes C 层，超出纯移植范围）
+7. **原项目未实现项自行实现** — dawsn（原 NOT_IMPLEMENTED 占位）、SVD、FFT（radix-2，一维 2 的幂）、gamma/beta/J0/J1/Y0/Y1（原在 Cephes C 层，超出纯移植范围；Y0/Y1 见 `maths/bessel_y.mbt`）
 
 ## 尚未移植的功能
 
-- Y0/Y1 第二类贝塞尔函数（原项目在 Cephes C 层；gamma/beta/J0/J1/dawsn 已以纯 MoonBit 实现，见 `maths/gamma.mbt`、`maths/bessel.mbt`）
 - 完整 BLAS/LAPACK 接口
 - 稀疏矩阵
 - Plotting
@@ -202,8 +201,8 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **99.9%（5690/5694，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
-- 变异测试：`node scripts/mutation_test.mjs` **129/129 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入、softmax 标量早返回、split 负轴归一化、transpose 逆置换 adjoint、algodiff.concatenate 的轴归一化/分派/常量切向、repeat/tile 的零 reps 与负 reps 守卫、transpose 空数组、pad 空源、广播零长结果的维度规则、零长归约轴的切片数守卫、min/max 零长轴拒绝、jacobian_prime 的 1-D 拒绝、sum adjoint 的 keep_dims 分支、trace 的 min(m,n) 选择）
+- 测试覆盖率：核心逻辑 **99.9%（5739/5743，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
+- 变异测试：`node scripts/mutation_test.mjs` **135/135 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入、softmax 标量早返回、split 负轴归一化、transpose 逆置换 adjoint、algodiff.concatenate 的轴归一化/分派/常量切向、repeat/tile 的零 reps 与负 reps 守卫、transpose 空数组、pad 空源、广播零长结果的维度规则、零长归约轴的切片数守卫、min/max 零长轴拒绝、jacobian_prime 的 1-D 拒绝、sum adjoint 的 keep_dims 分支、trace 的 min(m,n) 选择）
 - 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射，`compute/shape_guard_wbtest.mbt` 断言畸形输入下推理必须答 `None` 且 `eval` 拒求值，`stats/histogram_edge_wbtest.mbt` 固定分箱边界与归一化的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约；缺陷台账见 [docs/defects.md](docs/defects.md)
 
 ## 维护与反馈
@@ -212,7 +211,7 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 - **问题反馈**：[GitHub Issues](https://github.com/toadium/owl-mbt/issues)（附最小复现 + moon 版本 + 后端）
 - **响应时效承诺**：Bug 报告 48 小时内响应；安全漏洞 72 小时内评估并给出修复计划；高危问题在一个补丁版本内修复
 - **贡献**：欢迎 PR，流程与质量门禁见 [CONTRIBUTING.md](CONTRIBUTING.md)；公开契约变化通过 `pkg.generated.mbti` 接口快照在 CI 中自动校验（mbti diff 未记录于 CHANGELOG 则阻断合并）
-- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（888 测试 / 99.9% 覆盖 / 129 变异）从哪来、以及一条条可复算的命令
+- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（895 测试 / 99.9% 覆盖 / 135 变异）从哪来、以及一条条可复算的命令
 - **质量控制回路**：指标阈值、缺口台账与四层闭环见 [docs/control-loop.md](docs/control-loop.md)；`node scripts/control_card.mjs` 把覆盖率、变异、文档断言与缺口到期做一次对账；状态向量与成熟度自判见 [docs/quality-state.md](docs/quality-state.md)（当前 L4，L5 还差的两条已逐条列明）
 - **性能数据**：核心操作基准（wasm/native 两口径）见 [docs/benchmark.md](docs/benchmark.md)，基准工具为 `bench/` 可执行包（`moon run bench --release`）
 - **发布节奏**：功能以次版本发布，修复以补丁版本发布；版本随 mooncakes.io 发布并打 git tag
