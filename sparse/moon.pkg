@@ -1,0 +1,8 @@
+import {
+  "walkzzz/owl_mbt/core",
+  "walkzzz/owl_mbt/ndarray",
+}
+
+// 79 = implicit_impl_as_method：与其余包口径一致
+
+warnings = "-79"

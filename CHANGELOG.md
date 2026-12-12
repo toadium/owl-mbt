@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.3.39] - 2026-12-12
+
+0.4.0 功能线的第二块：**稀疏矩阵（CSR）**。不做专用分解，只把「稀疏结构 → 数值结果」这条
+最常用的路走通，并让不变量由测试与变异点兜住。**本版尚未 `moon publish`，registry 仍是 0.3.2。**
+
+### Added
+
+- **`sparse/` 包：`SparseMatrix`（CSR）**。
+  - `from_triplets`：计数排序建 `indptr`，行内插入排序 + 同列合并，精确 0 项丢弃；
+    形状为负、数组不等长、下标越界一律抛 `InvalidArgument`。
+  - `from_dense` / `to_dense`：只接受 2 维，往返保序。
+  - `matvec`：秩或长度不匹配拒绝；`transpose`：按 (j, i) 重建，结构随值搬运。
+  - `scale`、`get`（行内二分，未命中返回 0.0）、`nnz`、`density`、`row_entries`。
+  - 不变量：`indptr` 单调、行内列号严格递增、`values` 不含 0.0——因此 `nnz` 是真实非零数。
+- **8 个新测试**：合并/排序/丢零、重复项求和、四类构造守卫、稠密往返、matvec 与稠密对拍、
+  转置结构与 matvec、缩放不改原对象、空矩阵与越界。
+- **6 个新变异点** M136–M141（重复项覆盖而非求和、零项残留、行内排序反向、matvec 只留末项、
+  转置未重排、`from_dense` 只留零）：141/141 KILLED。
+
+### Changed
+
+- 测试 895 → **903**；覆盖率 5739/5743 → **5824/5828**（`sparse/sparse.mbt` 85/85 = 100%）。
+- `docs/quality-ledger.json`：`tests_min`、baseline（903 / 5824-5828 / 141）、`version` 同步到 0.3.39。
+- README「尚未移植」里的「稀疏矩阵」收窄为「稀疏矩阵的专用求解器」：CSR 基础已实现，
+  稀疏 LU/Cholesky 仍未做。
+
+### Notes
+
+- 行内合并用插入排序，单行非零数很大时退化为 O(k²)；这是有意的取舍（CSR 的典型行非零数很小），
+  真出现长行再换堆排序。
+- `to_dense` 直接传 `Int` 维度给 `Array[Int32]`，依赖 MoonBit 里 `Int` 与 `Int32` 同型（见 README Q2）。
+- 代码规模口径本轮改为可复算写法：`Get-ChildItem -Recurse -Filter *.mbt` 逐文件取行数求和，
+  不含 `_build`（旧文档的 32,077 行用的是另一套数法，故与 32,180 不可直接相减对比）。
+
 ## [0.3.38] - 2026-12-12
 
 0.4.0 功能线的第一块：把 README 里挂了很久的 **Y0/Y1 第二类贝塞尔函数**补上，并顺手把

@@ -96,6 +96,7 @@ const ASSERTIONS = [
         'algodiff',
         'neural',
         'optimise',
+  'sparse',
         'compute',
         'misc',
         'playground',

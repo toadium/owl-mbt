@@ -1,0 +1,36 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "walkzzz/owl_mbt/sparse"
+
+import {
+  "walkzzz/owl_mbt/ndarray",
+}
+
+// Values
+pub fn from_dense(@ndarray.Ndarray) -> SparseMatrix raise
+
+pub fn from_triplets(Int32, Int32, Array[Int32], Array[Int32], Array[Double]) -> SparseMatrix raise
+
+// Errors
+
+// Types and methods
+pub struct SparseMatrix {
+  rows : Int32
+  cols : Int32
+  indptr : Array[Int32]
+  indices : Array[Int32]
+  values : Array[Double]
+}
+pub fn SparseMatrix::density(Self) -> Double
+pub fn SparseMatrix::get(Self, Int32, Int32) -> Double raise
+pub fn SparseMatrix::matvec(Self, @ndarray.Ndarray) -> @ndarray.Ndarray raise
+pub fn SparseMatrix::nnz(Self) -> Int32
+pub fn SparseMatrix::num_cols(Self) -> Int32
+pub fn SparseMatrix::num_rows(Self) -> Int32
+pub fn SparseMatrix::row_entries(Self, Int32) -> Array[(Int32, Double)] raise
+pub fn SparseMatrix::scale(Self, Double) -> Self
+pub fn SparseMatrix::to_dense(Self) -> @ndarray.Ndarray raise
+pub fn SparseMatrix::transpose(Self) -> Self raise
+
+// Type aliases
+
+// Traits

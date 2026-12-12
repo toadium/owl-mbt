@@ -32,6 +32,7 @@ const CORE_PACKAGES = new Set([
   'ndarray',
   'neural',
   'optimise',
+  'sparse',
   'stats',
 ]);
 

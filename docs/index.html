@@ -7,7 +7,7 @@
   <meta name="description" content="OCaml Owl 的纯 MoonBit 移植：N 维数组、线性代数、自动微分、统计分布。零 C FFI，四后端一致，浏览器内由 WebAssembly 实时计算。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="owl-mbt — 纯 MoonBit 科学计算" />
-  <meta property="og:description" content="N 维数组、线性代数、自动微分、统计分布与神经网络。零 C FFI，895×4 测试全绿，浏览器内 WasmGC 实时计算。" />
+  <meta property="og:description" content="N 维数组、线性代数、自动微分、统计分布与神经网络。零 C FFI，903×4 测试全绿，浏览器内 WasmGC 实时计算。" />
   <meta property="og:url" content="https://toadium.github.io/owl-mbt/" />
   <meta name="twitter:card" content="summary" />
   <meta name="theme-color" content="#0b1020" />
@@ -29,7 +29,7 @@
       <a class="brand" href="#top">
         <span class="brand-mark" aria-hidden="true">Ω</span>
         <span class="brand-name">owl-mbt</span>
-        <span class="brand-ver">v0.3.38</span>
+        <span class="brand-ver">v0.3.39</span>
       </a>
       <nav class="nav" aria-label="主导航">
         <a href="#features">能力</a>
@@ -62,9 +62,9 @@
           <a class="btn ghost" href="#start">快速开始</a>
         </div>
         <ul class="badges" aria-label="项目指标">
-          <li>895 × 4 测试</li>
+          <li>903 × 4 测试</li>
           <li>覆盖率 99.9%</li>
-          <li>变异 135 / 135</li>
+          <li>变异 141 / 141</li>
           <li>LGPL-2.1+</li>
         </ul>
       </div>
@@ -267,7 +267,7 @@
               <span>安装</span>
               <button type="button" class="copy" data-copy-target="cmd-install">复制</button>
             </div>
-            <pre id="cmd-install"><code>moon add walkzzz/owl_mbt@0.3.38</code></pre>
+            <pre id="cmd-install"><code>moon add walkzzz/owl_mbt@0.3.39</code></pre>
           </div>
           <div class="code">
             <div class="code-head">
@@ -359,6 +359,7 @@ let g = @algodiff.grad(f, x)
             <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/optimise/README.md" target="_blank" rel="noreferrer"><code>optimise</code></a></td><td>优化器</td><td><code>lr_adam</code> · <code>minimise_fun</code></td></tr>
             <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/compute/README.md" target="_blank" rel="noreferrer"><code>compute</code></a></td><td>计算图</td><td><code>eval_outputs</code> · <code>get_node_shape</code></td></tr>
             <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/misc/README.md" target="_blank" rel="noreferrer"><code>misc</code></a></td><td>数据结构</td><td><code>make_dataframe</code> · <code>cms_init</code></td></tr>
+            <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/sparse/README.md" target="_blank" rel="noreferrer"><code>sparse</code></a></td><td>稀疏矩阵（CSR）</td><td><code>from_triplets</code> · <code>matvec</code> · <code>transpose</code></td></tr>
             <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/core/README.md" target="_blank" rel="noreferrer"><code>core</code></a></td><td>基础类型 / 常量</td><td><code>OwlError</code> · <code>pi</code> · <code>eps</code></td></tr>
             <tr><td><a class="pkg-link" href="https://github.com/toadium/owl-mbt/blob/main/playground/README.md" target="_blank" rel="noreferrer"><code>playground</code></a></td><td>浏览器导出层</td><td><code>owl_dot4</code> · <code>owl_gamma</code> · <code>owl_kde_pdf</code></td></tr>
           </tbody>
@@ -374,17 +375,17 @@ let g = @algodiff.grad(f, x)
       </div>
 
       <div class="stat-grid">
-        <div class="stat"><strong>895</strong><span>每后端测试</span></div>
-        <div class="stat"><strong>3580</strong><span>四后端合计</span></div>
+        <div class="stat"><strong>903</strong><span>每后端测试</span></div>
+        <div class="stat"><strong>3612</strong><span>四后端合计</span></div>
         <div class="stat"><strong>99.9%</strong><span>核心覆盖率</span></div>
-        <div class="stat"><strong>135 / 135</strong><span>变异点 KILLED</span></div>
+        <div class="stat"><strong>141 / 141</strong><span>变异点 KILLED</span></div>
         <div class="stat"><strong>0</strong><span>编译警告</span></div>
         <div class="stat"><strong>12 KB</strong><span>自包含 wasm</span></div>
       </div>
 
       <div class="quality-notes">
         <p>
-          <strong>覆盖率口径</strong>：core 5739 / 5743 = 99.9%（排除 bench / examples），
+          <strong>覆盖率口径</strong>：core 5824 / 5828 = 99.9%（排除 bench / examples），
           门槛 90%，由 <code>scripts/check_coverage.mjs</code> 实测。
         </p>
         <p>

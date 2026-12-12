@@ -1,17 +1,17 @@
 # AGENTS.md — walkzzz/owl_mbt
 
-MoonBit 科学计算库（Owl/OCaml 的纯 MoonBit 移植，无 C FFI）。主模块 `moon.mod` v0.3.38（0.3.0–0.3.3 为 mooncakes 已发布版本；0.3.3 修复转置形状与缓存失效，0.3.4 为 compute 语义/形状审计与测试缺口补齐，0.3.5 重写转置卷积正反向并修复膨胀卷积核梯度与 reshape 严格校验，0.3.6 统一 NN 反向接口（卷积/池化/上采样）参数校验并清除死代码，0.3.7 修复 ReLU 数组梯度并补 algodiff 差分测试，0.3.8 补 compute 形状推断守卫与直方图错误契约，0.3.9 补 ndarray 复制/打印边界与 linalg 错误契约，0.3.10 补 neural 网络图 API 的参数守卫与输出节点，0.3.11 修复 scani 空操作与逐维索引校验，0.3.12 清除不可达分支并补齐边角分支覆盖，0.3.13 修复广播反向前导维崩溃并递归剥离 relu 掩码，0.3.14 修正非方阵 jacobian 的方向并清除 count-min 死分支，0.3.15 修复 linsolve_lu 一维右端与 Row 空输入崩溃、给 row/rows 加索引守卫，0.3.16 收口谓词/trace/diag 的秩 panic 并正确补齐 svd 零奇异值列，0.3.17 修掉 of_rows/of_cols 用行数当行长并锁定 0×0 契约，0.3.18 重写 draw 的块 gather 并让 one_hot 对越界索引抛错，0.3.19 给切片 spec 补边界校验并修掉零长维度的空缓冲区 panic，0.3.20 给 linalg 八个矩阵入口补秩守卫，0.3.21 给 copy_row_to/copy_col_to 补矩阵与向量秩守卫，0.3.22 给 to_rows/to_cols 补秩守卫并锁定零长形状，0.3.23 给 of_array/of_arrays 补源长度守卫，0.3.24 收口 scani/scan 的轴范围与负数轴语义，0.3.25 给 kendall_tau 补样本等长校验，0.3.26 引入控制卡与缺口台账，0.3.27 把台账里 6 个 undiagnosed 缺口全部下钻到行并补用例，0.3.28 统一 sum_slices/log_sum_exp/softmax 的轴契约并修掉轴越界 panic，0.3.29 把 sum/min/max 与 algodiff.sum 的归约轴收敛到同一套 Int32? 契约并让 compute 求值与形状推断同源，0.3.30 收口 squeeze/expand/concatenate/stack 的形状轴契约并修掉零长输入 panic，0.3.31 对齐 softmax 标量签名并让 transpose/concatenate 的轴与逆置换贯通反向，0.3.32 修掉 tile/repeat 的零负 reps 与 transpose/pad/广播在零长维度上的拷贝越界，0.3.33 修掉零长归约轴的切片数除零并让 min/max 在空轴上拒绝而非返回哨兵，0.3.34 收口隐藏的 13 个覆盖单元：jacobian_prime 的 1-D 承诺、三处不可达 adjoint 通配臂、linalg 四种朝向分支，缺口降到 2 文件 / 4 单元，0.3.35 把 hessian 从"反向套反向"换成解析梯度中心差分并支持 1-D 点，修掉 concat/轴归约体上的静默二阶错误；0.3.36 已发布，PUB1–PUB6 全绿；0.3.37 把《测试系统理论》裁成治理件——状态向量 C1–C7 合取判定 + 成熟度按文件事实自判（L4），拒绝 SLO/DORA/加权健康度；0.3.38 补 Y0/Y1（诺伊曼级数 + 渐近，x>0），并把 J0/J1 的一阶渐近换成与 Y 共用的 P/Q 级数，x=25 处误差 9.7e-8 → 8e-15）。
+MoonBit 科学计算库（Owl/OCaml 的纯 MoonBit 移植，无 C FFI）。主模块 `moon.mod` v0.3.39（0.3.0–0.3.3 为 mooncakes 已发布版本；0.3.3 修复转置形状与缓存失效，0.3.4 为 compute 语义/形状审计与测试缺口补齐，0.3.5 重写转置卷积正反向并修复膨胀卷积核梯度与 reshape 严格校验，0.3.6 统一 NN 反向接口（卷积/池化/上采样）参数校验并清除死代码，0.3.7 修复 ReLU 数组梯度并补 algodiff 差分测试，0.3.8 补 compute 形状推断守卫与直方图错误契约，0.3.9 补 ndarray 复制/打印边界与 linalg 错误契约，0.3.10 补 neural 网络图 API 的参数守卫与输出节点，0.3.11 修复 scani 空操作与逐维索引校验，0.3.12 清除不可达分支并补齐边角分支覆盖，0.3.13 修复广播反向前导维崩溃并递归剥离 relu 掩码，0.3.14 修正非方阵 jacobian 的方向并清除 count-min 死分支，0.3.15 修复 linsolve_lu 一维右端与 Row 空输入崩溃、给 row/rows 加索引守卫，0.3.16 收口谓词/trace/diag 的秩 panic 并正确补齐 svd 零奇异值列，0.3.17 修掉 of_rows/of_cols 用行数当行长并锁定 0×0 契约，0.3.18 重写 draw 的块 gather 并让 one_hot 对越界索引抛错，0.3.19 给切片 spec 补边界校验并修掉零长维度的空缓冲区 panic，0.3.20 给 linalg 八个矩阵入口补秩守卫，0.3.21 给 copy_row_to/copy_col_to 补矩阵与向量秩守卫，0.3.22 给 to_rows/to_cols 补秩守卫并锁定零长形状，0.3.23 给 of_array/of_arrays 补源长度守卫，0.3.24 收口 scani/scan 的轴范围与负数轴语义，0.3.25 给 kendall_tau 补样本等长校验，0.3.26 引入控制卡与缺口台账，0.3.27 把台账里 6 个 undiagnosed 缺口全部下钻到行并补用例，0.3.28 统一 sum_slices/log_sum_exp/softmax 的轴契约并修掉轴越界 panic，0.3.29 把 sum/min/max 与 algodiff.sum 的归约轴收敛到同一套 Int32? 契约并让 compute 求值与形状推断同源，0.3.30 收口 squeeze/expand/concatenate/stack 的形状轴契约并修掉零长输入 panic，0.3.31 对齐 softmax 标量签名并让 transpose/concatenate 的轴与逆置换贯通反向，0.3.32 修掉 tile/repeat 的零负 reps 与 transpose/pad/广播在零长维度上的拷贝越界，0.3.33 修掉零长归约轴的切片数除零并让 min/max 在空轴上拒绝而非返回哨兵，0.3.34 收口隐藏的 13 个覆盖单元：jacobian_prime 的 1-D 承诺、三处不可达 adjoint 通配臂、linalg 四种朝向分支，缺口降到 2 文件 / 4 单元，0.3.35 把 hessian 从"反向套反向"换成解析梯度中心差分并支持 1-D 点，修掉 concat/轴归约体上的静默二阶错误；0.3.36 已发布，PUB1–PUB6 全绿；0.3.37 把《测试系统理论》裁成治理件——状态向量 C1–C7 合取判定 + 成熟度按文件事实自判（L4），拒绝 SLO/DORA/加权健康度；0.3.38 补 Y0/Y1（诺伊曼级数 + 渐近，x>0），并把 J0/J1 的一阶渐近换成与 Y 共用的 P/Q 级数，x=25 处误差 9.7e-8 → 8e-15）；0.3.39 引入 `sparse/`（CSR：三元组/稠密构造、matvec、转置、缩放、回写稠密），测试 903 × 4、变异 141/141）。
 
 ## 构建与验证（完成标准）
 
 - `moon check --deny-warn --target all` — 四后端零警告
-- `moon test --target all` — 895 测试 × 4 后端全绿（native / wasm / wasm-gc / js）
+- `moon test --target all` — 903 测试 × 4 后端全绿（native / wasm / wasm-gc / js）
 - `moon fmt --check` — 格式门禁
 - `node scripts/check_coverage.mjs` — 覆盖率门槛（core ≥ 99.9%，取自 ledger，排除 bench/examples）
-- `node scripts/mutation_test.mjs` — 135 变异点全 KILLED
+- `node scripts/mutation_test.mjs` — 141 变异点全 KILLED
 - `node scripts/check_docs.mjs` — 文档数字断言
 - `node scripts/check_pages.mjs` — 展示页自检（资源 / wasm 导出 / 数值一致性）
-- `node scripts/control_card.mjs --coverage cov.full.txt --tests 895 --mutation 135/135 --docs-failed 0 --pages-checks 62` — 控制卡（阈值 / 传感 / 证据链 / 缺口到期四项对账，见 `docs/control-loop.md`）
+- `node scripts/control_card.mjs --coverage cov.full.txt --tests 903 --mutation 141/141 --docs-failed 0 --pages-checks 62` — 控制卡（阈值 / 传感 / 证据链 / 缺口到期四项对账，见 `docs/control-loop.md`）
 - `node scripts/state_vector.mjs` — 状态向量（硬约束 C1–C7 + 成熟度自判，写 `docs/state-vector.json`，见 `docs/quality-state.md`）
 - `moon run bench --release --target native` — 性能基准 smoke
 
@@ -29,6 +29,7 @@ neural/         # 神经网络层/图/神经元
 optimise/       # 优化器
 compute/        # 计算图（shape/eval/构造）
 misc/           # 数据结构（堆/栈/DataFrame/CountMin/日志）
+sparse/         # 稀疏矩阵（CSR：三元组/稠密构造、matvec、转置、缩放）
 bench/          # 基准可执行包
 examples/       # 可运行示例（ndarray/neural/stats）
 playground/     # 浏览器 WasmGC 导出层（#export_name + pkgtype foreign_library）
@@ -42,9 +43,9 @@ docs/           # 基准/迁移/评估文档 + GitHub Pages 展示页（index.ht
 - **零 C FFI**：全部纯 MoonBit；新增数值算法必须有测试与容差说明。
 - **契约优先**：`pkg.generated.mbti` 入库；公开 API 变化必须更新 CHANGELOG 并（破坏性时）更新迁移指南；CI 严格阻断 drift。
 - **口径可复算**：README/AGENTS/assessment 中的测试数、覆盖率、基准数字必须能被 `scripts/*.mjs` 与 `moon` 命令复算；不确定时以实测为准。
-- **覆盖率门槛**：core ≥ 99.9%（当前实测 5739/5743 = 99.9%，排除 bench/examples/playground）；不得为过门槛而排除被测代码。
+- **覆盖率门槛**：core ≥ 99.9%（当前实测 5824/5828 = 99.9%，排除 bench/examples/playground）；不得为过门槛而排除被测代码。
 - **浏览器导出边界**：`playground/` 只导出 f64 → f64 纯函数（`#export_name` 仅可用于 `pkgtype(kind: "foreign_library")`）；跨语言字符串/数组 ABI 不承诺；页面与 wasm 必须通过 `scripts/check_pages.mjs`。
-- **变异红线**：`scripts/mutation_test.mjs` 必须 135/135 KILLED；新增核心算法应同步增加变异点。
+- **变异红线**：`scripts/mutation_test.mjs` 必须 141/141 KILLED；新增核心算法应同步增加变异点。
 - **缺口红线**：覆盖率缺口只能进 `docs/quality-ledger.json`，且必须带 `owner` 与 `review_by`；台账过期即判失败，不允许把「已知限制」当永久豁免。
 - **已知限制**：README「尚未移植的功能」与 `reviews/` 记录的 P2-P4 项是事实源；不得在文档中宣称已实现而未实现的能力。
 - **发布**：`moon publish` 由维护者执行；发版前必须四目标测试 + 覆盖率 + 变异 + docs 断言全绿，并回写 `moon.mod`/README/CHANGELOG/AGENTS。

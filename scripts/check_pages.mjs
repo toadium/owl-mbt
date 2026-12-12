@@ -88,6 +88,7 @@ const modules = [
   'algodiff',
   'neural',
   'optimise',
+  'sparse',
   'compute',
   'misc',
   'playground',

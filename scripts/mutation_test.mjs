@@ -148,6 +148,12 @@ const MUTATIONS = [
   { id: 'M133', file: 'maths/bessel_y.mbt', old: "    if mag >= prev {", new: "    if mag > 1.0e30 {", desc: "P/Q series runs into the divergent tail instead of stopping at the least term" },
   { id: 'M134', file: 'maths/bessel_y.mbt', old: "let _bessel_y_series_switch : Double = 12.0", new: "let _bessel_y_series_switch : Double = 8.0", desc: "Y switches to the asymptotic branch while it is still at 4e-9" },
   { id: 'M135', file: 'maths/bessel.mbt', old: "let (p, q) = _bessel_pq(ax, 0.0)", new: "let (p, q) = _bessel_pq(ax, 4.0)", desc: "J0 asymptotic uses the nu = 1 coefficients" },
+  { id: 'M136', file: 'sparse/sparse.mbt', old: "      while p < end && idx[p] == col {\n        sum = sum + val[p]", new: "      while p < end && idx[p] == col {\n        sum = val[p]", desc: "duplicate triplets overwrite instead of summing" },
+  { id: 'M137', file: 'sparse/sparse.mbt', old: "      if sum != 0.0 {", new: "      if true {", desc: "cancelled entries stay in the structure as stored zeros" },
+  { id: 'M138', file: 'sparse/sparse.mbt', old: "        while b > start && idx[b - 1] > col {", new: "        while b > start && idx[b - 1] < col {", desc: "row insertion sort orders columns descending" },
+  { id: 'M139', file: 'sparse/sparse.mbt', old: "      acc = acc + self.values[k] * v.data[self.indices[k]]", new: "      acc = self.values[k] * v.data[self.indices[k]]", desc: "matvec keeps only the last term of each row" },
+  { id: 'M140', file: 'sparse/sparse.mbt', old: "      ri.push(self.indices[k])\n      ci.push(i)", new: "      ri.push(i)\n      ci.push(self.indices[k])", desc: "transpose rebuilds the same matrix instead of the transpose" },
+  { id: 'M141', file: 'sparse/sparse.mbt', old: "      if v != 0.0 {", new: "      if v == 0.0 {", desc: "from_dense keeps only the zeros and drops every non-zero" },
 ];
 
 function run() {
