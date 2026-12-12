@@ -25,6 +25,13 @@ registry 仍是 0.3.2。**
 - `docs/quality-ledger.json`：`version` 0.3.35 → 0.3.37（此前落后实际版本两个版本）。
 - `docs/control-loop.md`、`docs/README.md`、`docs/release.md`：同步 12 步清单与状态向量入口。
 
+### Fixed
+
+- **变异测试在 Windows 上少测一个变异体**：`algodiff/ops_arr.mbt` / `ops_arr2.mbt` 的工作区副本是 CRLF，
+  而 M110 的锚点是跨行字符串、按 LF 书写，`split(old)` 得 0 次命中后被计成 SKIPPED——于是本机是
+  128/129、CI（ubuntu）是 129/129，两边长期不一致。现改为匹配前归一化行尾、写回时还原，`ONLY=M110`
+  已由 SKIPPED 转 KILLED。详见 `docs/defects.md` 的 0.3.37 工具链条目。
+
 ### Notes
 
 - 逃逸率在本库没有分母（无线上流量），改用**变异存活率**作代理，并在文档里写明它只覆盖变异点

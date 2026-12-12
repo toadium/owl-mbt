@@ -33,7 +33,7 @@
         "name": "变异存活率",
         "value": 0,
         "unit": "ratio",
-        "source": "ledger.baseline",
+        "source": "docs/mutation-checks.json",
         "limitation": "只覆盖变异点代表的缺陷族（守卫/边界/轴语义），不等于真实逃逸；不得单独作为放行依据"
       }
     },
@@ -88,8 +88,8 @@
       "desc": "变异分数 = 1（survived / skipped 均算失败）",
       "ok": true,
       "actual": "129/129",
-      "source": "ledger.baseline",
-      "verified": false
+      "source": "docs/mutation-checks.json",
+      "verified": true
     },
     {
       "id": "C4",
@@ -144,7 +144,7 @@
     ]
   },
   "verdict": "PASS",
-  "verdict_note": "硬约束全过，但 C3 缺传感器（未验证，不得当作已通过）",
+  "verdict_note": "硬约束全过且传感器齐备",
   "provenance": {
     "read": [
       "moon.mod",
@@ -152,6 +152,7 @@
       "cov.full.txt",
       "docs/docs-checks.json",
       "docs/pages-checks.json",
+      "docs/mutation-checks.json",
       "scripts/check_release_ready.mjs",
       ".github/workflows/ci.yml"
     ],

@@ -1,7 +1,7 @@
 # 质量状态向量：把《测试系统理论》裁剪到 owl_mbt
 
 > 分工：`docs/control-loop.md` 回答「闭环怎么接」（四层职责、控制卡五指标、缺口台账）；本文回答「状态怎么读、定律怎么验、成熟度怎么判」。
-> 机器可读：`docs/state-vector.json`（快照）· 执行器：`scripts/state_vector.mjs` · 传感器：`docs/coverage.json`、`docs/docs-checks.json`、`docs/pages-checks.json`、`docs/quality-ledger.json`。
+> 机器可读：`docs/state-vector.json`（快照）· 执行器：`scripts/state_vector.mjs` · 传感器：`docs/coverage.json`、`docs/mutation-checks.json`、`docs/docs-checks.json`、`docs/pages-checks.json`、`docs/quality-ledger.json`。
 > 原则与 `control-loop.md` 一致：**能被观测、能被比较、能改变动作的条目才进门禁；不能改变决策的数字只写文档，不写成红线。**
 
 ## 1 裁剪边界：三类结论

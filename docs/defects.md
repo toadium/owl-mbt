@@ -546,3 +546,16 @@
 本轮的归纳：**"库能跑"和"能发布"是两条链**。888 测试 × 4、129 变异、99.9% 覆盖都只能证明第一条；
 0.3.2 停在 registry 上 34 个版本，证明第二条一直没人看。第二条的每一环（覆盖率口径、复杂度、
 包内容、registry 状态）都必须有自己的判据，否则它只会以"发布那天才发现"的形式存在。
+
+## 0.3.37 工具链缺陷（变异锚点被行尾静默跳过，Windows 上的 128/129 假象）
+
+| 项 | 内容 |
+| --- | --- |
+| 来源 | 0.3.37 首次在 Windows 上全量跑变异：128 KILLED / 0 SURVIVED / **1 SKIPPED** |
+| 现象 | 汇总打印 `skipped=1`，`129/129` 不成立；同一份代码在 CI（ubuntu）一直是 129/129，两边结论不一致而没人发现 |
+| 最小复现 | `node scripts/mutation_test.mjs` → `M110: SKIPPED (occurrences=0)`；`git ls-files --eol algodiff/ops_arr2.mbt` 显示 `i/lf w/crlf` |
+| 根因 | 工作区里 `algodiff/ops_arr.mbt` / `ops_arr2.mbt` 是 CRLF（`core.autocrlf=true` 签出的副本），而 M110 的锚点是跨行字符串、按 LF 书写；`original.split(old)` 因行尾不一致得到 0 次命中。脚本把「锚点找不到」计成 SKIPPED 而不是错误，于是 Windows 上长期少测一个变异体 |
+| 修复 | 匹配前把文件内容按实际行尾归一化（`\r\n`→`\n`），写回时还原成原行尾；`ONLY=...` 单点调试不再写快照，避免 1/1 污染 C3 口径 |
+| 回归 | `ONLY=M110` 由 SKIPPED 转 KILLED；全量重跑 129/129，快照 `docs/mutation-checks.json` 带 `version: 0.3.37` |
+| 状态 | 已修复，常绿 |
+| 教训 | 「被跳过」与「被杀死」在汇总里只差一个数字，含义却相反：前者意味着这条性质**根本没被检验**。锚点类工具必须把 occurrences=0 单独报成「锚点失效」，并让 CI 与本机用同一套行尾假设 |
