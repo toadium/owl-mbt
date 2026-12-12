@@ -200,23 +200,26 @@ for (const r of results) console.log(r);
 console.log('=== mutation summary ===');
 console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${SELECTED.length}`);
 // 写机读快照，供 scripts/state_vector.mjs 当传感器用（带版本号，跨版本复用会被判 stale）
-writeFileSync(
-  join(ROOT, 'docs/mutation-checks.json'),
-  JSON.stringify(
-    {
-      schema: 'mutation-checks@1',
-      version: /version\s*=\s*"([^"]+)"/.exec(readFileSync(join(ROOT, 'moon.mod'), 'utf8'))?.[1] ?? '',
-      killed,
-      survived,
-      skipped,
-      total: SELECTED.length,
-      ok: survived === 0 && skipped === 0,
-    },
-    null,
-    2,
-  ) + '\n',
-  'utf8',
-);
+// 只允许全量跑写快照：ONLY=... 的单点调试写进去会变成 1/1，污染 C3 的口径
+if (ONLY.length === 0) {
+  writeFileSync(
+    join(ROOT, 'docs/mutation-checks.json'),
+    JSON.stringify(
+      {
+        schema: 'mutation-checks@1',
+        version: /version\s*=\s*"([^"]+)"/.exec(readFileSync(join(ROOT, 'moon.mod'), 'utf8'))?.[1] ?? '',
+        killed,
+        survived,
+        skipped,
+        total: SELECTED.length,
+        ok: survived === 0 && skipped === 0,
+      },
+      null,
+      2,
+    ) + '\n',
+    'utf8',
+  );
+}
 if (finalCode !== 0) {
   console.error('WARNING: baseline failing after restore — manual check needed');
   process.exit(1);
