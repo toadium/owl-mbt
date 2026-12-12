@@ -8,7 +8,7 @@ MoonBit 科学计算库（Owl/OCaml 的纯 MoonBit 移植，无 C FFI）。主�
 - `moon test --target all` — 895 测试 × 4 后端全绿（native / wasm / wasm-gc / js）
 - `moon fmt --check` — 格式门禁
 - `node scripts/check_coverage.mjs` — 覆盖率门槛（core ≥ 99.9%，取自 ledger，排除 bench/examples）
-- `node scripts/mutation_test.mjs` — 129 变异点全 KILLED
+- `node scripts/mutation_test.mjs` — 135 变异点全 KILLED
 - `node scripts/check_docs.mjs` — 文档数字断言
 - `node scripts/check_pages.mjs` — 展示页自检（资源 / wasm 导出 / 数值一致性）
 - `node scripts/control_card.mjs --coverage cov.full.txt --tests 895 --mutation 135/135 --docs-failed 0 --pages-checks 62` — 控制卡（阈值 / 传感 / 证据链 / 缺口到期四项对账，见 `docs/control-loop.md`）
