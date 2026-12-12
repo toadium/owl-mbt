@@ -176,16 +176,22 @@ let skipped = 0;
 const results = [];
 for (const m of SELECTED) {
   const p = join(ROOT, m.file);
-  const original = readFileSync(p, 'utf8');
+  const raw = readFileSync(p, 'utf8');
+  // Windows 上部分源文件是 CRLF（core.autocrlf=true 签出的副本），而锚点用 LF 书写。
+  // 先归一化再匹配，否则多行锚点会因为行尾不一致得到 occurrences=0 而被静默跳过——
+  // 那会让「129/129」在 Windows 上实际变成 128/129 且看不出原因。
+  const crlf = raw.includes('\r\n');
+  const original = crlf ? raw.replace(/\r\n/g, '\n') : raw;
+  const toDisk = (text) => (crlf ? text.replace(/\n/g, '\r\n') : text);
   const hits = original.split(m.old).length - 1;
   if (hits !== 1) {
     skipped++;
     results.push(`${m.id}: SKIPPED (occurrences=${hits}) — ${m.desc}`);
     continue;
   }
-  writeFileSync(p, original.replace(m.old, m.new), 'utf8');
+  writeFileSync(p, toDisk(original.replace(m.old, m.new)), 'utf8');
   const code = run();
-  writeFileSync(p, original, 'utf8');
+  writeFileSync(p, toDisk(original), 'utf8');
   if (code === 0) {
     survived++;
     results.push(`${m.id}: SURVIVED — ${m.desc}`);
