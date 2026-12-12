@@ -1,0 +1,36 @@
+{
+  "schema": "docs-checks@1",
+  "total": 7,
+  "failed": 0,
+  "ok": true,
+  "results": [
+    {
+      "id": "A1",
+      "ok": true
+    },
+    {
+      "id": "A2",
+      "ok": true
+    },
+    {
+      "id": "A3",
+      "ok": true
+    },
+    {
+      "id": "A4",
+      "ok": true
+    },
+    {
+      "id": "A5",
+      "ok": true
+    },
+    {
+      "id": "A6",
+      "ok": true
+    },
+    {
+      "id": "A7",
+      "ok": true
+    }
+  ]
+}

@@ -11,7 +11,7 @@ node scripts/check_release_ready.mjs --skip-slow # 快步骤，约 3 分钟
 node scripts/check_release_ready.mjs --online    # 额外验 registry（发布之后跑）
 ```
 
-11 步按顺序执行，任何一步红就整体红：
+12 步按顺序执行，任何一步红就整体红：
 
 | # | 步骤 | 判据 | 失败意味着 |
 | --- | --- | --- | --- |
@@ -22,12 +22,13 @@ node scripts/check_release_ready.mjs --online    # 额外验 registry（发布�
 | 5 | `node scripts/check_package.mjs` | PKG1–PKG9 | 包缺文件、混进 `_build`、带 BOM、超体量 |
 | 6 | `node scripts/check_coverage.mjs` | 聚合 ≥ 99.9% 且 covered ≥ baseline | 有分支没被测到 |
 | 7 | `node scripts/control_card.mjs --coverage cov.full.txt` | 台账、缺口、基线三方一致 | 台账数字与实测漂移 |
-| 8 | `node scripts/check_coverage_matrix.mjs` | 四后端逐文件 100%（例外须登记） | 某后端走了没测到的分支 |
-| 9 | `node scripts/check_perf.mjs` | 7 条比值 + 1 条条目数 | 复杂度退化，或基准被优化掉 |
-| 10 | `node scripts/mutation_test.mjs` | 129/129 KILLED | 有变异体存活 = 测试没抓住 |
-| 11 | `node scripts/verify_published.mjs` | PUB1–PUB6 | registry 上没有这个版本（发布前**必然红**） |
+| 8 | `node scripts/state_vector.mjs` | C1–C7 全过，成熟度可判 | 状态向量与台账/传感器不一致 |
+| 9 | `node scripts/check_coverage_matrix.mjs` | 四后端逐文件 100%（例外须登记） | 某后端走了没测到的分支 |
+| 10 | `node scripts/check_perf.mjs` | 7 条比值 + 1 条条目数 | 复杂度退化，或基准被优化掉 |
+| 11 | `node scripts/mutation_test.mjs` | 129/129 KILLED | 有变异体存活 = 测试没抓住 |
+| 12 | `node scripts/verify_published.mjs` | PUB1–PUB6 | registry 上没有这个版本（发布前**必然红**） |
 
-第 11 步在发布前一定是红的——这是设计，不是故障。它红就是在提醒"这个版本还装不到"。
+第 12 步在发布前一定是红的——这是设计，不是故障。它红就是在提醒"这个版本还装不到"。
 
 ## 2. 发布流程
 

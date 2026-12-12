@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.3.37] - 2026-12-12
+
+本轮没有库代码改动：把《测试系统理论》里**能落地、能复算**的部分裁成治理件，其余
+（SLO / DORA / 加权健康度 H / 变更覆盖率）明确拒绝并给出理由。**本版尚未 `moon publish`，
+registry 仍是 0.3.2。**
+
+### Added
+
+- **状态向量** `scripts/state_vector.mjs` + `docs/state-vector.json`：硬约束 C1–C7（测试数 /
+  覆盖率 / 变异 / 文档断言 / 展示页 / 缺口到期 / 证据链）合取判定，成熟度按文件事实自判
+  （当前 L4 闭环型）。输出**不含时间戳**，可逐字节 diff，用来证明"这一轮有没有改变动作"。
+- **理论裁剪文档** `docs/quality-state.md`：状态向量 7 个分量的可得性、七条支配定律的本地证据
+  与反例、三类控制的执行器、六种失效模式的传感覆盖、成熟度分级（L4；L5 还差"质量可预测"
+  与"测试组合自优化"两条，故障注入已由每周定时变异满足）。被拒绝的条目逐条写理由，
+  不留"以后再做"的模糊豁免。
+- **机读传感器** `docs/docs-checks.json` / `docs/pages-checks.json`：`check_docs` / `check_pages`
+  结束时写快照（失败也写，避免留下陈旧 PASS），供状态向量读取，不再靠人工把 62、0 这些数字
+  抄进命令行。
+
+### Changed
+
+- `scripts/check_release_ready.mjs`：发布清单 11 步 → 12 步，新增 `state`（依赖 `ledger`）。
+- `docs/quality-ledger.json`：`version` 0.3.35 → 0.3.37（此前落后实际版本两个版本）。
+- `docs/control-loop.md`、`docs/README.md`、`docs/release.md`：同步 12 步清单与状态向量入口。
+
+### Notes
+
+- 逃逸率在本库没有分母（无线上流量），改用**变异存活率**作代理，并在文档里写明它只覆盖变异点
+  代表的缺陷族、不得单独作为放行依据。
+- 变更覆盖率被拒：MoonBit 覆盖率报告只到单元级聚合，`--enable-coverage` 无 per-test 归因，
+  强行计算是伪精度。
+
 ## [0.3.36] - 2026-12-09
 
 本版没有库代码改动：把 astrolabe 上已经跑通的那套"可发布性"门禁搬到 owl-mbt，并补掉 0.3.35

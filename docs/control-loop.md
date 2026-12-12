@@ -3,6 +3,7 @@
 > 本文把「工程控制论 → 软件全生命周期」的框架裁剪到 `walkzzz/owl_mbt` 这一具体对象上：一个无线上流量、无 SLO、以库形式交付的纯 MoonBit 科学计算库。裁剪的原则来自迁移报告第八章：只采用 A 类（可形式化同构）与 B 类（结构同构）的结论，拒绝把控制论当质量证明或装饰性隐喻。
 >
 > 配套机器可读文件：`docs/quality-ledger.json`（目标、基线、缺口台账）；配套执行器：`scripts/control_card.mjs`。
+> 状态怎么读、七条定律在本仓库怎么验、成熟度怎么判，见 [`docs/quality-state.md`](quality-state.md)（状态向量快照 `docs/state-vector.json`，执行器 `scripts/state_vector.mjs`）。
 
 ## 1. 迁移边界：本仓库接受什么、拒绝什么
 
@@ -109,7 +110,7 @@ node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129
 2. 复现：写临时探针，panic 会 abort 进程，是最强信号；
 3. 修实现：先加守卫（秩 / 长度 / 轴号），再写算法；
 4. 锁回归：正式用例 + 变异点；
-5. 跑全量门禁：`check` → `fmt` → `test --target all` → `check_coverage` → `mutation_test` → `check_docs` → `check_pages` → `control_card`；
+5. 跑全量门禁：`check` → `fmt` → `test --target all` → `check_coverage` → `mutation_test` → `check_docs` → `check_pages` → `control_card` → `state_vector`；
 6. 更新台账与文档：实测数字回写，缺口台账增删并给 `review_by`；
 7. 提交推送，`moon publish` 留给维护者。
 

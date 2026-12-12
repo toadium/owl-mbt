@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.3.35",
+  "version": "0.3.37",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
     "tests_min": 888,

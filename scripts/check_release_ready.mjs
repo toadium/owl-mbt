@@ -37,6 +37,7 @@ const STEPS = [
   { id: 'covmatrix', desc: '四后端覆盖率矩阵（逐文件 100%，例外须登记）', cmd: ['node', 'scripts/check_coverage_matrix.mjs'], slow: true },
   { id: 'perf', desc: '性能门禁（同轮比值 + 数量级上限）', cmd: ['node', 'scripts/check_perf.mjs'], slow: true },
   { id: 'mutation', desc: '变异测试（129 个变异体必须全杀）', cmd: ['node', 'scripts/mutation_test.mjs'], slow: true },
+  { id: 'state', desc: '状态向量快照（硬约束 C1–C7 + 成熟度自判）', cmd: ['node', 'scripts/state_vector.mjs'] },
   { id: 'published', desc: '发布后验证 PUB1–PUB6（registry 上真有这个版本）', cmd: ['node', 'scripts/verify_published.mjs'], online: true },
 ];
 

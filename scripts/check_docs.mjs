@@ -5,7 +5,7 @@
 // 用法：node scripts/check_docs.mjs
 // 退出码：全绿 0；任一断言失败 1。
 
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
@@ -161,5 +161,21 @@ for (const a of ASSERTIONS) {
   }
 }
 const failed = results.filter((r) => !r.ok).length;
+// 写机读快照，供 scripts/state_vector.mjs 当传感器用（失败也写，避免留下陈旧 PASS）
+await writeFile(
+  path.join(ROOT, 'docs/docs-checks.json'),
+  JSON.stringify(
+    {
+      schema: 'docs-checks@1',
+      total: results.length,
+      failed,
+      ok: failed === 0,
+      results: results.map((r) => ({ id: r.id, ok: r.ok, ...(r.fail ? { fail: r.fail } : {}) })),
+    },
+    null,
+    2,
+  ) + '\n',
+  'utf8',
+);
 console.log(JSON.stringify({ schema: 'check_docs@1', total: results.length, failed, results }, null, 2));
 process.exit(failed === 0 ? 0 : 1);

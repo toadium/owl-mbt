@@ -84,6 +84,8 @@ jobs:
         run: node scripts/check_coverage.mjs --cov-out cov.full.txt
       - name: Control card (ledger vs 传感器)
         run: node scripts/control_card.mjs --coverage cov.full.txt --tests "$(node -p "require('./docs/coverage.json').tests")"
+      - name: State vector (C1–C7 + 成熟度自判)
+        run: node scripts/state_vector.mjs
 
   coverage-matrix:
     name: coverage matrix (4 后端, 逐文件 100%)

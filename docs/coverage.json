@@ -1,6 +1,6 @@
 {
   "schema": "coverage@1",
-  "updated": "2026-12-09",
+  "updated": "2026-12-12",
   "backend": "native",
   "tests": 888,
   "failed": 0,

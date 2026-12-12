@@ -14,11 +14,21 @@
 | 变异测试 | **129 / 129 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **7 / 7** | `node scripts/check_docs.mjs` |
 | 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129/129 --docs-failed 0 --pages-checks 62` |
+| 状态向量 | **PASS · 成熟度 L4（闭环型）**，C1–C7 全过 | `node scripts/state_vector.mjs` |
 | 基准 | `bench/` 18 组（native release，含 5 组同族尺寸对） | `moon run bench --release --target native` |
-| 打包 | **253 条目 / 524.5 KB 压缩 / 1820.8 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
+| 打包 | **268 条目 / 567.1 KB 压缩 / 1914.9 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
 | 性能门禁 | **8 判据 / 18 基准 PASS** | `node scripts/check_perf.mjs` |
 | registry | **0.3.2（落后 34 个版本，PUB2/3/6 红）** | `node scripts/verify_published.mjs` |
-| 版本 | `moon.mod` 0.3.36（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.37（license LGPL-2.1-or-later） | — |
+
+## 本轮（0.3.37，状态向量：把《测试系统理论》裁成可复算的治理件）
+
+1. **状态向量落地**：`scripts/state_vector.mjs` 输出 `docs/state-vector.json`，C1–C7 合取判定 + 成熟度按文件事实自判。本轮实测 C1 = 888、C2 = 5690/5694 = 99.93%、C3 = 129/129（沿用台账基线，本轮未重跑变异，标记为未验证）、C4 = 0、C5 = 62、C6 = 2 文件 / 4 单元未到期、C7 = 4 vs 4 自洽，成熟度判为 **L4 闭环型**（L5 还差"质量可预测"与"测试组合自优化"）。
+2. **明确拒绝三项**：变更覆盖率（MoonBit 覆盖报告无 per-test 归因，算出来是伪精度）、逃逸率（无线上分母，改用变异存活率代理并标注只覆盖变异点缺陷族）、加权健康度 H（权重不可辩护，且高覆盖会补偿掉变异存活信号；改用偏序 + 硬约束合取）。
+3. **证据链闭合**：`check_docs` / `check_pages` 结束时写 `docs/docs-checks.json` / `docs/pages-checks.json`（失败也写），状态向量不再靠人工把 0 与 62 抄进命令行。
+4. **发布清单 11 步 → 12 步**：`check_release_ready` 新增 `state`（依赖 `ledger`），`docs/release.md` 与 `docs/README.md` 同步。
+5. **台账版本修正**：`docs/quality-ledger.json` 的 `version` 从 0.3.35 修正到 0.3.37（此前落后实际版本两个版本，属"台账自述与实际不符"）。
+6. **反馈时延实测**：`check --deny-warn --target all` 7.4 s、`test --target all` 17.8 s（增量）/ 35.9 s（冷启动）、变异 45–50 min。变异不放进日常循环的依据写进 `docs/quality-state.md` §5。
 
 ## 本轮（0.3.36，可发布性：把 astrolabe 的那套门禁搬到 owl-mbt）
 

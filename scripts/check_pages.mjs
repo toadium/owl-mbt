@@ -2,7 +2,7 @@
 // 展示页自检：静态资源 + wasm 导出 + 数值一致性（与 native 断言一致）。
 // Pages self-check: static assets, wasm exports, and numeric parity.
 
-import { readFileSync, existsSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, copyFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -17,6 +17,16 @@ function check(name, ok, detail) {
   checks += 1;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   if (!ok) failures++;
+}
+
+// 写机读快照，供 scripts/state_vector.mjs 当传感器用（失败也写，避免留下陈旧 PASS）
+function finish(code) {
+  writeFileSync(
+    join(ROOT, 'docs/pages-checks.json'),
+    JSON.stringify({ schema: 'pages-checks@1', checks, failures, ok: failures === 0 }, null, 2) + '\n',
+    'utf8',
+  );
+  process.exit(code);
 }
 
 // 1. static assets
@@ -172,7 +182,7 @@ if (existsSync(WASM_BUILD)) {
 check('docs/playground.wasm exists', existsSync(WASM_DOCS));
 
 if (!existsSync(WASM_DOCS)) {
-  process.exit(1);
+  finish(1);
 }
 
 // 3. instantiate + exports（WasmGC 需要 Node 22+ 或现代浏览器）
@@ -187,7 +197,7 @@ try {
     `${error.message} — 需要 Node 22+ 或 Chrome 119+ / Firefox 120+ / Safari 18+`,
   );
   console.log(`\n=== pages check: FAIL (1) · ${checks} checks ===`);
-  process.exit(1);
+  finish(1);
 }
 const imports = WebAssembly.Module.imports(mod);
 check('wasm has no imports (self-contained)', imports.length === 0, `imports=${imports.length}`);
@@ -206,4 +216,4 @@ check('j0(2) = 0.2238907791', near(exports.owl_j0(2), 0.2238907791, 1e-6));
 check('kde_pdf positive', exports.owl_kde_pdf(2.0, 1.0, 2.0, 3.0, 5.0) > 0);
 
 console.log(`\n=== pages check: ${failures === 0 ? 'PASS' : `FAIL (${failures})`} · ${checks} checks ===`);
-if (failures > 0) process.exit(1);
+finish(failures > 0 ? 1 : 0);

@@ -1,0 +1,160 @@
+{
+  "schema": "state-vector@1",
+  "name": "walkzzz/owl_mbt",
+  "version": "0.3.37",
+  "components": {
+    "p": {
+      "name": "测试通过率",
+      "kind": "leading",
+      "value": 1,
+      "unit": "ratio",
+      "source": "docs/coverage.json",
+      "note": "恒为 1 是门禁的结果，不是信息量；本仓库只用它做布尔判据"
+    },
+    "c_delta": {
+      "name": "变更覆盖率",
+      "kind": "leading",
+      "available": false,
+      "reason": "MoonBit 覆盖率报告只给单元级聚合，moon test --enable-coverage 无 per-test 归因，无法把覆盖落到 diff；强行计算是伪精度",
+      "substitute": "评审项：新增分支必须带对应用例与变异点（defects.md 模板强制）"
+    },
+    "d": {
+      "name": "缺陷密度",
+      "kind": "lagging",
+      "available": false,
+      "reason": "单人维护、样本少、分母（代码行）稳定，千行缺陷数没有统计意义；台账条目数只做记录"
+    },
+    "e": {
+      "name": "缺陷逃逸率",
+      "kind": "lagging",
+      "available": false,
+      "reason": "本库无线上流量，逃逸率的分母（上线后缺陷总数）不存在",
+      "proxy": {
+        "name": "变异存活率",
+        "value": 0,
+        "unit": "ratio",
+        "source": "ledger.baseline",
+        "limitation": "只覆盖变异点代表的缺陷族（守卫/边界/轴语义），不等于真实逃逸；不得单独作为放行依据"
+      }
+    },
+    "tau": {
+      "name": "缺陷平均修复时长",
+      "kind": "lagging",
+      "available": false,
+      "reason": "无 issue 时间戳流水；以 defects.md 里「登记 → 回归锁定」的版本间隔近似，仅记录"
+    },
+    "t_fb": {
+      "name": "反馈时长",
+      "kind": "leading",
+      "value_ms": null,
+      "unit": "ms",
+      "source": "unavailable",
+      "note": "不设红线：本机与 GitHub runner 实测差约 10 倍（与 perf 门禁同一教训），只做趋势记录"
+    },
+    "f": {
+      "name": "不稳定用例率",
+      "kind": "noise",
+      "value": null,
+      "unit": "ratio",
+      "source": "unavailable",
+      "note": "四后端同源、PRNG 测试固定种子，历史未见 flaky；变异体的 SKIPPED 视为失败（mutation 门禁已覆盖）"
+    }
+  },
+  "gaps": {
+    "files": 2,
+    "uncovered_units": 4,
+    "expired": [],
+    "undated": []
+  },
+  "constraints": [
+    {
+      "id": "C1",
+      "desc": "每后端测试数 ≥ 888 且不低于基线 888",
+      "ok": true,
+      "actual": 888,
+      "source": "docs/coverage.json",
+      "verified": true
+    },
+    {
+      "id": "C2",
+      "desc": "核心覆盖率 ≥ 99.9% 且不低于基线 5690/5694",
+      "ok": true,
+      "actual": "5690/5694 = 99.93%",
+      "source": "cov.full.txt",
+      "verified": true
+    },
+    {
+      "id": "C3",
+      "desc": "变异分数 = 1（survived / skipped 均算失败）",
+      "ok": true,
+      "actual": "129/129",
+      "source": "ledger.baseline",
+      "verified": false
+    },
+    {
+      "id": "C4",
+      "desc": "文档断言失败数 ≤ 0",
+      "ok": true,
+      "actual": 0,
+      "source": "docs/docs-checks.json",
+      "verified": true
+    },
+    {
+      "id": "C5",
+      "desc": "展示页自检 ≥ 62 项",
+      "ok": true,
+      "actual": 62,
+      "source": "docs/pages-checks.json",
+      "verified": true
+    },
+    {
+      "id": "C6",
+      "desc": "缺口全部带 review_by 且未到期",
+      "ok": true,
+      "actual": "2 files / 4 units",
+      "source": "docs/quality-ledger.json",
+      "verified": true
+    },
+    {
+      "id": "C7",
+      "desc": "证据链自洽：缺口单元之和 = 基线蕴含的未覆盖单元",
+      "ok": true,
+      "actual": "4 vs 4",
+      "source": "docs/quality-ledger.json + cov.full.txt",
+      "verified": true
+    }
+  ],
+  "maturity": {
+    "level": 4,
+    "name": "闭环型",
+    "evidence": [
+      "L2: docs/control-loop.md（分层规范）+ docs/quality-ledger.json（准入准出判据）",
+      "L3: CI 接线 check_coverage.mjs + mutation_test.mjs（度量可见且有基础门禁）",
+      "L4: control_card（台账对账）+ check_release_ready（固定清单）+ state_vector（状态快照），缺口全部带 review_by"
+    ],
+    "to_next": [
+      {
+        "item": "质量可预测",
+        "how_to_verify": "存在 docs/quality-forecast.json：用历史版本缺陷/缺口趋势预测下一版本，并与实测对账"
+      },
+      {
+        "item": "测试组合自主优化",
+        "how_to_verify": "门禁能依据风险自动调整执行集（如按 diff 选回归集），且选择结果可被审计"
+      }
+    ]
+  },
+  "verdict": "PASS",
+  "verdict_note": "硬约束全过，但 C3 缺传感器（未验证，不得当作已通过）",
+  "provenance": {
+    "read": [
+      "moon.mod",
+      "docs/quality-ledger.json",
+      "cov.full.txt",
+      "docs/docs-checks.json",
+      "docs/pages-checks.json",
+      "scripts/check_release_ready.mjs",
+      ".github/workflows/ci.yml"
+    ],
+    "note": "本脚本不执行 moon 命令；传感器由 check_coverage / check_docs / check_pages / mutation_test 提供"
+  }
+}
