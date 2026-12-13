@@ -1,13 +1,13 @@
 # sparse
 
-稀疏矩阵（CSR）：三元组/稠密构造、矩阵乘法、matvec、转置、缩放、回写稠密。
+稀疏矩阵（CSR）：三元组/稠密构造、矩阵乘法、matvec、转置、缩放、三角求解、共轭梯度、回写稠密。
 
 [← 返回总览](../README.md)
 
 ## 安装
 
 ```bash
-moon add walkzzz/owl_mbt@0.3.40
+moon add walkzzz/owl_mbt@0.3.41
 ```
 
 ```moonbit
@@ -26,6 +26,8 @@ import {
 | `matmul(a, b)` | 稀疏 × 稀疏，逐行累加；乘积中抵消为 0 的位置不落结构 |
 | `matmul_dense(a, x)` | 稀疏 × 稠密（2 维），要求 `x` 的行数等于 `a` 的列数 |
 | `matvec(a, v)` | 稀疏矩阵 × 稠密向量，长度不匹配拒绝 |
+| `solve_triangular(a, b, lower, unit_diag)` | 三角求解（前代/后代）；非三角结构或缺对角项拒绝 |
+| `cg(a, b, tol, max_iter)` | 共轭梯度，只承诺对称正定；`pAp <= 0` 与不收敛均抛错 |
 | `transpose(a)` | 转置，非零结构随值搬运 |
 | `scale(a, k)` | 按标量缩放，返回新对象 |
 | `get(a, i, j)` | 取单个元素，行内二分；未命中返回 `0.0` |
@@ -49,6 +51,17 @@ let y = @sparse.matvec(a, @ndarray.of_array([1.0, 2.0, 3.0], [3]))
 let c = @sparse.to_dense(@sparse.matmul(a, a))       // a·a，3×3 稠密矩阵
 let d = @sparse.matmul_dense(a, @ndarray.of_arrays([[1.0], [2.0], [3.0]]))
 let back = @sparse.to_dense(@sparse.transpose(a))   // 3×3 稠密矩阵
+
+// 三角求解：[[1,0],[3,2]] x = [1, 8] → x = [-1, 5.5]
+let l = @sparse.from_triplets(2, 2, [0, 1, 1], [0, 0, 1], [1.0, 3.0, 2.0])
+let xt = @sparse.solve_triangular(l, @ndarray.of_array([1.0, 8.0], [2]), true, false)
+
+// 共轭梯度：三对角 SPD，tol = 1e-12
+let spd = @sparse.from_triplets(
+  3, 3, [0, 0, 1, 1, 1, 2, 2], [0, 1, 0, 1, 2, 1, 2],
+  [4.0, -1.0, -1.0, 4.0, -1.0, -1.0, 4.0],
+)
+let xs = @sparse.cg(spd, @ndarray.of_array([1.0, 1.0, 1.0], [3]), 1.0e-12, 100)
 ```
 
 ## 行为说明
@@ -60,7 +73,11 @@ let back = @sparse.to_dense(@sparse.transpose(a))   // 3×3 稠密矩阵
   一律抛 `InvalidArgument`，不做静默截断。
 - 行内合并用插入排序：单行非零数很大时退化为 O(k²)。CSR 的典型行非零数很小，
   真出现长行再换堆排序。
-- 不提供稀疏 LU/Cholesky 等专用分解（README「尚未移植」仍有记录）。
+- `solve_triangular` 要求结构上真的是三角：下三角遇 `j > i`、上三角遇 `j < i` 抛错，
+  不静默忽略；非 `unit_diag` 时对角项必须存在（构造不变量已保证不会存 0.0，故只查存在性）。
+- `cg` 只承诺对称正定：`pAp <= 0` 立刻抛错，`max_iter` 次不收敛也抛错（带残差）；
+  `tol` 必须为正有限值。非对称或不定系统请 `to_dense` + `@linalg.linsolve_lu`。
+- 不提供稀疏 LU/Cholesky 等专用分解（README「尚未移植」仍有记录；需要时 `to_dense` + `linsolve_lu`）。
 
 ## 相关
 

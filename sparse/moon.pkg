@@ -5,4 +5,8 @@ import {
 
 // 79 = implicit_impl_as_method：与其余包口径一致
 
+import {
+  "walkzzz/owl_mbt/linalg",
+} for "wbtest"
+
 warnings = "-79"

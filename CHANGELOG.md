@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.3.41] - 2026-12-13
+
+0.4.0 功能线：**稀疏求解器**。三角求解走前代/后代，一般 SPD 系统走共轭梯度；
+两者都只承诺能证明的边界，不硬撑成通用解算器。**本版尚未 `moon publish`，registry 仍是 0.3.2。**
+
+### Added
+
+- **`SparseMatrix::solve_triangular(b, lower, unit_diag)`**：解 `A x = b`，`A` 为 `n × n`
+  三角阵。`lower=true` 前代、`false` 后代；`unit_diag=true` 时对角按 1 处理，既不读存储值
+  也不要求对角存在。下三角里出现 `j > i`、上三角里出现 `j < i` 抛 `InvalidArgument`，
+  不静默忽略（忽略会返回不报错的错误解）。
+- **`SparseMatrix::cg(b, tol, max_iter)`**：共轭梯度，零初值。停止判据
+  `||r||₂ <= tol * max(1, ||b||₂)`；零右端直接返回零解（0 次迭代）；`pAp <= 0` 抛错；
+  `max_iter` 次后不收敛抛错，信息带迭代次数与残差。非对称系统请 `to_dense` + `linsolve_lu`。
+- **4 个新测试**：上下三角对拍稠密解、`unit_diag`（含上三角）、五项守卫、CG 三对角 SPD
+  对拍稠密解 + 零右端 + 不定矩阵 + `max_iter=0` + 坏容差；`sparse/moon.pkg` 为 `wbtest`
+  引入 `linalg` 仅用于对拍。
+- **6 个新变异点** M148–M153（三角守卫放宽一格、后代索引反向、`alpha` 乘除互换、
+  `beta` 乘除互换、`p` 更新符号、收敛判据退化成 `<= 0.0`）：153/153 KILLED。
+
+### Changed
+
+- 测试 907 → **911**；覆盖率 5849/5853 → **5906/5910 = 99.93%**（`sparse/solve.mbt` 57/57、
+  `sparse/sparse.mbt` 110/110），余额仍是两个池化文件的 4 个 `defensive_unreachable`。
+- `docs/quality-ledger.json`：`version`、`tests_min`、baseline（911 / 5906-5910 / 153）同步。
+- `sparse/README.md`：接口表补 `solve_triangular` / `cg`，行为说明写明三角结构与 SPD 边界。
+- `README.md`、`AGENTS.md`、`docs/`：测试数、覆盖率、变异数、源文件行数统一到 0.3.41。
+
+### Notes
+
+- 对角项只检查「存在」而不检查「非零」：`from_triplets` 的不变量会丢弃精确 `0.0`，
+  存着零对角不可能出现，多写一个 `== 0.0` 分支只会得到不可达代码。
+- `cg` 的错误类型统一用 `InvalidArgument`：`OwlError` 没有 `NotConverged` 变体，
+  新造一个会让所有下游 `match` 失效，收益不抵成本。
+
 ## [0.3.40] - 2026-12-13
 
 0.4.0 功能线：**稀疏矩阵乘法**。补上 CSR × CSR 与 CSR × 稠密两条最常用的积，形状契约与

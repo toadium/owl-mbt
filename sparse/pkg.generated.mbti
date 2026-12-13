@@ -20,6 +20,7 @@ pub struct SparseMatrix {
   indices : Array[Int32]
   values : Array[Double]
 }
+pub fn SparseMatrix::cg(Self, @ndarray.Ndarray, Double, Int32) -> @ndarray.Ndarray raise
 pub fn SparseMatrix::density(Self) -> Double
 pub fn SparseMatrix::get(Self, Int32, Int32) -> Double raise
 pub fn SparseMatrix::matmul(Self, Self) -> Self raise
@@ -30,6 +31,7 @@ pub fn SparseMatrix::num_cols(Self) -> Int32
 pub fn SparseMatrix::num_rows(Self) -> Int32
 pub fn SparseMatrix::row_entries(Self, Int32) -> Array[(Int32, Double)] raise
 pub fn SparseMatrix::scale(Self, Double) -> Self
+pub fn SparseMatrix::solve_triangular(Self, @ndarray.Ndarray, Bool, Bool) -> @ndarray.Ndarray raise
 pub fn SparseMatrix::to_dense(Self) -> @ndarray.Ndarray raise
 pub fn SparseMatrix::transpose(Self) -> Self raise
 

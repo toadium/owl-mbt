@@ -159,7 +159,14 @@ const MUTATIONS = [
   { id: 'M144', file: 'sparse/sparse.mbt', old: "        if stamp[j] != i {", new: "        if stamp[j] == i {", desc: "matmul records the touched columns backwards and emits nothing" },
   { id: 'M145', file: 'sparse/sparse.mbt', old: "      let v = acc[j]\n      if v != 0.0 {", new: "      let v = acc[j]\n      if v == 0.0 {", desc: "matmul keeps only the cancelled entries, so the product comes back empty" },
   { id: 'M146', file: 'sparse/sparse.mbt', old: "  let k = shape[1].to_int()", new: "  let k = shape[0].to_int()", desc: "matmul_dense reads the width from the row count" },
-  { id: 'M147', file: 'sparse/sparse.mbt', old: "      for j in 0..<k {\n        out[i * k + j]", new: "      for j in 0..<k - 1 {\n        out[i * k + j]", desc: "matmul_dense drops the last column of the product" },];
+  { id: 'M147', file: 'sparse/sparse.mbt', old: "      for j in 0..<k {\n        out[i * k + j]", new: "      for j in 0..<k - 1 {\n        out[i * k + j]", desc: "matmul_dense drops the last column of the product" },
+  { id: 'M148', file: 'sparse/solve.mbt', old: "        if j > i {", new: "        if j > i + 1 {", desc: "lower triangular solve accepts entries one column above the diagonal" },
+  { id: 'M149', file: 'sparse/solve.mbt', old: "      let i = n - 1 - step", new: "      let i = step", desc: "upper triangular solve walks rows forward" },
+  { id: 'M150', file: 'sparse/solve.mbt', old: "    let alpha = rs / pap", new: "    let alpha = rs * pap", desc: "cg step length multiplies instead of divides" },
+  { id: 'M151', file: 'sparse/solve.mbt', old: "    let beta = rs_new / rs", new: "    let beta = rs_new * rs", desc: "cg direction update uses the wrong ratio" },
+  { id: 'M152', file: 'sparse/solve.mbt', old: "      p[i] = r[i] + beta * p[i]", new: "      p[i] = r[i] - beta * p[i]", desc: "cg flips the search direction update" },
+  { id: 'M153', file: 'sparse/solve.mbt', old: "    if rs_new.sqrt() <= target {", new: "    if rs_new.sqrt() <= 0.0 {", desc: "cg never takes the converged early exit" },
+];
 
 function run() {
   const r = spawnSync('moon test --target native', {
@@ -282,10 +289,12 @@ const missing = MUTATIONS.filter((m) => !(m.id in state.entries)).map((m) => m.i
 const finalCode = run();
 console.log('=== mutation summary ===');
 console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${SELECTED.length}`);
-console.log(
-  `ledger ${MUTATIONS.length - missing.length}/${MUTATIONS.length}` +
-    (missing.length ? ` · missing ${missing.join(',')}` : ' · complete'),
-);
+if (ONLY.length === 0) {
+  console.log(
+    `ledger ${MUTATIONS.length - missing.length}/${MUTATIONS.length}` +
+      (missing.length ? ` · missing ${missing.join(',')}` : ' · complete'),
+  );
+}
 // 写机读快照，供 scripts/state_vector.mjs 当传感器用（带版本号，跨版本复用会被判 stale）
 // 只允许全量跑写快照：ONLY=... 的单点调试写进去会变成 1/1，污染 C3 的口径
 if (ONLY.length === 0 && missing.length === 0) {
@@ -311,7 +320,7 @@ if (finalCode !== 0) {
   console.error('WARNING: baseline failing after restore — manual check needed');
   process.exit(1);
 }
-if (missing.length > 0) {
+if (ONLY.length === 0 && missing.length > 0) {
   console.error(`FAIL: ${missing.length} mutation(s) not yet judged — rerun with RESUME=1`);
   process.exit(1);
 }

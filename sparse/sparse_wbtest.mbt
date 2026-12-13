@@ -13,6 +13,20 @@ fn _sp_close(actual : @ndarray.Ndarray, expected : Array[Double]) -> Bool {
 }
 
 ///|
+/// 两个 Ndarray 逐元素相等（同长度、容差 1e-12）。
+fn _sp_same(a : @ndarray.Ndarray, b : @ndarray.Ndarray) -> Bool {
+  if a.data.length() != b.data.length() {
+    return false
+  }
+  for i in 0..<a.data.length() {
+    if (a.data[i] - b.data[i]).abs() > 1.0e-12 {
+      return false
+    }
+  }
+  true
+}
+
+///|
 test "sparse: triplets sort, merge duplicates and drop exact zeros" {
   // (0,2)=3, (0,0)=1, (0,2)=-3 → 0 列与 2 列抵消后只剩 (0,0)=1
   let a = from_triplets(2, 3, [0, 0, 0, 1], [2, 0, 2, 1], [3.0, 1.0, -3.0, 5.0])
@@ -258,6 +272,230 @@ test "sparse: matmul_dense matches the dense product and guards its shape" {
   // 非 2 维拒绝
   raised = false
   try ignore(a.matmul_dense(@ndarray.of_array([1.0, 2.0, 3.0], [3]))) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+}
+
+///|
+test "sparse: solve_triangular matches the dense solve on both triangles" {
+  // L = [[2,0,0],[1,3,0],[4,-1,5]]
+  let l = from_triplets(3, 3, [0, 1, 1, 2, 2, 2], [0, 0, 1, 0, 1, 2], [
+    2.0, 1.0, 3.0, 4.0, -1.0, 5.0,
+  ])
+  let b = @ndarray.of_array([1.0, 2.0, 3.0], [3])
+  let x = l.solve_triangular(b, true, false)
+  let dense = @linalg.linsolve_lu(
+    l.to_dense(),
+    @ndarray.of_arrays([[1.0], [2.0], [3.0]]),
+  )
+  assert_true(_sp_same(x, dense))
+  // 上三角用转置，右端不变
+  let u = l.transpose()
+  let y = u.solve_triangular(b, false, false)
+  let dense_u = @linalg.linsolve_lu(
+    u.to_dense(),
+    @ndarray.of_arrays([[1.0], [2.0], [3.0]]),
+  )
+  assert_true(_sp_same(y, dense_u))
+}
+
+///|
+test "sparse: solve_triangular honours unit_diag and rejects bad structure" {
+  // 对角存 9.0，unit_diag 时应按 1 处理：x = [2, 3 - 1*2] = [2, 1]
+  let a = from_triplets(2, 2, [0, 1, 1], [0, 0, 1], [9.0, 1.0, 9.0])
+  let b = @ndarray.of_array([2.0, 3.0], [2])
+  let x = a.solve_triangular(b, true, true)
+  assert_true(_sp_close(x, [2.0, 1.0]))
+  // 非方阵
+  let rect = from_triplets(2, 3, [0], [0], [1.0])
+  let mut raised = false
+  try
+    ignore(
+      rect.solve_triangular(@ndarray.of_array([1.0, 2.0], [2]), true, false),
+    )
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 右端长度不符
+  raised = false
+  try
+    ignore(a.solve_triangular(@ndarray.of_array([1.0], [1]), true, false))
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 缺对角项（构造不变量会丢弃精确 0，所以只可能是缺项）
+  let zero_diag = from_triplets(2, 2, [1], [1], [1.0])
+  raised = false
+  try
+    ignore(
+      zero_diag.solve_triangular(
+        @ndarray.of_array([1.0, 2.0], [2]),
+        true,
+        false,
+      ),
+    )
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 下三角求解遇到上三角项：[[1,1],[0,1]] 有对角，仍不是下三角
+  let not_lower = from_triplets(2, 2, [0, 0, 1], [0, 1, 1], [1.0, 1.0, 1.0])
+  raised = false
+  try
+    ignore(
+      not_lower.solve_triangular(
+        @ndarray.of_array([1.0, 2.0], [2]),
+        true,
+        false,
+      ),
+    )
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 上三角 + 单位对角：U = [[9,2],[0,9]] 按 1 处理 → x = [1-2*2, 2] = [-3, 2]
+  let u_unit = from_triplets(2, 2, [0, 0, 1], [0, 1, 1], [9.0, 2.0, 9.0])
+  let xu = u_unit.solve_triangular(
+    @ndarray.of_array([1.0, 2.0], [2]),
+    false,
+    true,
+  )
+  assert_true(_sp_close(xu, [-3.0, 2.0]))
+  // 上三角缺对角项：[[1,0],[0,0]]，row 1 没有对角
+  let upper_missing = from_triplets(2, 2, [0], [0], [1.0])
+  raised = false
+  try
+    ignore(
+      upper_missing.solve_triangular(
+        @ndarray.of_array([1.0, 2.0], [2]),
+        false,
+        false,
+      ),
+    )
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 上三角求解遇到下三角项：[[1,0],[1,1]]
+  let not_upper = from_triplets(2, 2, [0, 1, 1], [0, 0, 1], [1.0, 1.0, 1.0])
+  raised = false
+  try
+    ignore(
+      not_upper.solve_triangular(
+        @ndarray.of_array([1.0, 2.0], [2]),
+        false,
+        false,
+      ),
+    )
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+}
+
+///|
+test "sparse: cg solves a tridiagonal SPD system and matches the dense solve" {
+  // [[4,1,0,0],[1,3,1,0],[0,1,3,1],[0,0,1,2]]
+  let a = from_triplets(
+    4,
+    4,
+    [0, 0, 1, 1, 1, 2, 2, 2, 3, 3],
+    [0, 1, 0, 1, 2, 1, 2, 3, 2, 3],
+    [4.0, 1.0, 1.0, 3.0, 1.0, 1.0, 3.0, 1.0, 1.0, 2.0],
+  )
+  let b = @ndarray.of_array([1.0, 2.0, 3.0, 4.0], [4])
+  let x = a.cg(b, 1.0e-12, 10)
+  let dense = @linalg.linsolve_lu(
+    a.to_dense(),
+    @ndarray.of_arrays([[1.0], [2.0], [3.0], [4.0]]),
+  )
+  assert_true(_sp_same(x, dense))
+  // 残差也要小
+  let r = a.matvec(x)
+  for i in 0..<4 {
+    assert_true((r.data[i] - b.data[i]).abs() < 1.0e-9)
+  }
+  // 零右端：0 次迭代返回零解
+  let zero = a.cg(@ndarray.of_array([0.0, 0.0, 0.0, 0.0], [4]), 1.0e-12, 0)
+  assert_true(_sp_close(zero, [0.0, 0.0, 0.0, 0.0]))
+}
+
+///|
+test "sparse: cg rejects indefinite input and reports non-convergence" {
+  // 不定矩阵，p = b = [1,1] 时 pAp = 0
+  let a = from_triplets(2, 2, [0, 1], [0, 1], [1.0, -1.0])
+  let mut raised = false
+  try ignore(a.cg(@ndarray.of_array([1.0, 1.0], [2]), 1.0e-10, 5)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 迭代次数不够：SPD 但 max_iter = 0
+  let spd = from_triplets(2, 2, [0, 1], [0, 1], [2.0, 3.0])
+  raised = false
+  try ignore(spd.cg(@ndarray.of_array([1.0, 1.0], [2]), 1.0e-12, 0)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 非方阵与坏容差
+  let rect = from_triplets(2, 3, [0], [0], [1.0])
+  raised = false
+  try ignore(rect.cg(@ndarray.of_array([1.0, 2.0], [2]), 1.0e-8, 5)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  raised = false
+  try ignore(spd.cg(@ndarray.of_array([1.0, 1.0], [2]), 0.0, 5)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 右端长度不符
+  raised = false
+  try ignore(spd.cg(@ndarray.of_array([1.0], [1]), 1.0e-8, 5)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 负迭代次数
+  raised = false
+  try ignore(spd.cg(@ndarray.of_array([1.0, 1.0], [2]), 1.0e-8, -1)) catch {
     @core.OwlError::InvalidArgument(_) => raised = true
     _ => ()
   } noraise {
