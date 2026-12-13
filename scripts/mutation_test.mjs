@@ -6,7 +6,7 @@
 // 红线：killed == total（100%）
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
@@ -153,8 +153,13 @@ const MUTATIONS = [
   { id: 'M138', file: 'sparse/sparse.mbt', old: "        while b > start && idx[b - 1] > col {", new: "        while b > start && idx[b - 1] < col {", desc: "row insertion sort orders columns descending" },
   { id: 'M139', file: 'sparse/sparse.mbt', old: "      acc = acc + self.values[k] * v.data[self.indices[k]]", new: "      acc = self.values[k] * v.data[self.indices[k]]", desc: "matvec keeps only the last term of each row" },
   { id: 'M140', file: 'sparse/sparse.mbt', old: "      ri.push(self.indices[k])\n      ci.push(i)", new: "      ri.push(i)\n      ci.push(self.indices[k])", desc: "transpose rebuilds the same matrix instead of the transpose" },
-  { id: 'M141', file: 'sparse/sparse.mbt', old: "      if v != 0.0 {", new: "      if v == 0.0 {", desc: "from_dense keeps only the zeros and drops every non-zero" },
-];
+  { id: 'M141', file: 'sparse/sparse.mbt', old: "      let v = x.data[i * cols + j]\n      if v != 0.0 {", new: "      let v = x.data[i * cols + j]\n      if v == 0.0 {", desc: "from_dense keeps only the zeros and drops every non-zero" },
+  { id: 'M142', file: 'sparse/sparse.mbt', old: "        acc[j] = acc[j] + a_ik * other.values[m]", new: "        acc[j] = a_ik * other.values[m]", desc: "matmul keeps only the last product of each output entry" },
+  { id: 'M143', file: 'sparse/sparse.mbt', old: "  if self.cols != other.rows {", new: "  if self.rows != other.rows {", desc: "matmul checks rows instead of cols and rejects valid 2x3 times 3x2" },
+  { id: 'M144', file: 'sparse/sparse.mbt', old: "        if stamp[j] != i {", new: "        if stamp[j] == i {", desc: "matmul records the touched columns backwards and emits nothing" },
+  { id: 'M145', file: 'sparse/sparse.mbt', old: "      let v = acc[j]\n      if v != 0.0 {", new: "      let v = acc[j]\n      if v == 0.0 {", desc: "matmul keeps only the cancelled entries, so the product comes back empty" },
+  { id: 'M146', file: 'sparse/sparse.mbt', old: "  let k = shape[1].to_int()", new: "  let k = shape[0].to_int()", desc: "matmul_dense reads the width from the row count" },
+  { id: 'M147', file: 'sparse/sparse.mbt', old: "      for j in 0..<k {\n        out[i * k + j]", new: "      for j in 0..<k - 1 {\n        out[i * k + j]", desc: "matmul_dense drops the last column of the product" },];
 
 function run() {
   const r = spawnSync('moon test --target native', {
@@ -175,6 +180,31 @@ const ONLY = (process.env.ONLY || '')
 const SELECTED = ONLY.length
   ? MUTATIONS.filter((m) => ONLY.includes(m.id))
   : MUTATIONS;
+
+// 断点续跑：长进程会被环境在不定时刻硬杀（本机实测出现在 2 / 10 / 20 / 30 分钟处）。
+// RESUME=1 时按 _build/mutation-state.json 跳过已判定的点，每点判定后即时落盘；
+// 正在变异的文件原文存在 state.inflight，下次启动先回写——否则基线会带着残留变异体报红。
+const STATE_PATH = join(ROOT, '_build/mutation-state.json');
+const MOD_VERSION =
+  /version\s*=\s*"([^"]+)"/.exec(readFileSync(join(ROOT, 'moon.mod'), 'utf8'))?.[1] ?? '';
+const RESUME = process.env.RESUME === '1';
+let state = { version: MOD_VERSION, inflight: null, entries: {} };
+if (RESUME && existsSync(STATE_PATH)) {
+  try {
+    const loaded = JSON.parse(readFileSync(STATE_PATH, 'utf8'));
+    if (loaded.version === MOD_VERSION) state = loaded;
+  } catch {
+    // 坏掉的 state 视作空表，从头判定
+  }
+}
+const saveState = () =>
+  writeFileSync(STATE_PATH, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
+if (state.inflight) {
+  writeFileSync(state.inflight.path, state.inflight.text, 'utf8');
+  console.log(`restored ${state.inflight.path} from an interrupted run`);
+  state.inflight = null;
+  saveState();
+}
 
 console.log('=== baseline ===');
 if (run() !== 0) {
@@ -209,6 +239,7 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
 }
 
 for (const m of SELECTED) {
+  if (RESUME && state.entries[m.id]) continue;
   const p = join(ROOT, m.file);
   const raw = readFileSync(p, 'utf8');
   // Windows 上部分源文件是 CRLF（core.autocrlf=true 签出的副本），而锚点用 LF 书写。
@@ -220,40 +251,55 @@ for (const m of SELECTED) {
   const hits = original.split(m.old).length - 1;
   if (hits !== 1) {
     skipped++;
+    state.entries[m.id] = 'SKIPPED';
+    saveState();
     report(`${m.id}: SKIPPED (occurrences=${hits}) — ${m.desc}`);
     continue;
   }
   active = { path: p, text: toDisk(original) };
+  state.inflight = active;
+  saveState();
   writeFileSync(p, toDisk(original.replace(m.old, m.new)), 'utf8');
   const code = run();
   writeFileSync(p, toDisk(original), 'utf8');
   active = null;
+  state.inflight = null;
   if (code === 0) {
+    state.entries[m.id] = 'SURVIVED';
+    saveState();
     survived++;
     report(`${m.id}: SURVIVED — ${m.desc}`);
   } else {
+    state.entries[m.id] = 'KILLED';
+    saveState();
     killed++;
     report(`${m.id}: KILLED — ${m.desc}`);
   }
 }
 
+const tally = (status) => MUTATIONS.filter((m) => state.entries[m.id] === status).length;
+const missing = MUTATIONS.filter((m) => !(m.id in state.entries)).map((m) => m.id);
 const finalCode = run();
 console.log('=== mutation summary ===');
 console.log(`killed=${killed} survived=${survived} skipped=${skipped} total=${SELECTED.length}`);
+console.log(
+  `ledger ${MUTATIONS.length - missing.length}/${MUTATIONS.length}` +
+    (missing.length ? ` · missing ${missing.join(',')}` : ' · complete'),
+);
 // 写机读快照，供 scripts/state_vector.mjs 当传感器用（带版本号，跨版本复用会被判 stale）
 // 只允许全量跑写快照：ONLY=... 的单点调试写进去会变成 1/1，污染 C3 的口径
-if (ONLY.length === 0) {
+if (ONLY.length === 0 && missing.length === 0) {
   writeFileSync(
     join(ROOT, 'docs/mutation-checks.json'),
     JSON.stringify(
       {
         schema: 'mutation-checks@1',
-        version: /version\s*=\s*"([^"]+)"/.exec(readFileSync(join(ROOT, 'moon.mod'), 'utf8'))?.[1] ?? '',
-        killed,
-        survived,
-        skipped,
-        total: SELECTED.length,
-        ok: survived === 0 && skipped === 0,
+        version: MOD_VERSION,
+        killed: tally('KILLED'),
+        survived: tally('SURVIVED'),
+        skipped: tally('SKIPPED'),
+        total: MUTATIONS.length,
+        ok: tally('SURVIVED') === 0 && tally('SKIPPED') === 0,
       },
       null,
       2,
@@ -265,7 +311,11 @@ if (finalCode !== 0) {
   console.error('WARNING: baseline failing after restore — manual check needed');
   process.exit(1);
 }
-if (survived > 0 || skipped > 0) {
+if (missing.length > 0) {
+  console.error(`FAIL: ${missing.length} mutation(s) not yet judged — rerun with RESUME=1`);
+  process.exit(1);
+}
+if (tally('SURVIVED') > 0 || tally('SKIPPED') > 0) {
   console.error('FAIL: survived/skipped above zero');
   process.exit(1);
 }

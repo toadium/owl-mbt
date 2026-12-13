@@ -184,3 +184,84 @@ test "sparse: empty matrices and out-of-range reads behave" {
   }
   assert_true(raised)
 }
+
+///|
+test "sparse: matmul matches the dense product" {
+  // A = [[1,0,2],[0,0,3]] (2x3)，B = [[0,1],[2,0],[0,3]] (3x2)
+  let a = from_triplets(2, 3, [0, 0, 1], [0, 2, 2], [1.0, 2.0, 3.0])
+  let b = from_triplets(3, 2, [0, 1, 2], [1, 0, 1], [1.0, 2.0, 3.0])
+  let c = a.matmul(b)
+  assert_eq(c.num_rows(), 2)
+  assert_eq(c.num_cols(), 2)
+  // 期望 [[0,7],[0,9]]，第 0 列全零不落结构
+  assert_eq(c.nnz(), 2)
+  assert_eq(c.get(0, 0), 0.0)
+  assert_true((c.get(0, 1) - 7.0).abs() < 1.0e-12)
+  assert_true((c.get(1, 1) - 9.0).abs() < 1.0e-12)
+  // 与稠密对拍
+  let dense = @ndarray.dot(a.to_dense(), b.to_dense())
+  assert_true(_sp_close(dense, [0.0, 7.0, 0.0, 9.0]))
+}
+
+///|
+test "sparse: matmul drops entries that cancel to zero" {
+  // [[1,1]] · [[1],[-1]] = [[0]] —— 结构里不该留 0
+  let a = from_triplets(1, 2, [0, 0], [0, 1], [1.0, 1.0])
+  let b = from_triplets(2, 1, [0, 1], [0, 0], [1.0, -1.0])
+  let c = a.matmul(b)
+  assert_eq(c.num_rows(), 1)
+  assert_eq(c.num_cols(), 1)
+  assert_eq(c.nnz(), 0)
+  assert_eq(c.get(0, 0), 0.0)
+}
+
+///|
+test "sparse: matmul rejects a dimension mismatch" {
+  let a = from_triplets(2, 3, [0], [0], [1.0])
+  // 3x2 与 2x2 不能乘
+  let b = from_triplets(2, 2, [0], [0], [1.0])
+  let mut raised = false
+  try ignore(a.matmul(b)) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 空矩阵相乘是合法的：0x0 · 0x0
+  let e = from_triplets(0, 0, [], [], [])
+  let z = e.matmul(e)
+  assert_eq(z.num_rows(), 0)
+  assert_eq(z.nnz(), 0)
+}
+
+///|
+test "sparse: matmul_dense matches the dense product and guards its shape" {
+  let a = from_triplets(2, 3, [0, 0, 1], [0, 2, 2], [1.0, 2.0, 3.0])
+  let x = @ndarray.of_arrays([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+  let y = a.matmul_dense(x)
+  // [[1,0,2],[0,0,3]] · x = [[11,14],[15,18]]
+  assert_true(_sp_close(y, [11.0, 14.0, 15.0, 18.0]))
+  let dense = @ndarray.dot(a.to_dense(), x)
+  assert_true(_sp_close(dense, [11.0, 14.0, 15.0, 18.0]))
+  // 列数不匹配拒绝
+  let mut raised = false
+  try
+    ignore(a.matmul_dense(@ndarray.of_arrays([[1.0, 2.0], [3.0, 4.0]])))
+  catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+  // 非 2 维拒绝
+  raised = false
+  try ignore(a.matmul_dense(@ndarray.of_array([1.0, 2.0, 3.0], [3]))) catch {
+    @core.OwlError::InvalidArgument(_) => raised = true
+    _ => ()
+  } noraise {
+    _ => ()
+  }
+  assert_true(raised)
+}

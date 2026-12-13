@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.3.40] - 2026-12-13
+
+0.4.0 功能线：**稀疏矩阵乘法**。补上 CSR × CSR 与 CSR × 稠密两条最常用的积，形状契约与
+零结构不变量沿用 0.3.39。**本版尚未 `moon publish`，registry 仍是 0.3.2。**
+
+### Added
+
+- **`SparseMatrix::matmul`（稀疏 × 稀疏）**：按 A 的非零 (i, k) 把 A_ik 乘到 B 的第 k 行，
+  `stamp` 数组记录本行触到的列，避免按整行宽度扫描；乘积中恰好抵消为 0.0 的位置不落结构。
+  要求 `A.cols == B.rows`，否则抛 `InvalidArgument`；0×0 相乘合法。
+- **`SparseMatrix::matmul_dense`（稀疏 × 稠密 2 维）**：要求稠密矩阵的行数等于 `A.cols`，
+  秩不为 2 或行数不符一律拒绝。
+- **4 个新测试**：稀疏积与稠密积对拍（2×3 · 3×2）、抵消项不落结构、维度不符与空矩阵、
+  `matmul_dense` 对拍与秩/行数守卫。
+- **6 个新变异点** M142–M147（乘积只留末项、守卫查行而非列、stamp 反向、乘积只留抵消项、
+  宽度读成行数、丢末列）：147/147 KILLED。
+
+### Changed
+
+- 测试 903 → **907**；覆盖率 5824/5828 → **5849/5853 = 99.93%**（`sparse/sparse.mbt` 110/110）。
+- `docs/quality-ledger.json`：`tests_min`、baseline（907 / 5849-5853 / 147）、`version` 同步到 0.3.40。
+- `sparse/README.md`：接口表补 `matmul` / `matmul_dense`，示例与守卫说明同步。
+
+### Notes
+
+- `scripts/mutation_test.mjs` 支持 `RESUME=1` 断点续跑：本机长进程会在不定时刻被硬杀，
+  脚本逐点把判定写进 `_build/mutation-state.json`，并把正在变异的文件原文存进 `state.inflight`，
+  下次启动先回写再继续；只有 147 点全部判定且无存活/跳过时才写 `docs/mutation-checks.json`。
+
 ## [0.3.39] - 2026-12-12
 
 0.4.0 功能线的第二块：**稀疏矩阵（CSR）**。不做专用分解，只把「稀疏结构 → 数值结果」这条

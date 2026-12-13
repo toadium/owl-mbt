@@ -233,6 +233,77 @@ pub fn SparseMatrix::matvec(
 }
 
 ///|
+/// 稀疏 × 稀疏。按行累加：对 A 的每个非零 (i, k)，把 A_ik 乘到 B 的第 k 行上，
+/// 用 `stamp` 记录本行被触到的列，避免重复扫描整行宽度。
+/// 乘积中恰好抵消为 0.0 的位置不落结构（交给 `from_triplets` 过滤并排序）。
+pub fn SparseMatrix::matmul(
+  self : SparseMatrix,
+  other : SparseMatrix,
+) -> SparseMatrix raise {
+  if self.cols != other.rows {
+    raise @core.OwlError::InvalidArgument(
+      "sparse: matmul dimension mismatch, \{self.rows} x \{self.cols} times \{other.rows} x \{other.cols}",
+    )
+  }
+  let ri : Array[Int32] = []
+  let ci : Array[Int32] = []
+  let vv : Array[Double] = []
+  let acc = Array::make(other.cols, 0.0)
+  let stamp = Array::make(other.cols, -1)
+  for i in 0..<self.rows {
+    let touched : Array[Int32] = []
+    for k in self.indptr[i]..<self.indptr[i + 1] {
+      let row_b = self.indices[k]
+      let a_ik = self.values[k]
+      for m in other.indptr[row_b]..<other.indptr[row_b + 1] {
+        let j = other.indices[m]
+        if stamp[j] != i {
+          stamp[j] = i
+          touched.push(j)
+        }
+        acc[j] = acc[j] + a_ik * other.values[m]
+      }
+    }
+    for j in touched {
+      let v = acc[j]
+      if v != 0.0 {
+        ri.push(i)
+        ci.push(j)
+        vv.push(v)
+      }
+      acc[j] = 0.0
+    }
+  }
+  from_triplets(self.rows, other.cols, ri, ci, vv)
+}
+
+///|
+/// 稀疏 × 稠密（2 维）。稠密矩阵的行数必须等于本矩阵的列数。
+pub fn SparseMatrix::matmul_dense(
+  self : SparseMatrix,
+  dense : @ndarray.Ndarray,
+) -> @ndarray.Ndarray raise {
+  let shape = dense.shape
+  if shape.length() != 2 || shape[0].to_int() != self.cols {
+    raise @core.OwlError::InvalidArgument(
+      "sparse: matmul_dense expects a \{self.cols}-row matrix",
+    )
+  }
+  let k = shape[1].to_int()
+  let out = Array::make(self.rows * k, 0.0)
+  for i in 0..<self.rows {
+    for p in self.indptr[i]..<self.indptr[i + 1] {
+      let row_b = self.indices[p]
+      let a_ik = self.values[p]
+      for j in 0..<k {
+        out[i * k + j] = out[i * k + j] + a_ik * dense.data[row_b * k + j]
+      }
+    }
+  }
+  @ndarray.of_array(out, [self.rows, k])
+}
+
+///|
 /// 转置：行列互换，非零结构随下标一起搬。CSR 转置等价于对 (j, i) 再建一次。
 pub fn SparseMatrix::transpose(self : SparseMatrix) -> SparseMatrix raise {
   let ri : Array[Int32] = []

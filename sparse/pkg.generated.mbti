@@ -22,6 +22,8 @@ pub struct SparseMatrix {
 }
 pub fn SparseMatrix::density(Self) -> Double
 pub fn SparseMatrix::get(Self, Int32, Int32) -> Double raise
+pub fn SparseMatrix::matmul(Self, Self) -> Self raise
+pub fn SparseMatrix::matmul_dense(Self, @ndarray.Ndarray) -> @ndarray.Ndarray raise
 pub fn SparseMatrix::matvec(Self, @ndarray.Ndarray) -> @ndarray.Ndarray raise
 pub fn SparseMatrix::nnz(Self) -> Int32
 pub fn SparseMatrix::num_cols(Self) -> Int32

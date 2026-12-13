@@ -1,25 +1,25 @@
-# owl-mbt 工程质量评估（2026-12-08）
+# owl-mbt 工程质量评估（2026-12-08，数字同步至 0.3.40）
 
-> 评估范围：walkzzz/owl_mbt @ 0.3.32（2026-12-08）· 工具：moon 0.1.20261117（Windows native 实测）
+> 评估范围：walkzzz/owl_mbt @ 0.3.40（2026-12-13）· 工具：moon 0.1.20261117（Windows native 实测）
 > 口径：测试/覆盖率/变异数字均附复现命令；旧文档中不一致的历史数字以本页为准。
 
 ## 总览
 
 | 指标 | 实测 | 复现 |
 | --- | --- | --- |
-| 测试 | **903 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
+| 测试 | **907 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5824/5828 = 99.9%** | `node scripts/check_coverage.mjs` |
-| 变异测试 | **141 / 141 KILLED** | `node scripts/mutation_test.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5849/5853 = 99.93%** | `node scripts/check_coverage.mjs` |
+| 变异测试 | **147 / 147 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **7 / 7** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 903 --mutation 141/141 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 907 --mutation 147/147 --docs-failed 0 --pages-checks 62` |
 | 状态向量 | **PASS · 成熟度 L4（闭环型）**，C1–C7 全过 | `node scripts/state_vector.mjs` |
 | 基准 | `bench/` 18 组（native release，含 5 组同族尺寸对） | `moon run bench --release --target native` |
-| 打包 | **276 条目 / 582.8 KB 压缩 / 1950.2 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
+| 打包 | **276 条目 / 585.8 KB 压缩 / 1960.7 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
 | 性能门禁 | **8 判据 / 18 基准 PASS** | `node scripts/check_perf.mjs` |
 | registry | **0.3.2（落后 34 个版本，PUB2/3/6 红）** | `node scripts/verify_published.mjs` |
-| 版本 | `moon.mod` 0.3.37（license LGPL-2.1-or-later） | — |
+| 版本 | `moon.mod` 0.3.40（license LGPL-2.1-or-later） | — |
 
 ## 本轮（0.3.37，状态向量：把《测试系统理论》裁成可复算的治理件）
 
@@ -41,7 +41,7 @@
    `verify_published.mjs` 暴露：PUB2（版本不在册）、PUB3（latest 停在 0.3.2）、PUB6
    （`has no version 0.3.35`）三条实测红，PUB1/PUB5 绿。修复需要人工 `moon publish`。
    **后续（2026-12-09）**：维护者已执行发布，0.3.36 上架且 latest 指向它；PUB1–PUB6 复跑全绿，端到端「能装、能编译、数值对」实测通过，快照落 `docs/published.json`。
-3. **四后端覆盖率矩阵**：903 测试 / 5824-5828 / 99.93%，四个后端数值完全一致——说明现有测试在
+3. **四后端覆盖率矩阵**：907 测试 / 5849-5853 / 99.93%，四个后端数值完全一致——说明现有测试在
    js、wasm、wasm-gc 上没有"走了不同分支却没测到"的情况（GitHub runner 上 run 48259443269
    实测同样是四后端一致）。逐文件判据仍发现 0 个未登记缺口：
    台账里那 2 处 `defensive_unreachable` 的数字与实测吻合。
