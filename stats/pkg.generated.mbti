@@ -26,9 +26,25 @@ pub fn first_quartile(Array[Double]) -> Double raise
 
 pub fn gamma_rvs(Double, Double) -> Double
 
+pub fn gaussian_cdf(Double, Double, Double) -> Double raise
+
+pub fn gaussian_isf(Double, Double, Double) -> Double raise
+
 pub fn gaussian_kde(bandwidth? : Bandwidth, n_points? : Int32, Array[Double]) -> (Array[Double], Array[Double]) raise
 
+pub fn gaussian_logcdf(Double, Double, Double) -> Double raise
+
+pub fn gaussian_logpdf(Double, Double, Double) -> Double raise
+
+pub fn gaussian_logsf(Double, Double, Double) -> Double raise
+
+pub fn gaussian_pdf(Double, Double, Double) -> Double raise
+
+pub fn gaussian_ppf(Double, Double, Double) -> Double raise
+
 pub fn gaussian_rvs(Double, Double) -> Double
+
+pub fn gaussian_sf(Double, Double, Double) -> Double raise
 
 pub fn gumbel1_rvs(Double, Double) -> Double raise
 

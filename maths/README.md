@@ -24,7 +24,7 @@ import {
 | `exp` / `log` / `sqrt` / `pow` | 基础函数 |
 | `sin` / `cos` / `tan` 及反函数、双曲函数 | 三角函数族 |
 | `gamma(x)` | Gamma 函数 |
-| `erf(x)` / `erfc(x)` | 误差函数及其补函数 |
+| `erf(x)` / `erfc(x)` | 误差函数及其补函数（msun 有理逼近，全区间相对误差 < 1 ulp；`erfc` 远尾不再被减法抵消） |
 | `j0(x)` / `j1(x)` / `jn(n, x)` | 第一类 Bessel 函数 |
 | `is_nan` / `is_inf` / `approx_equal` | 数值判定 |
 

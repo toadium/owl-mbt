@@ -26,6 +26,7 @@ import {
 | `absdev` / `central_moment` / `cov` / `corr` | 离散度与相关性 |
 | `prng_init(seed)` | 初始化伪随机数生成器 |
 | `gaussian_rvs(mu, sigma)` 等 | 正态 / 指数 / 伯努利 / 柯西采样 |
+| `gaussian_pdf(x, mu, sigma)` / `gaussian_cdf` / `gaussian_ppf` | 正态分布密度、分布函数、分位数（另有 `logpdf` / `logcdf` / `sf` / `logsf` / `isf`） |
 | `gaussian_kde(xs, bandwidth?)` | 高斯核密度估计 |
 | `histogram` / `hist_uniform` / `hist_sorted` | 直方图 |
 

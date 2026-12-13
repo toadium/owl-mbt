@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.5.0] - 2026-12-13
+
+分布函数线的第一步：先把 `erf` / `erfc` 从 1e-7 精度修到 1 ulp，再在它上面落正态分布
+的密度与分布函数。**本版尚未 `moon publish`。**
+
+### Added
+
+- **`stats.dist_gaussian`**：`gaussian_pdf` / `gaussian_logpdf` / `gaussian_cdf` /
+  `gaussian_logcdf` / `gaussian_sf` / `gaussian_logsf` / `gaussian_ppf` / `gaussian_isf`。
+  - 上尾（`sf`/`logsf`）与分位数（`ppf`/`isf`）互补，不通过 `1 - cdf` 相减；
+  - `ppf` 用 Acklam 有理逼近 + 一步 Newton 修正，绝对误差 ≤ 1e-12（测试按 1e-12 断言）；
+  - 参数守卫：`sigma <= 0` 与 `p ∉ [0,1]` 抛 `InvalidArgument`；`p = 0/1` 返回 `∓inf`。
+
+### Changed
+
+- **`maths.erf` / `maths.erfc` 重写**（原 Abramowitz & Stegun 7.1.26，相对误差 ~1e-7，
+  且 `erfc = 1 - erf` 在大正 `x` 上被减法抵消吃光有效位）。新实现移植 FreeBSD msun
+  `s_erf.c`（SunPro 1993）：`|x| < 0.84375` 用 `x + x·R(x²)`，`[0.84375, 1.25)` 用 erfc1，
+  `[1.25, 2.857)` / `[2.857, 28)` 用两组 `exp(-x²-0.5625+R/S)/x` 有理逼近，`|x| ≥ 6` 的
+  `erf` 饱和到 ±1，`x ≥ 28` 的 `erfc` 下溢为 0。
+  - 实测：`erfc(1)` 0.15729931025 → **0.15729920705028513**（真值 …5131），
+    `erfc(10)` 从 0（旧的减法抵消）→ **2.088487583762545e-45**。
+  - `maths_test` 里三条 pin 住旧近似值的 `inspect` 黄金值随之更新；新增一个 26 条断言的
+    精度回归测试块。
+  - 已知边界：`erfc` 在 `x ≥ 28` 返回 0（真值 < 1e-340）；`erfcx` 在 `x > 27` 因 `exp(x²)`
+    溢出退化为 `inf`/`NaN`（该函数仍是私有）。
+
+### Numbers
+
+- 测试 **924 × 4 后端**（`maths` 68、`stats` 98），四后端逐文件覆盖率均为 **6007/6007 = 100%**；
+  变异 **166/166 KILLED**（新增 M159–M166）；文档断言 0 失败；展示页 62 项；打包 283 条目 / 609.9 KB。
+
 ## [0.4.0] - 2026-12-13
 
 0.3.41–0.3.43 三块的收口发布。按 `governances/20261213_0.4.0_project/plan_v1.md` 的 S1–S4

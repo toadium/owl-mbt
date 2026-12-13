@@ -15,8 +15,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const MUTATIONS = [
   { id: 'M01', file: 'stats/kde.mbt', old: 'let (mn, mx) = minmax(vs)', new: 'let (mn, mx) = (0.0, 0.0)', desc: 'kde point range collapsed' },
   { id: 'M02', file: 'stats/kde.mbt', old: 'if s <= 0.0 {', new: 'if s < 0.0 {', desc: 'kde constant-data guard removed' },
-  { id: 'M03', file: 'maths/erf.mbt', old: 's * y', new: 'y', desc: 'erf sign handling dropped' },
-  { id: 'M04', file: 'maths/erf.mbt', old: 'pub fn erfc(x : Double) -> Double {\n  1.0 - erf(x)', new: 'pub fn erfc(x : Double) -> Double {\n  erf(x) - 1.0', desc: 'erfc inverted' },
+  { id: 'M03', file: 'maths/erf.mbt', old: '    -y', new: '    y', desc: 'erf sign handling dropped' },
+  { id: 'M04', file: 'maths/erf.mbt', old: '  return 0.5 - (x - 0.5 + x * y)', new: '  return 0.5 + (x - 0.5 + x * y)', desc: 'erfc small-x 0.25 split inverted' },
   { id: 'M05', file: 'maths/bessel.mbt', old: 'pub fn j0(x : Double) -> Double {\n  if x.is_nan() {\n    return x\n  }\n  let ax = x.abs()\n  if ax > _bessel_asymptotic_switch {', new: 'pub fn j0(x : Double) -> Double {\n  if x.is_nan() {\n    return x\n  }\n  let ax = x.abs()\n  if ax < _bessel_asymptotic_switch {', desc: 'j0 branch flipped' },
   { id: 'M06', file: 'maths/special.mbt', old: 'if x.is_nan() {\n    0.0 / 0.0', new: 'if false {\n    0.0 / 0.0', desc: 'signum NaN passthrough dropped' },
   { id: 'M07', file: 'maths/special.mbt', old: 'if x <= -37.0 {', new: 'if x <= -1.0 {', desc: 'log1pexp small-x branch widened' },
@@ -171,6 +171,14 @@ const MUTATIONS = [
   { id: 'M156', file: 'linalg/blas.mbt', old: "      s = s + a.data[i * n + j] * x.data[j]", new: "      s = s + a.data[i * n + j] * x.data[i]", desc: "gemv indexes x by the row instead of the column" },
   { id: 'M157', file: 'linalg/blas.mbt', old: "        out[i * n + j] = out[i * n + j] + av * b.data[l * n + j]", new: "        out[i * n + j] = av * b.data[l * n + j]", desc: "gemm keeps only the last inner term" },
   { id: 'M158', file: 'linalg/blas.mbt', old: "  if k != k2 {", new: "  if false {", desc: "gemm accepts disagreeing inner dimensions" },
+  { id: 'M159', file: 'maths/erf.mbt', old: "  1.0 - _erf_erx - p / q", new: "  1.0 - p / q", desc: "erfc1 drops the erx constant" },
+  { id: 'M160', file: 'maths/erf.mbt', old: "      return 2.0 - _erf_erfc2(ax)", new: "      return 2.0 + _erf_erfc2(ax)", desc: "erfc negative branch adds instead of subtracts" },
+  { id: 'M161', file: 'maths/erf.mbt', old: "    return x + x * (r / q)", new: "    return x - x * (r / q)", desc: "erf small-argument series sign flipped" },
+  { id: 'M162', file: 'stats/dist_gaussian.mbt', old: "  _gauss_inv_sqrt_2pi * @math.exp(-0.5 * z * z) / sigma", new: "  _gauss_inv_sqrt_2pi * @math.exp(-0.5 * z * z)", desc: "gaussian_pdf forgets to divide by sigma" },
+  { id: 'M163', file: 'stats/dist_gaussian.mbt', old: "  -0.5 * z * z - @math.ln(sigma) - _gauss_ln_sqrt_2pi", new: "  0.5 * z * z - @math.ln(sigma) - _gauss_ln_sqrt_2pi", desc: "gaussian_logpdf flips the quadratic sign" },
+  { id: 'M164', file: 'stats/dist_gaussian.mbt', old: "  0.5 * @maths.erfc(-z / _gauss_sqrt2)", new: "  0.5 * @maths.erfc(z / _gauss_sqrt2)", desc: "gaussian_cdf loses the reflection" },
+  { id: 'M165', file: 'stats/dist_gaussian.mbt', old: "  let z0 = if p < 0.02425 {", new: "  let z0 = if p < 0.0 {", desc: "gaussian_ppf drops the lower-tail branch" },
+  { id: 'M166', file: 'stats/dist_gaussian.mbt', old: "  mu + sigma * _gauss_ppf_std(1.0 - p)", new: "  mu + sigma * _gauss_ppf_std(p)", desc: "gaussian_isf forgets the complement" },
 ];
 
 function run() {
