@@ -6,9 +6,15 @@ import {
 }
 
 // Values
+pub fn axpy(Double, @ndarray.Ndarray, @ndarray.Ndarray) -> @ndarray.Ndarray raise
+
 pub fn chol(@ndarray.Ndarray, upper? : Bool) -> @ndarray.Ndarray raise
 
 pub fn det(@ndarray.Ndarray) -> Double raise
+
+pub fn gemm(@ndarray.Ndarray, @ndarray.Ndarray) -> @ndarray.Ndarray raise
+
+pub fn gemv(@ndarray.Ndarray, @ndarray.Ndarray) -> @ndarray.Ndarray raise
 
 pub fn inv(@ndarray.Ndarray) -> @ndarray.Ndarray raise
 

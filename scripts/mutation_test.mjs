@@ -166,6 +166,11 @@ const MUTATIONS = [
   { id: 'M151', file: 'sparse/solve.mbt', old: "    let beta = rs_new / rs", new: "    let beta = rs_new * rs", desc: "cg direction update uses the wrong ratio" },
   { id: 'M152', file: 'sparse/solve.mbt', old: "      p[i] = r[i] + beta * p[i]", new: "      p[i] = r[i] - beta * p[i]", desc: "cg flips the search direction update" },
   { id: 'M153', file: 'sparse/solve.mbt', old: "    if rs_new.sqrt() <= target {", new: "    if rs_new.sqrt() <= 0.0 {", desc: "cg never takes the converged early exit" },
+  { id: 'M154', file: 'linalg/blas.mbt', old: "    out[i] = y.data[i] + alpha * x.data[i]", new: "    out[i] = y.data[i]", desc: "axpy drops the scaled x term" },
+  { id: 'M155', file: 'linalg/blas.mbt', old: "  if xs[0] != ys[0] {", new: "  if false {", desc: "axpy accepts mismatched vector lengths" },
+  { id: 'M156', file: 'linalg/blas.mbt', old: "      s = s + a.data[i * n + j] * x.data[j]", new: "      s = s + a.data[i * n + j] * x.data[i]", desc: "gemv indexes x by the row instead of the column" },
+  { id: 'M157', file: 'linalg/blas.mbt', old: "        out[i * n + j] = out[i * n + j] + av * b.data[l * n + j]", new: "        out[i * n + j] = av * b.data[l * n + j]", desc: "gemm keeps only the last inner term" },
+  { id: 'M158', file: 'linalg/blas.mbt', old: "  if k != k2 {", new: "  if false {", desc: "gemm accepts disagreeing inner dimensions" },
 ];
 
 function run() {

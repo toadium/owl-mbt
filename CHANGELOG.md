@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.3.43] - 2026-12-13
+
+0.4.0 功能线 S3：**稠密 BLAS 子集**。补上 `axpy` / `gemv` / `gemm` 三个入口，只做乘法本身，
+不引入 alpha/beta 的组合形式；稀疏左操作数继续走 `sparse/`，不复制第二套循环。
+**本版尚未 `moon publish`，registry 仍是 0.3.2。**
+
+### Added
+
+- **`linalg/blas.mbt`**：
+  - `axpy(alpha, x, y)`：`y + alpha * x`，要求两边都是 1-D 且等长，返回新数组。
+  - `gemv(a, x)`：稠密 `m × k` 乘长度 `k` 的向量，返回长度 `m`。
+  - `gemm(a, b)`：稠密 `m × k` 乘 `k × n`，返回 `m × n`；内维不一致抛 `InvalidArgument`。
+  - 零长度维度合法：`m×0` 的 `gemv` 返回 `m` 个 0，`m×0` 乘 `0×n` 返回 `m×n` 的全零。
+- **6 个新测试**：`axpy` 手算值与 `alpha = 0`、`axpy` 秩/长度守卫、`gemv` 手算值与零内维、
+  `gemv` 秩/长度守卫、`gemm` 手算值、`gemm` 内维守卫 + 零内维 + 零行。
+- **5 个新变异点** M154–M158（`axpy` 丢缩放项、`axpy` 放宽等长、`gemv` 用行号索引 `x`、
+  `gemm` 只留最后一个内项、`gemm` 放宽内维）：158/158 KILLED。
+
+### Changed
+
+- 测试 911 → **917**（×4 后端）；覆盖率 5902/5902 → **5936/5936 = 100%**
+  （`linalg/blas.mbt` 满覆盖）；`docs/quality-ledger.json` 的 `tests_min` 与 baseline 同步。
+- `linalg/README.md`：接口表补三个 BLAS 入口，修正 `is_triangular` 这个不存在的名字
+  （实际是 `is_triu` / `is_tril`），安装版本号同步。
+- README / AGENTS / `docs/` 的测试数、变异数、覆盖率、源文件行数同步到 0.3.43。
+
+### Notes
+
+- `gemm` 不含 `alpha`/`beta`：需要 `A·B + C` 时由调用方叠加 `axpy`/`add`，避免为三种运算
+  引入四套签名。稀疏 × 稠密向量/矩阵的入口仍是 `@sparse.matvec` / `@sparse.matmul_dense`。
+- `gemm` 用朴素三重循环（无分块）：当前体量下可读性优先，性能基线由 `bench/` 的比值判据守住。
+
 ## [0.3.42] - 2026-12-13
 
 0.4.0 功能线 S2：**清掉池化空窗口的覆盖率缺口**。不新增接口，只把两处不可达的防御分支

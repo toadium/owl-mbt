@@ -21,17 +21,17 @@
 
 `reviews/`（仓库根）保存 6 轮代码审查的原始记录，属**历史档案**：不再随版本更新，引用时按"当年结论"理解。
 
-## 2. 当前数字（0.3.41 实测）
+## 2. 当前数字（0.3.43 实测）
 
 | 指标 | 值 | 口径 | 门禁 |
 | --- | --- | --- | --- |
-| 测试 | **911 × 4 后端 = 3,644** | wasm / wasm-gc / js / native 各跑一遍 | 全绿，零失败 |
-| 核心覆盖率 | **5,902 / 5,902 = 100%** | 只统计 11 个 core 包，排除 `bench/`、`examples/`、`playground/` | ≥ 99.9%，逐文件 100% |
-| 变异 | **153 / 153 KILLED** | `survived` 与 `skipped` 都算失败 | 1.0 |
+| 测试 | **917 × 4 后端 = 3,668** | wasm / wasm-gc / js / native 各跑一遍 | 全绿，零失败 |
+| 核心覆盖率 | **5,936 / 5,936 = 100%** | 只统计 11 个 core 包，排除 `bench/`、`examples/`、`playground/` | ≥ 99.9%，逐文件 100% |
+| 变异 | **158 / 158 KILLED** | `survived` 与 `skipped` 都算失败 | 1.0 |
 | 文档断言 | **failed 0** | 版本 / CHANGELOG / 测试数 / 死链 / 徽章一致性 7 条断言 | 0 |
 | 展示页自检 | **62 checks PASS** | 静态资源 + 分区结构 + wasm 导出 + 数值一致性 | 全过 |
 | 已知缺口 | **0 文件 / 0 单元** | 0.3.42 按不可达证明删除池化空窗口分支，gaps 为空 | 出现缺口必须带 `review_by`，到期即失败 |
-| 打包 | **276 条目 / 585.8 KB** | `moon package` 的 zip 中央目录判据 PKG1–PKG9 | 全过 |
+| 打包 | **281 条目 / 601.1 KB** | `moon package` 的 zip 中央目录判据 PKG1–PKG9 | 全过 |
 | 性能 | **8 判据 / 18 基准** | 同轮比值（复杂度）+ 每项 10 倍数量级上限 | 全过 |
 | registry 版本 | **0.3.2（落后 34 个版本）** | `verify_published.mjs` PUB3 判据 | **当前未修**，需 `moon publish` |
 | 状态向量 | **PASS · 成熟度 L4（闭环型）** | `scripts/state_vector.mjs` 的 C1–C7 合取 + 文件事实判定 | 任一硬约束越界即 FAIL；C3 需当轮变异快照，缺失时标 UNV 不算通过 |
@@ -59,7 +59,7 @@ node scripts/check_pages.mjs       # 期望 PASS · 62 checks
 # 可发布性三道硬门禁
 node scripts/check_coverage_matrix.mjs   # 四后端逐文件 100%（例外须在 ledger 登记）
 node scripts/check_perf.mjs              # 同轮比值 + 10 倍上限（18 基准 / 8 判据）
-node scripts/check_package.mjs           # PKG1–PKG9，268 条目
+node scripts/check_package.mjs           # PKG1–PKG9，281 条目
 
 # 控制卡：把覆盖率 / 测试数 / 变异 / 文档 / 页面一次对账
 node scripts/control_card.mjs --coverage cov.full.txt --tests 888 \
