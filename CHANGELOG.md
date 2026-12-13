@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.1] - 2026-12-13
+
+分布函数线的第二步：在 0.5.0 的 `erf`/`erfc` 与高斯分布之上，补齐均匀分布与指数分布。
+
+### Added
+
+- **`stats.dist_uniform`**：`uniform_pdf` / `uniform_logpdf` / `uniform_cdf` /
+  `uniform_logcdf` / `uniform_sf` / `uniform_logsf` / `uniform_ppf` / `uniform_isf`。
+  - 支撑区间取闭区间 `[a, b]`，`b <= a` 抛 `InvalidArgument`；
+  - `cdf` / `sf` 分别用 `(x-a)/(b-a)` 与 `(b-x)/(b-a)` 计算，不互相相减；
+  - `ppf(0) = a`、`ppf(1) = b` 精确成立，`isf` 是同一线性变换的右端点形式。
+- **`stats.dist_exponential`**：`exponential_pdf` / `exponential_logpdf` /
+  `exponential_cdf` / `exponential_logcdf` / `exponential_sf` / `exponential_logsf` /
+  `exponential_ppf` / `exponential_isf`。
+  - `cdf` 用 `-expm1(-λx)`，`cdf(1e-12)` 的相对误差不再被 `1 - exp` 吃掉；
+  - `ppf` 用 `-log1p(-p)/λ`，小 `p` 保持相对精度；
+  - `logcdf` 按 `λx < ln2` 在 `ln(-expm1(-λx))` 与 `log1p(-exp(-λx))` 两支间切换；
+  - `logsf` 直接返回 `-λx`，远尾不下溢；`sf(500)` 下溢为 0 属预期。
+
+### Numbers
+
+- 测试 **932 × 4 后端**（`stats` 106）；四后端逐文件覆盖率均为 **6062/6062 = 100%**；
+  变异 **175/175 KILLED**（新增 M167–M175）；文档断言 0 失败；展示页 62 项。
+
 ## [0.5.0] - 2026-12-13
 
 分布函数线的第一步：先把 `erf` / `erfc` 从 1e-7 精度修到 1 ulp，再在它上面落正态分布

@@ -179,6 +179,17 @@ const MUTATIONS = [
   { id: 'M164', file: 'stats/dist_gaussian.mbt', old: "  0.5 * @maths.erfc(-z / _gauss_sqrt2)", new: "  0.5 * @maths.erfc(z / _gauss_sqrt2)", desc: "gaussian_cdf loses the reflection" },
   { id: 'M165', file: 'stats/dist_gaussian.mbt', old: "  let z0 = if p < 0.02425 {", new: "  let z0 = if p < 0.0 {", desc: "gaussian_ppf drops the lower-tail branch" },
   { id: 'M166', file: 'stats/dist_gaussian.mbt', old: "  mu + sigma * _gauss_ppf_std(1.0 - p)", new: "  mu + sigma * _gauss_ppf_std(p)", desc: "gaussian_isf forgets the complement" },
+
+  // --- 0.5.1 uniform / exponential ---
+  { id: 'M167', file: 'stats/dist_uniform.mbt', old: "  if x < a || x > b {\n    return 0.0\n  }\n  1.0 / (b - a)", new: "  if x < a {\n    return 0.0\n  }\n  1.0 / (b - a)", desc: "uniform_pdf keeps density above the right edge" },
+  { id: 'M168', file: 'stats/dist_uniform.mbt', old: "  @math.ln((x - a) / (b - a))", new: "  @math.ln((x - a) / b)", desc: "uniform_logcdf normalises by b instead of the width" },
+  { id: 'M169', file: 'stats/dist_uniform.mbt', old: "  (b - x) / (b - a)", new: "  (x - b) / (b - a)", desc: "uniform_sf flips the numerator sign" },
+  { id: 'M170', file: 'stats/dist_uniform.mbt', old: "  a + p * (b - a)", new: "  a + p * b", desc: "uniform_ppf drops the left offset" },
+  { id: 'M171', file: 'stats/dist_exponential.mbt', old: "  lambda * @math.exp(-lambda * x)", new: "  lambda * @math.exp(lambda * x)", desc: "exponential_pdf loses the decay sign" },
+  { id: 'M172', file: 'stats/dist_exponential.mbt', old: "  -@maths.expm1(-lambda * x)", new: "  @maths.expm1(-lambda * x)", desc: "exponential_cdf flips the expm1 sign" },
+  { id: 'M173', file: 'stats/dist_exponential.mbt', old: "    @maths.log1p(-@math.exp(-lx))", new: "    @maths.log1p(@math.exp(-lx))", desc: "exponential_logcdf upper branch flips the sign" },
+  { id: 'M174', file: 'stats/dist_exponential.mbt', old: "  -@maths.log1p(-p) / lambda", new: "  -@maths.log1p(p) / lambda", desc: "exponential_ppf drops the complement in log1p" },
+  { id: 'M175', file: 'stats/dist_uniform.mbt', old: "  -@math.ln(b - a)", new: "  @math.ln(b - a)", desc: "uniform_logpdf loses the negative sign" },
 ];
 
 function run() {
