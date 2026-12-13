@@ -16,6 +16,22 @@ pub fn cauchy_rvs(Double, Double) -> Double
 
 pub fn central_moment(Int32, Array[Double]) -> Double
 
+pub fn chi2_cdf(Double, Double) -> Double raise
+
+pub fn chi2_isf(Double, Double) -> Double raise
+
+pub fn chi2_logcdf(Double, Double) -> Double raise
+
+pub fn chi2_logpdf(Double, Double) -> Double raise
+
+pub fn chi2_logsf(Double, Double) -> Double raise
+
+pub fn chi2_pdf(Double, Double) -> Double raise
+
+pub fn chi2_ppf(Double, Double) -> Double raise
+
+pub fn chi2_sf(Double, Double) -> Double raise
+
 pub fn[T] choose(Array[T], Int32) -> Array[T] raise
 
 pub fn cov(Double?, Double?, Array[Double], Array[Double]) -> Double raise
@@ -40,7 +56,23 @@ pub fn exponential_sf(Double, Double) -> Double raise
 
 pub fn first_quartile(Array[Double]) -> Double raise
 
+pub fn gamma_cdf(Double, Double, Double) -> Double raise
+
+pub fn gamma_isf(Double, Double, Double) -> Double raise
+
+pub fn gamma_logcdf(Double, Double, Double) -> Double raise
+
+pub fn gamma_logpdf(Double, Double, Double) -> Double raise
+
+pub fn gamma_logsf(Double, Double, Double) -> Double raise
+
+pub fn gamma_pdf(Double, Double, Double) -> Double raise
+
+pub fn gamma_ppf(Double, Double, Double) -> Double raise
+
 pub fn gamma_rvs(Double, Double) -> Double
+
+pub fn gamma_sf(Double, Double, Double) -> Double raise
 
 pub fn gaussian_cdf(Double, Double, Double) -> Double raise
 

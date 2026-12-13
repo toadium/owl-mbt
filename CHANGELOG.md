@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.2] - 2026-12-13
+
+分布函数线的第三步：先补正则化不完全 Gamma（P/Q），再在其上落 Gamma 与卡方。
+
+### Added
+
+- **`maths.gamma_p` / `maths.gamma_q`**：正则化下/上不完全 Gamma 函数。
+  - 级数支（`x < a + 1`）与连分式支（`x ≥ a + 1`），收敛阈值 `1e-15`、迭代上限 10000；
+  - 上尾 `Q` 在 `x ≥ a + 1` 时直接由连分式给出，不经过 `1 - P`；
+  - 迭代超限抛 `InvalidArgument`，不返回半成品；`a ≤ 0` 或 `x < 0` 拒绝。
+- **`maths.gamma_lower` / `maths.gamma_upper`**：非正则化 γ(a, x) / Γ(a, x)。
+- **`stats.dist_gamma`**：`gamma_pdf` / `gamma_logpdf` / `gamma_cdf` / `gamma_logcdf` /
+  `gamma_sf` / `gamma_logsf` / `gamma_ppf` / `gamma_isf`（形状 k、尺度 θ）。
+  - `cdf = P(k, x/θ)`、`sf = Q(k, x/θ)`，互补但不互相相减；
+  - `ppf` / `isf` 无闭式，从均值 `θ·k` 起步倍增定界后二分 200 次，误差 ≈ 1 ulp。
+- **`stats.dist_chi2`**：χ²(k) 的同一组 8 个入口，全部委托 `Gamma(k/2, 2)`，两条路径数值同源。
+
+### Numbers
+
+- 测试 **945 × 4 后端**（`maths` 71、`stats` 115）；四后端逐文件覆盖率均为 **6164/6164 = 100%**；
+  变异 **184/184 KILLED**（新增 M176–M184）；文档断言 0 失败；展示页 62 项。
+
 ## [0.5.1] - 2026-12-13
 
 分布函数线的第二步：在 0.5.0 的 `erf`/`erfc` 与高斯分布之上，补齐均匀分布与指数分布。

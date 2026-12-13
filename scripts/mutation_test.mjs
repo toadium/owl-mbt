@@ -190,6 +190,17 @@ const MUTATIONS = [
   { id: 'M173', file: 'stats/dist_exponential.mbt', old: "    @maths.log1p(-@math.exp(-lx))", new: "    @maths.log1p(@math.exp(-lx))", desc: "exponential_logcdf upper branch flips the sign" },
   { id: 'M174', file: 'stats/dist_exponential.mbt', old: "  -@maths.log1p(-p) / lambda", new: "  -@maths.log1p(p) / lambda", desc: "exponential_ppf drops the complement in log1p" },
   { id: 'M175', file: 'stats/dist_uniform.mbt', old: "  -@math.ln(b - a)", new: "  @math.ln(b - a)", desc: "uniform_logpdf loses the negative sign" },
+
+  // --- 0.5.2 incomplete gamma / gamma / chi2 ---
+  { id: 'M176', file: 'maths/incomplete_gamma.mbt', old: "  if x == 0.0 {\n    return 0.0\n  }", new: "  if x == 0.0 {\n    return 1.0\n  }", desc: "gamma_p(0) returns 1 instead of 0" },
+  { id: 'M177', file: 'maths/incomplete_gamma.mbt', old: "  if x == 0.0 {\n    return 1.0\n  }", new: "  if x == 0.0 {\n    return 0.0\n  }", desc: "gamma_q(0) returns 0 instead of 1" },
+  { id: 'M178', file: 'maths/incomplete_gamma.mbt', old: "  let mut sum = 1.0 / a", new: "  let mut sum = 1.0", desc: "gamma series drops the 1/a seed" },
+  { id: 'M179', file: 'maths/incomplete_gamma.mbt', old: "    let an = -fi * (fi - a)", new: "    let an = fi * (fi - a)", desc: "gamma continued fraction flips the sign" },
+  { id: 'M180', file: 'stats/dist_gamma.mbt', old: "  x / scale -\n", new: "  -x / scale -\n", desc: "gamma_logpdf flips the decay sign" },
+  { id: 'M181', file: 'stats/dist_gamma.mbt', old: "  @maths.gamma_p(shape, x / scale)", new: "  @maths.gamma_p(shape, x * scale)", desc: "gamma_cdf divides by scale instead of multiplying" },
+  { id: 'M182', file: 'stats/dist_gamma.mbt', old: "  _gamma_quantile(p, shape, scale, true)", new: "  _gamma_quantile(p, shape, scale, false)", desc: "gamma_isf solves the lower tail" },
+  { id: 'M183', file: 'stats/dist_chi2.mbt', old: "  gamma_cdf(x, 0.5 * k, 2.0)", new: "  gamma_cdf(x, k, 2.0)", desc: "chi2_cdf forgets the k/2 shape conversion" },
+  { id: 'M184', file: 'stats/dist_chi2.mbt', old: "  gamma_pdf(x, 0.5 * k, 2.0)", new: "  gamma_pdf(x, 0.5 * k, 1.0)", desc: "chi2_pdf uses scale 1 instead of 2" },
 ];
 
 function run() {

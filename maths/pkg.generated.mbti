@@ -78,6 +78,14 @@ pub fn fmod(Double, Double) -> Double
 
 pub fn gamma(Double) -> Double
 
+pub fn gamma_lower(Double, Double) -> Double raise
+
+pub fn gamma_p(Double, Double) -> Double raise
+
+pub fn gamma_q(Double, Double) -> Double raise
+
+pub fn gamma_upper(Double, Double) -> Double raise
+
 pub fn hypot(Double, Double) -> Double
 
 pub fn is_even(Int32) -> Bool
