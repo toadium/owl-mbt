@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.3.42] - 2026-12-13
+
+0.4.0 功能线 S2：**清掉池化空窗口的覆盖率缺口**。不新增接口，只把两处不可达的防御分支
+换成等价的无分支表达，core 覆盖率到达 100%，台账 gaps 归零。
+**本版尚未 `moon publish`，registry 仍是 0.3.2。**
+
+### Changed
+
+- **`ndarray/nn_pool.mbt`**：`avg_pool2d` / `avg_pool3d` 的 `if cnt == 0 { 0.0 } else { sum_val / cnt }`
+  改为 `sum_val / cnt.to_double()`。Same/Valid 下窗口必与输入相交（证明见
+  `docs/quality-ledger.json` 的 `historical_note`），可达域内结果与旧实现逐位相同。
+- **`ndarray/nn_backward_pool.mbt`**：`avg_pool_backward` 的 2D/3D 两处 `if cnt > 0 { ... } else { 0.0 }`
+  改为先算 `out_grad_idx` 再无条件相除；`cnt == 0` 时散射循环不写入任何位置，除零结果不会进入输出。
+- **覆盖率 5906/5910 = 99.93% → 5902/5902 = 100%**（`nn_pool.mbt` 61/61、
+  `nn_backward_pool.mbt` 99/99）；测试数不变，仍 911 × 4 后端。
+- `docs/quality-ledger.json`：`gaps` 清空，新增 `historical_note` 记录不可达证明与再判条件；
+  baseline 覆盖率改为 5902/5902，`version` 同步 0.3.42。
+- README / AGENTS / `docs/` 的覆盖率口径与「已知限制」段同步；`docs/release.md` 去掉
+  「聚合上限 99.93%」的说法。
+
+### Notes
+
+- 删除分支而非补测试，是因为数学上不存在可达输入；保留分支只能靠「已知限制」年年续期，
+  而台账明确禁止把已知限制当永久豁免。
+- 若将来放开显式 padding，前向会立刻得到 NaN（而不是静默 0），反向因空窗口不散射而不受影响；
+  届时需要按 `count_include_pad` 语义重新定义，而不是恢复旧分支。
+
 ## [0.3.41] - 2026-12-13
 
 0.4.0 功能线：**稀疏求解器**。三角求解走前代/后代，一般 SPD 系统走共轭梯度；

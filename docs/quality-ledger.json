@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.3.41",
+  "version": "0.3.42",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
     "tests_min": 911,
@@ -8,37 +8,30 @@
     "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
     "pages_checks_min": 62,
-    "note": "聚合门槛 99.9% = 实测 99.93% 的地板，剩余 0.07% 是 gaps 里两处 defensive_unreachable。逐文件 100% 的硬判据在 check_coverage_matrix.mjs（低于 100% 必须登记 gaps）。"
+    "note": "0.3.42 起 core 11 包无缺口：nn_pool.mbt 的 2 个 avg_pool 空窗口臂与 nn_backward_pool.mbt 的 2 个空窗口臂已按不可达证明删除，改为无分支除法（见 historical_note）。逐文件 100% 的硬判据仍在 check_coverage_matrix.mjs。"
   },
   "baseline": {
     "tests_per_backend": 911,
     "coverage": {
-      "covered": 5906,
-      "total": 5910
+      "covered": 5902,
+      "total": 5902
     },
     "mutation": {
       "killed": 153,
       "total": 153
     }
   },
-  "gaps": [
+  "gaps": [],
+  "historical_note": [
     {
-      "file": "ndarray/nn_pool.mbt",
-      "covered": 63,
-      "total": 65,
-      "class": "defensive_unreachable",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "avg_pool1d/avg_pool2d 的 cnt==0 分支。0.3.27 已下钻到行并给出不可达证明：Same padding 下 out=ceil(in/stride)、pad=max((out-1)*stride+k-in,0)/2，窗口起点 s=(out-1)*stride-pad<in 且 s+k-1>=0，每个窗口至少覆盖一个输入元素；要让窗口全空，必须先放开 Padding（目前只有 Same/Valid）或允许显式 padding，届时改为可测而不是保留死分支"
-    },
-    {
-      "file": "ndarray/nn_backward_pool.mbt",
-      "covered": 101,
-      "total": 103,
-      "class": "defensive_unreachable",
-      "owner": "maintainer",
-      "review_by": "0.4.0",
-      "action": "avg_pool_backward 的 cnt==0 分支，与 nn_pool 同一证明；保留防御是为了在上游 padding 契约被放宽时立刻暴露，而不是静默除零"
+      "version": "0.3.27–0.3.41",
+      "files": [
+        "ndarray/nn_pool.mbt",
+        "ndarray/nn_backward_pool.mbt"
+      ],
+      "claim": "avg_pool1d/2d/3d 与 avg_pool_backward 的 cnt==0 分支不可达",
+      "proof": "Same: out=ceil(in/stride)、pad=max((out-1)*stride+k-in,0)/2，故任一窗口起点 s=(out-1)*stride-pad < in 且终点 s+k-1 >= 0；Valid: out=(in-k)/stride+1 且 s=(out-1)*stride <= in-1。两种模式下 kernel>=1、stride>=1、in>=1，窗口至少覆盖一个输入元素，cnt >= 1。",
+      "resolution": "0.3.42 删除分支：前向改为 sum_val/cnt，反向改为无条件取 output_grad/cnt；可达域内语义与旧实现逐位相同，若未来放开显式 padding 则计算出的 NaN 会直接出现在前向输出，反向因 cnt==0 时散射循环不写入任何位置而不受影响。"
     }
   ]
 }

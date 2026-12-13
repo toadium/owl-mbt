@@ -1,6 +1,6 @@
 # 0.4.0 立项（v1）
 
-> 2026-12-13 · owner: maintainer · 状态：S1 已完成（0.3.41，911×4 / 153 变异 / 5906-5910）
+> 2026-12-13 · owner: maintainer · 状态：S1 已完成（0.3.41）、S2 已完成（0.3.42，911×4 / 153 变异 / 5902-5902 = 100%）
 > 依据：README「尚未移植的功能」、`docs/quality-ledger.json` 的 `review_by: 0.4.0` 缺口、
 > `docs/quality-state.md` 的成熟度自判（L4）。
 

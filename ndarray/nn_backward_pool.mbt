@@ -229,15 +229,13 @@ pub fn avg_pool2d_backward(
               }
             }
           }
-          let grad_per = if cnt > 0 {
-            let out_grad_idx = b * (output_cols * output_rows * in_channel) +
-              i * (output_rows * in_channel) +
-              j * in_channel +
-              k
-            output_grad.data[out_grad_idx] / cnt.to_double()
-          } else {
-            0.0
-          }
+          // cnt 恒 >= 1（窗口必与输入相交）；不写空窗口分支。即使契约被放宽，
+          // cnt == 0 时下面的散射循环也不会写入任何位置，NaN 不会进入结果。
+          let out_grad_idx = b * (output_cols * output_rows * in_channel) +
+            i * (output_rows * in_channel) +
+            j * in_channel +
+            k
+          let grad_per = output_grad.data[out_grad_idx] / cnt.to_double()
           for di in 0..<kernel_cols {
             for dj in 0..<kernel_rows {
               let in_col = i * col_stride + di - pad_left
@@ -346,17 +344,14 @@ pub fn avg_pool3d_backward(
                 }
               }
             }
-            let grad_per = if cnt > 0 {
-              let out_grad_idx = b *
-                (output_cols * output_rows * output_dpts * in_channel) +
-                i * (output_rows * output_dpts * in_channel) +
-                j * (output_dpts * in_channel) +
-                dpt * in_channel +
-                k
-              output_grad.data[out_grad_idx] / cnt.to_double()
-            } else {
-              0.0
-            }
+            // 同 2D：cnt 恒 >= 1，空窗口分支已按不可达证明删除。
+            let out_grad_idx = b *
+              (output_cols * output_rows * output_dpts * in_channel) +
+              i * (output_rows * output_dpts * in_channel) +
+              j * (output_dpts * in_channel) +
+              dpt * in_channel +
+              k
+            let grad_per = output_grad.data[out_grad_idx] / cnt.to_double()
             for di in 0..<kernel_cols {
               for dj in 0..<kernel_rows {
                 for d_dpt in 0..<kernel_dpts {

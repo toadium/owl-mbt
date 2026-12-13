@@ -1,7 +1,7 @@
 {
   "schema": "state-vector@1",
   "name": "walkzzz/owl_mbt",
-  "version": "0.3.41",
+  "version": "0.3.42",
   "components": {
     "p": {
       "name": "测试通过率",
@@ -61,8 +61,8 @@
     }
   },
   "gaps": {
-    "files": 2,
-    "uncovered_units": 4,
+    "files": 0,
+    "uncovered_units": 0,
     "expired": [],
     "undated": []
   },
@@ -77,9 +77,9 @@
     },
     {
       "id": "C2",
-      "desc": "核心覆盖率 ≥ 99.9% 且不低于基线 5906/5910",
+      "desc": "核心覆盖率 ≥ 99.9% 且不低于基线 5902/5902",
       "ok": true,
-      "actual": "5906/5910 = 99.93%",
+      "actual": "5902/5902 = 100%",
       "source": "cov.full.txt",
       "verified": true
     },
@@ -111,7 +111,7 @@
       "id": "C6",
       "desc": "缺口全部带 review_by 且未到期",
       "ok": true,
-      "actual": "2 files / 4 units",
+      "actual": "0 files / 0 units",
       "source": "docs/quality-ledger.json",
       "verified": true
     },
@@ -119,7 +119,7 @@
       "id": "C7",
       "desc": "证据链自洽：缺口单元之和 = 基线蕴含的未覆盖单元",
       "ok": true,
-      "actual": "4 vs 4",
+      "actual": "0 vs 0",
       "source": "docs/quality-ledger.json + cov.full.txt",
       "verified": true
     }

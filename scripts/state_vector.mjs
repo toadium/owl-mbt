@@ -101,8 +101,9 @@ function detectMaturity(state) {
   const hasStateGate = /\bid:\s*'state'/.test(
     readIf('scripts/check_release_ready.mjs') ?? '',
   );
+  // 空台账也算「全部带 review_by」（真空满足）：0.3.42 起 core 100%，没有缺口可登记。
   const gapsDated =
-    state.gaps.files > 0 && state.gaps.expired.length === 0 && state.gaps.undated.length === 0;
+    state.gaps.expired.length === 0 && state.gaps.undated.length === 0;
   const hasForecast = existsSync(join(ROOT, 'docs/quality-forecast.json'));
 
   const evidence = [];
@@ -330,7 +331,7 @@ function main() {
   add(
     'C6',
     '缺口全部带 review_by 且未到期',
-    gaps.length > 0 && expired.length === 0 && undated.length === 0,
+    expired.length === 0 && undated.length === 0,
     `${gaps.length} files / ${uncoveredUnits} units${expired.length ? `, expired: ${expired.join('; ')}` : ''}`,
     'docs/quality-ledger.json',
   );

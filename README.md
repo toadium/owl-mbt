@@ -9,7 +9,7 @@
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-911%20passed-brightgreen)]()
-[![Coverage](https://img.shields.io/badge/coverage-99.93%25%20(core)-brightgreen)](docs/assessment.md)
+[![Coverage](https://img.shields.io/badge/coverage-100%25%20(core)-brightgreen)](docs/assessment.md)
 [![Mutation](https://img.shields.io/badge/mutation-153%2F153%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
@@ -21,7 +21,7 @@
 
 ## 概述
 
-owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**168 个 MoonBit 源文件、32,718 行（含测试与基准；库代码 73 个文件 / 15,270 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
+owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**168 个 MoonBit 源文件、32,720 行（含测试与基准；库代码 73 个文件 / 15,272 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
 
 > **生态定位**：MoonBit 生态中唯一的科学计算库，与 moonbitstack/moondate（日期时间）、connect0459/almanac（日期时间）属完全不同领域，无功能重叠。
 
@@ -174,7 +174,7 @@ moon info    # 生成接口
 ### 已知限制（诚实标注）
 
 - **`hessian` 是解析梯度的中心差分**（`h_j = 1e-5·(1+|x_j|)`，误差 O(h²)≈1e-9，代价 `2n` 次梯度求值），不是二阶自动微分。0.3.35 之前它是 `jacobian(grad(f))`（反向套反向），在 `concatenate`、带轴 `sum` 上会**静默丢掉二阶项**（`sum((concat(x,x))^2)` 返回零矩阵）。真正的二阶 AD 需要让所有伴随把余切保持为 AD 节点，属跨算子族重构，已记入 [docs/defects.md](docs/defects.md) 后续项。
-- **池化反向的两个计数器分支**（`ndarray/nn_pool.mbt`、`nn_backward_pool.mbt` 共 4 个单元）标为 `defensive_unreachable`：Same padding 下窗口必落在输入内，分支不可达，用注释给出证明而非测试。
+- **池化空窗口的防御分支已在 0.3.42 删除**：Same/Valid 两种 padding 下窗口必与输入相交（`cnt >= 1`），原先的 4 个 `cnt == 0` 单元从不可达防御改成无分支除法；若将来放开显式 padding，证明与再判条件保留在 `docs/quality-ledger.json` 的 `historical_note`。
 - 覆盖率口径只统计 11 个 core 包（`bench/`、`examples/`、`playground/` 不计入），见 [docs/control-loop.md](docs/control-loop.md)。
 
 ## 代码审查
@@ -201,7 +201,7 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **99.93%（5906/5910，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
+- 测试覆盖率：核心逻辑 **100%（5902/5902，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
 - 变异测试：`node scripts/mutation_test.mjs` **153/153 KILLED**（stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入、softmax 标量早返回、split 负轴归一化、transpose 逆置换 adjoint、algodiff.concatenate 的轴归一化/分派/常量切向、repeat/tile 的零 reps 与负 reps 守卫、transpose 空数组、pad 空源、广播零长结果的维度规则、零长归约轴的切片数守卫、min/max 零长轴拒绝、jacobian_prime 的 1-D 拒绝、sum adjoint 的 keep_dims 分支、trace 的 min(m,n) 选择、稀疏矩阵的重复项合并/零项丢弃/行内排序/matvec 累加/转置重排/from_dense 过滤）
 - 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射，`compute/shape_guard_wbtest.mbt` 断言畸形输入下推理必须答 `None` 且 `eval` 拒求值，`stats/histogram_edge_wbtest.mbt` 固定分箱边界与归一化的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约；缺陷台账见 [docs/defects.md](docs/defects.md)
 
@@ -211,7 +211,7 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 - **问题反馈**：[GitHub Issues](https://github.com/toadium/owl-mbt/issues)（附最小复现 + moon 版本 + 后端）
 - **响应时效承诺**：Bug 报告 48 小时内响应；安全漏洞 72 小时内评估并给出修复计划；高危问题在一个补丁版本内修复
 - **贡献**：欢迎 PR，流程与质量门禁见 [CONTRIBUTING.md](CONTRIBUTING.md)；公开契约变化通过 `pkg.generated.mbti` 接口快照在 CI 中自动校验（mbti diff 未记录于 CHANGELOG 则阻断合并）
-- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（911 测试 / 99.93% 覆盖 / 153 变异）从哪来、以及一条条可复算的命令
+- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（911 测试 / 100% 覆盖 / 153 变异）从哪来、以及一条条可复算的命令
 - **质量控制回路**：指标阈值、缺口台账与四层闭环见 [docs/control-loop.md](docs/control-loop.md)；`node scripts/control_card.mjs` 把覆盖率、变异、文档断言与缺口到期做一次对账；状态向量与成熟度自判见 [docs/quality-state.md](docs/quality-state.md)（当前 L4，L5 还差的两条已逐条列明）
 - **性能数据**：核心操作基准（wasm/native 两口径）见 [docs/benchmark.md](docs/benchmark.md)，基准工具为 `bench/` 可执行包（`moon run bench --release`）
 - **发布节奏**：功能以次版本发布，修复以补丁版本发布；版本随 mooncakes.io 发布并打 git tag

@@ -235,7 +235,10 @@ pub fn avg_pool2d(
       sum_val += v
       cnt += 1
     },
-    fn() { if cnt == 0 { 0.0 } else { sum_val / cnt.to_double() } },
+    // 窗口在本库支持的两种 padding 下必然与输入相交，cnt 恒 >= 1（证明见
+    // docs/quality-ledger.json 的 historical_note）；不写空窗口分支，若未来放开显式
+    // padding，除零会得到 NaN 并直接出现在输出里，而不是静默返回 0。
+    fn() { sum_val / cnt.to_double() },
   )
 }
 
@@ -285,7 +288,10 @@ pub fn avg_pool3d(
       sum_val += v
       cnt += 1
     },
-    fn() { if cnt == 0 { 0.0 } else { sum_val / cnt.to_double() } },
+    // 窗口在本库支持的两种 padding 下必然与输入相交，cnt 恒 >= 1（证明见
+    // docs/quality-ledger.json 的 historical_note）；不写空窗口分支，若未来放开显式
+    // padding，除零会得到 NaN 并直接出现在输出里，而不是静默返回 0。
+    fn() { sum_val / cnt.to_double() },
   )
 }
 

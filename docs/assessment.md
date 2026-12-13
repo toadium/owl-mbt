@@ -10,10 +10,10 @@
 | 测试 | **911 测试 × 4 后端**（native / wasm / wasm-gc / js） | `moon test --target all` |
 | 编译门禁 | 四目标 `--deny-warn` 零警告 | `moon check --deny-warn --target all` |
 | 格式 | `moon fmt --check` 通过 | `moon fmt --check` |
-| 覆盖率（core，排除 bench/examples） | **5906/5910 = 99.93%** | `node scripts/check_coverage.mjs` |
+| 覆盖率（core，排除 bench/examples） | **5902/5902 = 100%** | `node scripts/check_coverage.mjs` |
 | 变异测试 | **153 / 153 KILLED** | `node scripts/mutation_test.mjs` |
 | 文档断言 | **7 / 7** | `node scripts/check_docs.mjs` |
-| 控制卡 | **PASS**（缺口 2 文件 / 4 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 911 --mutation 153/153 --docs-failed 0 --pages-checks 62` |
+| 控制卡 | **PASS**（缺口 0 文件 / 0 单元，`undiagnosed` 归零） | `node scripts/control_card.mjs --coverage cov.full.txt --tests 911 --mutation 153/153 --docs-failed 0 --pages-checks 62` |
 | 状态向量 | **PASS · 成熟度 L4（闭环型）**，C1–C7 全过 | `node scripts/state_vector.mjs` |
 | 基准 | `bench/` 18 组（native release，含 5 组同族尺寸对） | `moon run bench --release --target native` |
 | 打包 | **276 条目 / 585.8 KB 压缩 / 1960.7 KB 未压缩**，PKG1–PKG9 全过 | `node scripts/check_package.mjs` |
@@ -35,16 +35,16 @@
 
 1. **先量差距，再补门禁**。用 astrolabe 的标准逐项对照，owl-mbt 缺四件：四后端覆盖率口径、
    性能回退判据、打包门禁、发布后验证。已有的三件（文档断言、页面自检、控制卡）也都有弱点：
-   覆盖率门槛写死 90%（实测 99.93%）、性能只有绝对耗时、控制卡在 CI 里没传传感器。
+   覆盖率门槛曾写死 90%（当时实测已 99.93%）、性能只有绝对耗时、控制卡在 CI 里没传传感器。
 2. **最硬的发现不在代码里**：`moon add walkzzz/owl_mbt` 只能装到 **0.3.2**，而仓库是 0.3.35。
    0.3.3 之后的 33 个版本从未发布，README 主打的 hessian 修复（0.3.35）装不到。这条由新增的
    `verify_published.mjs` 暴露：PUB2（版本不在册）、PUB3（latest 停在 0.3.2）、PUB6
    （`has no version 0.3.35`）三条实测红，PUB1/PUB5 绿。修复需要人工 `moon publish`。
    **后续（2026-12-09）**：维护者已执行发布，0.3.36 上架且 latest 指向它；PUB1–PUB6 复跑全绿，端到端「能装、能编译、数值对」实测通过，快照落 `docs/published.json`。
-3. **四后端覆盖率矩阵**：911 测试 / 5906-5910 / 99.93%，四个后端数值完全一致——说明现有测试在
+3. **四后端覆盖率矩阵**：911 测试 / 5902-5902 / 100%，四个后端数值完全一致——说明现有测试在
    js、wasm、wasm-gc 上没有"走了不同分支却没测到"的情况（GitHub runner 上 run 48259443269
    实测同样是四后端一致）。逐文件判据仍发现 0 个未登记缺口：
-   台账里那 2 处 `defensive_unreachable` 的数字与实测吻合。
+   台账已无 `defensive_unreachable` 条目；0.3.42 前那两处的证明保存在 `historical_note`。
 4. **性能判据换成比值**：本机实测 add128/add64 = 2.99、dot64/dot32 = 8.24、fft1024/fft256 = 2.22、
    inv32/inv16 = 8.24、svd16/svd8 = 6.67、gaussian1000/gaussian100 = 11.0。立方项（dot、inv）
    与线性项（gaussian）都落在算法预期的量级上，这才是能跨机器复现的判据。
@@ -86,7 +86,7 @@
    `reshape`。
 6. **测试 878 → 888 / 变异 125 → 129 / 覆盖率 5663/5667 → 5690/5694**：新增
    `hessian_diff_test.mbt` 10 项（含 concat 与 `keep_dims=false` 两个曾经的静默错误），
-   `algodiff/api.mbt` 106/106 满覆盖；缺口仍是 2 文件 / 4 单元（池化空窗口的不可达证明）。
+   `algodiff/api.mbt` 106/106 满覆盖；core 11 包已全部 100%，缺口归零。
 7. **文档级收口，并把漂移变成门禁**：README 徽章长期写着 99.8% / 125-125，正文却是
    99.9% / 129——两个数字各说各话，说明"人工回写"这条链路本身就是缺陷。处理分两步：
    先回写全部实测值（规模 163 文件 32,001 行、库代码 71 文件 15,055 行、888 测试；

@@ -91,8 +91,16 @@ function main() {
 
   // ---- 1. 台账结构 ----
   if (ledger.schema !== 1) fail('ledger.schema must be 1');
-  if (!Array.isArray(ledger.gaps) || ledger.gaps.length === 0) {
-    fail('ledger.gaps must be a non-empty array');
+  if (!Array.isArray(ledger.gaps)) {
+    fail('ledger.gaps must be an array');
+  }
+  // gaps 可以为空（0.3.42 起 core 已 100%），但空台账必须由「基线全覆盖」背书，
+  // 否则删掉 gaps 就能过门禁。
+  if (ledger.gaps.length === 0) {
+    const baselineCoverage = ledger.baseline && ledger.baseline.coverage;
+    if (!baselineCoverage || baselineCoverage.covered !== baselineCoverage.total) {
+      fail('ledger.gaps is empty but baseline coverage is not 100%');
+    }
   }
   const t = ledger.targets || {};
   if (!(t.coverage_pct_min >= COVERAGE_RED_LINE)) {
