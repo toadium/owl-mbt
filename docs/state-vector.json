@@ -1,7 +1,7 @@
 {
   "schema": "state-vector@1",
   "name": "walkzzz/owl_mbt",
-  "version": "0.3.43",
+  "version": "0.4.0",
   "components": {
     "p": {
       "name": "测试通过率",

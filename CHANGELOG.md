@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13
+
+0.3.41–0.3.43 三块的收口发布。按 `governances/20261213_0.4.0_project/plan_v1.md` 的 S1–S4
+逐项完成：README 的「尚未移植」三条要么实现、要么改成有理由的边界声明，台账里到期的缺口清零。
+**本版无破坏性变更**：新增全部是增量入口，改动的只有不可达分支的删除与文档措辞。
+**发布动作（`moon publish` + `v0.4.0` tag）由维护者执行。**
+
+### Added
+
+- `sparse.solve_triangular`（上/下三角，按结构校验否则 `InvalidArgument`）与 `sparse.cg`
+  （对称正定、只求解，不直接分解）——0.3.41。
+- `linalg.axpy` / `linalg.gemv` / `linalg.gemm` 三个稠密 BLAS 入口——0.3.43。
+
+### Changed
+
+- 0.3.42 删除池化空窗口的 4 个 `cnt == 0` 防御分支（Same/Valid 下不可达，证明见
+  `docs/quality-ledger.json` 的 `historical_note`），core 覆盖率 5902/5902 = 100%，`gaps` 归零；
+  `control_card.mjs` / `state_vector.mjs` 相应支持空台账。
+- README「尚未移植的功能」收窄：BLAS 明确只到三件、稀疏明确只到 CSR 基础、Plotting 标注
+  「不移植，非待办」并给出重开条件（`governances/20261213_0.4.0_project/s4_plotting_decision.md`）。
+- 「不适用」里的「未实现稀疏存储」改为「无 GPU 后端；稀疏只覆盖 CSR 构造/matvec/转置/缩放/
+  matmul/matmul_dense」。
+
+### Numbers
+
+- 测试 **917 × 4 后端**（native / wasm / wasm-gc / js）；覆盖率 **5936/5936 = 100%**；
+  变异 **158/158 KILLED**；文档断言 0 失败；展示页 62 项；打包 281 条目。
+
 ## [0.3.43] - 2026-12-13
 
 0.4.0 功能线 S3：**稠密 BLAS 子集**。补上 `axpy` / `gemv` / `gemm` 三个入口，只做乘法本身，
