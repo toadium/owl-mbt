@@ -12,6 +12,22 @@ pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
 pub fn bernoulli_rvs(Double) -> Double
 
+pub fn beta_binomial_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_logpmf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_pmf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn beta_binomial_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn beta_cdf(Double, Double, Double) -> Double raise
 
 pub fn beta_isf(Double, Double, Double) -> Double raise
@@ -359,6 +375,22 @@ pub fn uniform_rvs(Double, Double) -> Double
 pub fn uniform_sf(Double, Double, Double) -> Double raise
 
 pub fn variance(Double?, Array[Double]) -> Double
+
+pub fn zipf_cdf(Double, Double, Double) -> Double raise
+
+pub fn zipf_isf(Double, Double, Double) -> Double raise
+
+pub fn zipf_logcdf(Double, Double, Double) -> Double raise
+
+pub fn zipf_logpmf(Double, Double, Double) -> Double raise
+
+pub fn zipf_logsf(Double, Double, Double) -> Double raise
+
+pub fn zipf_pmf(Double, Double, Double) -> Double raise
+
+pub fn zipf_ppf(Double, Double, Double) -> Double raise
+
+pub fn zipf_sf(Double, Double, Double) -> Double raise
 
 // Errors
 

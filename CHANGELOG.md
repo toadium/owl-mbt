@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.8] - 2026-12-14
+
+分布函数线的第九步，补上长尾与混合两类离散型：离散幂律（Zipf）与 Beta-二项。
+
+### Added
+
+- **`stats.dist_zipf`**：`zipf_pmf` / `zipf_logpmf` / `zipf_cdf` / `zipf_logcdf` /
+  `zipf_sf` / `zipf_logsf` / `zipf_ppf` / `zipf_isf`
+  （类别数 `N ≥ 1` 整数、幂指数 `s > 0`，支撑集 `{1, …, N}`）。
+  - `pmf(k) = k^{-s} / H_{N,s}`，归一化常数 `H_{N,s} = Σ j^{-s}` 由截断和直接计算；
+  - `cdf(x) = H_{floor(x),s} / H_{N,s}`，`sf` 从 `floor(x) + 1` 起算，两条尾各自求和；
+  - `ppf` / `isf` 在整数 `[1, N]` 上二分，端点分别返回 1 与 N。
+- **`stats.dist_beta_binomial`**：`beta_binomial_pmf` / `beta_binomial_logpmf` /
+  `beta_binomial_cdf` / `beta_binomial_logcdf` / `beta_binomial_sf` /
+  `beta_binomial_logsf` / `beta_binomial_ppf` / `beta_binomial_isf`
+  （试验次数 `n ≥ 0` 整数、形状参数 `a > 0`、`b > 0`，支撑集 `{0, …, n}`）。
+  - `pmf(k) = C(n,k)·B(k+a, n−k+b) / B(a, b)`，`logpmf` 用 `log_gamma` 组装，大 `n` 不溢出；
+  - `cdf` / `sf` 在支撑集上直接求和，上尾从 `n` 往下加；
+  - `a = b = 1` 时退化为离散均匀 `1/(n+1)`（测试中互校）。
+
+### Fixed
+
+- `beta_binomial_logpmf` 的支撑集上界守卫不能省：`b` 为整数时 `log_gamma(n−k+1)`
+  与 `log_gamma(n−k+b)` 同时在极点取 `+inf`，相消后得到 `NaN` 而不是 0。
+  该分支由 M266 的存活反证，测试补了 `a = b = 1, k = n + 1` 的用例。
+
+### Numbers
+
+- 测试 **997 × 4 后端**（`stats` 163）；四后端逐文件覆盖率均为 **6804/6804 = 100%**；
+  变异 **273/273 KILLED**（新增 M257–M274）；文档断言 0 失败；展示页 63 项；打包 320 条目 / 676.9 KB。
+
 ## [0.5.7] - 2026-12-14
 
 分布函数线的第八步，收口有限支撑的离散族：离散均匀与超几何。
