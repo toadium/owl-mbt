@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.5] - 2026-12-14
+
+分布函数线的第六步，转入离散分布：泊松与二项，两者的分布函数分别落在不完全 Gamma 与不完全 Beta 上。
+
+### Added
+
+- **`stats.dist_poisson`**：`poisson_pmf` / `poisson_logpmf` / `poisson_cdf` / `poisson_logcdf` /
+  `poisson_sf` / `poisson_logsf` / `poisson_ppf` / `poisson_isf`（率参数 λ>0）。
+  - `cdf(k) = Q(k+1, λ)`、`sf(k) = P(k+1, λ)`，两条尾各自直算；
+  - `pmf` / `logpmf` 走对数形式，`k!` 用 `log_gamma(k+1)`；非整数点与负点无质量；
+  - `ppf` / `isf` 共用一段上尾整数求根（`ppf(p) = isf(1−p)`），初始上界不足时倍增。
+- **`stats.dist_binomial`**：`binomial_pmf` / `binomial_logpmf` / `binomial_cdf` / `binomial_logcdf` /
+  `binomial_sf` / `binomial_logsf` / `binomial_ppf` / `binomial_isf`（整数 n≥0、p∈[0,1]）。
+  - `cdf(k) = I_{1−p}(n−k, k+1)`、`sf(k) = I_p(k+1, n−k)`，两条尾各自直算；
+  - `p = 0` 与 `p = 1` 的退化点由 `logpmf` 直接给出质量，避免 `ln 0`；
+  - `ppf` / `isf` 在整数 `[0, n]` 上二分，端点 `ppf(1) = n`、`isf(0) = n`。
+
+### Numbers
+
+- 测试 **973 × 4 后端**（`maths` 76、`stats` 139）；四后端逐文件覆盖率均为 **6475/6475 = 100%**；
+  变异 **221/221 KILLED**（新增 M210–M222，其中 M213 因冗余守卫被删除而撤销）；文档断言 0 失败；展示页 62 项；打包 308 条目 / 655.5 KB。
+
 ## [0.5.4] - 2026-12-14
 
 分布函数线的第五步：F 分布与对数正态分布，前者建在 0.5.3 的不完全 Beta 上，后者建在 0.5.0 的高斯上。

@@ -28,6 +28,22 @@ pub fn beta_ppf(Double, Double, Double) -> Double raise
 
 pub fn beta_sf(Double, Double, Double) -> Double raise
 
+pub fn binomial_cdf(Double, Double, Double) -> Double raise
+
+pub fn binomial_isf(Double, Double, Double) -> Double raise
+
+pub fn binomial_logcdf(Double, Double, Double) -> Double raise
+
+pub fn binomial_logpmf(Double, Double, Double) -> Double raise
+
+pub fn binomial_logsf(Double, Double, Double) -> Double raise
+
+pub fn binomial_pmf(Double, Double, Double) -> Double raise
+
+pub fn binomial_ppf(Double, Double, Double) -> Double raise
+
+pub fn binomial_sf(Double, Double, Double) -> Double raise
+
 pub fn cauchy_rvs(Double, Double) -> Double
 
 pub fn central_moment(Int32, Array[Double]) -> Double
@@ -189,6 +205,22 @@ pub fn normalise(Histogram) -> Histogram raise
 pub fn normalise_density(Histogram) -> Histogram raise
 
 pub fn percentile(Array[Double], Double) -> Double raise
+
+pub fn poisson_cdf(Double, Double) -> Double raise
+
+pub fn poisson_isf(Double, Double) -> Double raise
+
+pub fn poisson_logcdf(Double, Double) -> Double raise
+
+pub fn poisson_logpmf(Double, Double) -> Double raise
+
+pub fn poisson_logsf(Double, Double) -> Double raise
+
+pub fn poisson_pmf(Double, Double) -> Double raise
+
+pub fn poisson_ppf(Double, Double) -> Double raise
+
+pub fn poisson_sf(Double, Double) -> Double raise
 
 pub fn prng_init(Int32) -> Unit
 

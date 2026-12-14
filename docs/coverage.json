@@ -2,10 +2,10 @@
   "schema": "coverage@1",
   "updated": "2026-12-14",
   "backend": "native",
-  "tests": 965,
+  "tests": 973,
   "failed": 0,
-  "covered": 6375,
-  "total": 6375,
+  "covered": 6475,
+  "total": 6475,
   "percent": 100,
   "checks": [
     {
@@ -19,13 +19,13 @@
     },
     {
       "id": "COV2",
-      "desc": "covered 绝对数不低于 baseline（6297/6297）",
+      "desc": "covered 绝对数不低于 baseline（6375/6375）",
       "ok": true,
       "evidence": {
-        "covered": 6375,
-        "baseline": 6297,
-        "total": 6375,
-        "baselineTotal": 6297
+        "covered": 6475,
+        "baseline": 6375,
+        "total": 6475,
+        "baselineTotal": 6375
       }
     }
   ],

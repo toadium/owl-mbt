@@ -226,6 +226,18 @@ const MUTATIONS = [
   { id: 'M207', file: 'stats/dist_lognormal.mbt', old: "  @math.exp(mu + sigma * gaussian_isf(p, 0.0, 1.0))", new: "  @math.exp(mu + sigma * gaussian_ppf(p, 0.0, 1.0))", desc: "lognormal_isf uses the lower-tail quantile" },
   { id: 'M208', file: 'stats/dist_lognormal.mbt', old: "  if x <= 0.0 {\n    return 0.0\n  }\n  @math.exp(lognormal_logpdf(x, mu, sigma))", new: "  if x <= 0.0 {\n    return 1.0\n  }\n  @math.exp(lognormal_logpdf(x, mu, sigma))", desc: "lognormal_pdf returns 1 outside the support" },
   { id: 'M209', file: 'stats/dist_lognormal.mbt', old: "  gaussian_sf((@math.ln(x) - mu) / sigma, 0.0, 1.0)", new: "  gaussian_cdf((@math.ln(x) - mu) / sigma, 0.0, 1.0)", desc: "lognormal_sf returns the lower tail" },
+  { id: 'M210', file: 'stats/dist_poisson.mbt', old: "  -lambda_ + k * @math.ln(lambda_) - @maths.log_gamma(k + 1.0)", new: "  lambda_ + k * @math.ln(lambda_) - @maths.log_gamma(k + 1.0)", desc: "poisson_logpmf flips the lambda sign" },
+  { id: 'M211', file: 'stats/dist_poisson.mbt', old: "  @maths.gamma_q(x.floor() + 1.0, lambda_)", new: "  @maths.gamma_p(x.floor() + 1.0, lambda_)", desc: "poisson_cdf returns the lower incomplete gamma" },
+  { id: 'M212', file: 'stats/dist_poisson.mbt', old: "  @maths.gamma_p(x.floor() + 1.0, lambda_)", new: "  @maths.gamma_q(x.floor() + 1.0, lambda_)", desc: "poisson_sf returns the upper incomplete gamma" },
+  { id: 'M214', file: 'stats/dist_poisson.mbt', old: "    if poisson_sf(k, lambda_) <= p {", new: "    if poisson_sf(k, lambda_) >= p {", desc: "poisson_isf bisects the tail in the wrong direction" },
+  { id: 'M215', file: 'stats/dist_poisson.mbt', old: "  _poisson_isf_search(1.0 - p, lambda_)", new: "  _poisson_isf_search(p, lambda_)", desc: "poisson_ppf forgets the complement" },
+  { id: 'M216', file: 'stats/dist_poisson.mbt', old: "  @maths.gamma_q(x.floor() + 1.0, lambda_)", new: "  @maths.gamma_q(x + 1.0, lambda_)", desc: "poisson_cdf ignores the floor" },
+  { id: 'M217', file: 'stats/dist_binomial.mbt', old: "  k * @math.ln(p) +\n  (n - k) * @math.ln(1.0 - p)", new: "  (n - k) * @math.ln(p) +\n  k * @math.ln(1.0 - p)", desc: "binomial_logpmf swaps the success and failure counts" },
+  { id: 'M218', file: 'stats/dist_binomial.mbt', old: "  @maths.beta_inc(n - k, k + 1.0, 1.0 - p)", new: "  @maths.beta_inc(k + 1.0, n - k, 1.0 - p)", desc: "binomial_cdf swaps the beta arguments" },
+  { id: 'M219', file: 'stats/dist_binomial.mbt', old: "  @maths.beta_inc(k + 1.0, n - k, p)", new: "  @maths.beta_inc(k + 1.0, n - k, 1.0 - p)", desc: "binomial_sf forgets to mirror p" },
+  { id: 'M220', file: 'stats/dist_binomial.mbt', old: "  if k >= n {\n    return 1.0\n  }\n  @maths.beta_inc(n - k, k + 1.0, 1.0 - p)", new: "  if k >= n {\n    return 0.0\n  }\n  @maths.beta_inc(n - k, k + 1.0, 1.0 - p)", desc: "binomial_cdf returns 0 at the top of the support" },
+  { id: 'M221', file: 'stats/dist_binomial.mbt', old: "  if p == 0.0 {\n    if k == 0.0 {\n      return 0.0\n    }\n    return -1.0 / 0.0\n  }", new: "  if p == 0.0 {\n    if k == 0.0 {\n      return -1.0 / 0.0\n    }\n    return -1.0 / 0.0\n  }", desc: "binomial_logpmf kills the degenerate mass at p=0" },
+  { id: 'M222', file: 'stats/dist_binomial.mbt', old: "    if binomial_cdf(k, n, p_param) >= p {", new: "    if binomial_cdf(k, n, p_param) <= p {", desc: "binomial_ppf bisects in the wrong direction" },
 ];
 
 function run() {
