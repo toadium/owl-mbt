@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.5.4] - 2026-12-14
+
+分布函数线的第五步：F 分布与对数正态分布，前者建在 0.5.3 的不完全 Beta 上，后者建在 0.5.0 的高斯上。
+
+### Added
+
+- **`stats.dist_f`**：`f_pdf` / `f_logpdf` / `f_cdf` / `f_logcdf` /
+  `f_sf` / `f_logsf` / `f_ppf` / `f_isf`（自由度 d1、d2）。
+  - 令 `y = d1·x/(d1·x + d2)`，`cdf = I_y(d1/2, d2/2)`、`sf = I_{1−y}(d2/2, d1/2)`，两条尾各自直算；
+  - `pdf` 走对数形式再取指数，`ln B(d1/2, d2/2)` 由 `log_gamma` 组装；
+  - `ppf` / `isf` 用 `beta_inc_inv` 反解 y 再换回 x，误差 ≈ 1 ulp，不额外二分。
+- **`stats.dist_lognormal`**：`lognormal_pdf` / `lognormal_logpdf` / `lognormal_cdf` / `lognormal_logcdf` /
+  `lognormal_sf` / `lognormal_logsf` / `lognormal_ppf` / `lognormal_isf`（对数尺度 μ、σ>0）。
+  - `cdf` / `sf` / `logcdf` / `logsf` 全部落到高斯的对应入口上，取 `z = (ln x − μ)/σ`；
+  - `ppf` / `isf` 是闭式 `exp(μ + σ·Φ⁻¹(p))`，与高斯的反函数共用 Acklam + Newton。
+
+### Numbers
+
+- 测试 **965 × 4 后端**（`maths` 76、`stats` 131）；四后端逐文件覆盖率均为 **6375/6375 = 100%**；
+  变异 **209/209 KILLED**（新增 M199–M209）；文档断言 0 失败；展示页 62 项；打包 303 条目 / 636.5 KB。
+
 ## [0.5.3] - 2026-12-14
 
 分布函数线的第四步：正则化不完全 Beta，以及建在其上的 Beta 与 Student-t 分布。

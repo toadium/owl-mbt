@@ -70,6 +70,22 @@ pub fn exponential_rvs(Double) -> Double raise
 
 pub fn exponential_sf(Double, Double) -> Double raise
 
+pub fn f_cdf(Double, Double, Double) -> Double raise
+
+pub fn f_isf(Double, Double, Double) -> Double raise
+
+pub fn f_logcdf(Double, Double, Double) -> Double raise
+
+pub fn f_logpdf(Double, Double, Double) -> Double raise
+
+pub fn f_logsf(Double, Double, Double) -> Double raise
+
+pub fn f_pdf(Double, Double, Double) -> Double raise
+
+pub fn f_ppf(Double, Double, Double) -> Double raise
+
+pub fn f_sf(Double, Double, Double) -> Double raise
+
 pub fn first_quartile(Array[Double]) -> Double raise
 
 pub fn gamma_cdf(Double, Double, Double) -> Double raise
@@ -135,6 +151,22 @@ pub fn interquartile(Array[Double]) -> Double raise
 pub fn kendall_tau(Array[Double], Array[Double]) -> Double raise
 
 pub fn kurtosis(Double?, Double?, Array[Double]) -> Double
+
+pub fn lognormal_cdf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_isf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_logcdf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_logpdf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_logsf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_pdf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_ppf(Double, Double, Double) -> Double raise
+
+pub fn lognormal_sf(Double, Double, Double) -> Double raise
 
 pub fn max(Array[Double]) -> Double raise
 

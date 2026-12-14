@@ -215,6 +215,17 @@ const MUTATIONS = [
   { id: 'M196', file: 'stats/dist_student.mbt', old: "    if student_sf(mid, df) > p {", new: "    if student_sf(mid, df) < p {", desc: "student_isf bisects the upper tail in the wrong direction" },
   { id: 'M197', file: 'stats/dist_student.mbt', old: "  if p < 0.5 {\n    -q", new: "  if p < 0.5 {\n    q", desc: "student_ppf drops the sign flip on the lower half" },
   { id: 'M198', file: 'stats/dist_beta.mbt', old: "    if a > 1.0 {\n      return -1.0 / 0.0\n    }\n    return @math.ln(b)", new: "    if a > 1.0 {\n      return 0.0\n    }\n    return @math.ln(b)", desc: "beta_logpdf returns 0 instead of -inf at x=0 with a>1" },
+  { id: 'M199', file: 'stats/dist_f.mbt', old: "  @maths.beta_inc(0.5 * d1, 0.5 * d2, y)", new: "  @maths.beta_inc(0.5 * d2, 0.5 * d1, y)", desc: "f_cdf swaps the two shape parameters" },
+  { id: 'M200', file: 'stats/dist_f.mbt', old: "  @maths.beta_inc(0.5 * d2, 0.5 * d1, d2 / (d1 * x + d2))", new: "  @maths.beta_inc(0.5 * d2, 0.5 * d1, d2 / (d1 * x + d1))", desc: "f_sf uses a wrong denominator in the beta argument" },
+  { id: 'M201', file: 'stats/dist_f.mbt', old: "  (a + b) * @math.ln(d2 + d1 * x) -", new: "  (a + b) * @math.ln(d1 + d1 * x) -", desc: "f_logpdf drops d2 from the log denominator" },
+  { id: 'M202', file: 'stats/dist_f.mbt', old: "  d2 * y / (d1 * (1.0 - y))", new: "  d2 * y / (d1 * y)", desc: "f_ppf forgets the 1-y in the denominator" },
+  { id: 'M203', file: 'stats/dist_f.mbt', old: "  d2 * (1.0 - z) / (d1 * z)", new: "  d2 * (1.0 - z) / (d1 * (1.0 - z))", desc: "f_isf cancels z in the denominator" },
+  { id: 'M204', file: 'stats/dist_lognormal.mbt', old: "  let z = (@math.ln(x) - mu) / sigma", new: "  let z = (@math.ln(x) + mu) / sigma", desc: "lognormal_logpdf flips the location sign" },
+  { id: 'M205', file: 'stats/dist_lognormal.mbt', old: "  gaussian_cdf((@math.ln(x) - mu) / sigma, 0.0, 1.0)", new: "  gaussian_cdf((@math.ln(x) - mu) / sigma, 0.0, 2.0)", desc: "lognormal_cdf doubles the gaussian scale" },
+  { id: 'M206', file: 'stats/dist_lognormal.mbt', old: "  @math.exp(mu + sigma * gaussian_ppf(p, 0.0, 1.0))", new: "  @math.exp(mu + gaussian_ppf(p, 0.0, 1.0))", desc: "lognormal_ppf drops the sigma scaling" },
+  { id: 'M207', file: 'stats/dist_lognormal.mbt', old: "  @math.exp(mu + sigma * gaussian_isf(p, 0.0, 1.0))", new: "  @math.exp(mu + sigma * gaussian_ppf(p, 0.0, 1.0))", desc: "lognormal_isf uses the lower-tail quantile" },
+  { id: 'M208', file: 'stats/dist_lognormal.mbt', old: "  if x <= 0.0 {\n    return 0.0\n  }\n  @math.exp(lognormal_logpdf(x, mu, sigma))", new: "  if x <= 0.0 {\n    return 1.0\n  }\n  @math.exp(lognormal_logpdf(x, mu, sigma))", desc: "lognormal_pdf returns 1 outside the support" },
+  { id: 'M209', file: 'stats/dist_lognormal.mbt', old: "  gaussian_sf((@math.ln(x) - mu) / sigma, 0.0, 1.0)", new: "  gaussian_cdf((@math.ln(x) - mu) / sigma, 0.0, 1.0)", desc: "lognormal_sf returns the lower tail" },
 ];
 
 function run() {
