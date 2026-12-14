@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.5.9] - 2026-12-14
+
+分布函数线的第十步，补两个"有限支撑 + 显式求和"的离散族：Zipf–Mandelbrot 与负超几何。
+
+### Added
+
+- **`stats.dist_zipf_mandelbrot`**：`zipf_mandelbrot_pmf` / `zipf_mandelbrot_logpmf` /
+  `zipf_mandelbrot_cdf` / `zipf_mandelbrot_logcdf` / `zipf_mandelbrot_sf` /
+  `zipf_mandelbrot_logsf` / `zipf_mandelbrot_ppf` / `zipf_mandelbrot_isf`
+  （类别数 `N ≥ 1` 整数、幂指数 `s > 0`、移位 `θ ≥ 0`，支撑集 `{1, …, N}`）。
+  - `pmf(k) = (k+θ)^{-s} / H`，`H = Σ (j+θ)^{-s}` 由截断和计算；
+  - `θ = 0` 时逐位退化为 0.5.8 的 `zipf`（测试中互校到 1e-13）；
+  - `cdf` / `sf` 两条尾各自求和，`ppf` / `isf` 整数二分。
+- **`stats.dist_neg_hypergeometric`**：`neg_hypergeometric_pmf` / `neg_hypergeometric_logpmf` /
+  `neg_hypergeometric_cdf` / `neg_hypergeometric_logcdf` / `neg_hypergeometric_sf` /
+  `neg_hypergeometric_logsf` / `neg_hypergeometric_ppf` / `neg_hypergeometric_isf`
+  （总体 `N ≥ 1`、成功数 `1 ≤ K ≤ N`、停止所需的成功数 `1 ≤ r ≤ K`，均为整数）。
+  - `pmf(k) = C(k+r−1, k)·C(N−r−k, K−r) / C(N, K)`，支撑集 `{0, …, N−K}`；
+  - `cdf` 自 0 向上累加、`sf` 自 `N−K` 向下累加，`ppf` / `isf` 整数二分；
+  - `K = r = 1` 时失败数在 `0..N−1` 上均匀，作为口径自检。
+
+### Fixed
+
+- `neg_hypergeometric_logpmf` 的支撑集上界守卫不能省：`r = K` 时
+  `log_gamma(N−r−k+1)` 与 `log_gamma(N−K−k+1)` 在 `k = N−K+1` 同时落在极点上，
+  相消得 `NaN` 而非 0。与 0.5.8 的 Beta-二项同源，由 M284 的存活反证后补用例。
+
+### Numbers
+
+- 测试 **1005 × 4 后端**（`stats` 171）；四后端逐文件覆盖率均为 **6919/6919 = 100%**；
+  变异 **291/291 KILLED**（新增 M275–M292）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.8] - 2026-12-14
 
 分布函数线的第九步，补上长尾与混合两类离散型：离散幂律（Zipf）与 Beta-二项。

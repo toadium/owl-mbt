@@ -264,6 +264,22 @@ pub fn minmax(Array[Double]) -> (Double, Double) raise
 
 pub fn minmax_i(Array[Double]) -> (Int32, Int32) raise
 
+pub fn neg_hypergeometric_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_logpmf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_pmf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn neg_hypergeometric_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn negbinomial_cdf(Double, Double, Double) -> Double raise
 
 pub fn negbinomial_isf(Double, Double, Double) -> Double raise
@@ -385,6 +401,22 @@ pub fn zipf_logcdf(Double, Double, Double) -> Double raise
 pub fn zipf_logpmf(Double, Double, Double) -> Double raise
 
 pub fn zipf_logsf(Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_logpmf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_pmf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn zipf_mandelbrot_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn zipf_pmf(Double, Double, Double) -> Double raise
 
