@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.7] - 2026-12-14
+
+分布函数线的第八步，收口有限支撑的离散族：离散均匀与超几何。
+
+### Added
+
+- **`stats.dist_discrete_uniform`**：`discrete_uniform_pmf` / `discrete_uniform_logpmf` /
+  `discrete_uniform_cdf` / `discrete_uniform_logcdf` / `discrete_uniform_sf` /
+  `discrete_uniform_logsf` / `discrete_uniform_ppf` / `discrete_uniform_isf`
+  （整数支撑集 `{a, …, b}`，`n = b − a + 1`）。
+  - `logpmf = −ln n`、`cdf(k) = (k − a + 1)/n`、`sf(k) = (b − k)/n` 均为闭式，
+    两端分别退化为 0 / 1，不经累加；
+  - `ppf(p) = a + ceil(p·n) − 1`、`isf(q) = ceil(b − q·n)`，端点 `p = 0` / `p = 1` 单独给值。
+- **`stats.dist_hypergeometric`**：`hypergeometric_pmf` / `hypergeometric_logpmf` /
+  `hypergeometric_cdf` / `hypergeometric_logcdf` / `hypergeometric_sf` /
+  `hypergeometric_logsf` / `hypergeometric_ppf` / `hypergeometric_isf`
+  （总体 `N`、成功数 `K`、抽样数 `n`，支撑集 `[max(0, n − (N − K)), min(n, K)]`）。
+  - `logpmf` 用 6 个 `log_gamma` 组装组合数，`cdf` 从下界逐项累加、`sf` 从上界逐项累加，
+    两侧都不反演对方；
+  - `ppf` / `isf` 在整数支撑集上二分（200 次），端点直接返回上下界。
+
+### Numbers
+
+- 测试 **989 × 4 后端**（`stats` 155）；四后端逐文件覆盖率均为 **6691/6691 = 100%**；
+  变异 **255/255 KILLED**（新增 M239–M256）；文档断言 0 失败；展示页 63 项；打包 316 条目 / 669.6 KB。
+
 ## [0.5.6] - 2026-12-14
 
 分布函数线的第七步，把离散族补齐到四个：几何与负二项。

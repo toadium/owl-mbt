@@ -68,6 +68,22 @@ pub fn[T] choose(Array[T], Int32) -> Array[T] raise
 
 pub fn cov(Double?, Double?, Array[Double], Array[Double]) -> Double raise
 
+pub fn discrete_uniform_cdf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_isf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_logcdf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_logpmf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_logsf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_pmf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_ppf(Double, Double, Double) -> Double raise
+
+pub fn discrete_uniform_sf(Double, Double, Double) -> Double raise
+
 pub fn exponential_cdf(Double, Double) -> Double raise
 
 pub fn exponential_isf(Double, Double) -> Double raise
@@ -177,6 +193,22 @@ pub fn hist_weighted_uniform(Int32, Array[Double], Array[Double]) -> ((Array[Dou
 pub fn histogram(BinSpec, Array[Double]?, Array[Double]) -> Histogram raise
 
 pub fn histogram_sorted(BinSpec, Array[Double]?, Array[Double]) -> Histogram raise
+
+pub fn hypergeometric_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_logpmf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_pmf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypergeometric_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn interquartile(Array[Double]) -> Double raise
 

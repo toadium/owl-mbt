@@ -168,8 +168,9 @@ for (const run of ['matrix', 'stats', 'plot', 'retry']) {
   check(`演示动作保留: ${run}`, html.includes(`data-run="${run}"`));
 }
 
-// 2. build wasm if needed and keep docs copy in sync
-if (!existsSync(WASM_BUILD)) {
+// 2. 无条件重建 playground wasm 并同步 docs 副本。
+// check 数属于证据链，不能随 _build 是否残留而在 62/63 之间漂移。
+{
   const r = spawnSync('moon build --target wasm-gc --release playground', {
     shell: true,
     encoding: 'utf8',
