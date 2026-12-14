@@ -201,6 +201,20 @@ const MUTATIONS = [
   { id: 'M182', file: 'stats/dist_gamma.mbt', old: "  _gamma_quantile(p, shape, scale, true)", new: "  _gamma_quantile(p, shape, scale, false)", desc: "gamma_isf solves the lower tail" },
   { id: 'M183', file: 'stats/dist_chi2.mbt', old: "  gamma_cdf(x, 0.5 * k, 2.0)", new: "  gamma_cdf(x, k, 2.0)", desc: "chi2_cdf forgets the k/2 shape conversion" },
   { id: 'M184', file: 'stats/dist_chi2.mbt', old: "  gamma_pdf(x, 0.5 * k, 2.0)", new: "  gamma_pdf(x, 0.5 * k, 1.0)", desc: "chi2_pdf uses scale 1 instead of 2" },
+  { id: 'M185', file: 'maths/incomplete_beta.mbt', old: "let _beta_eps : Double = 1.0e-15", new: "let _beta_eps : Double = 1.0e-9", desc: "incomplete beta stops the fraction at 1e-9 instead of 1e-15" },
+  { id: 'M186', file: 'maths/incomplete_beta.mbt', old: "    bt * _betacf(a, b, x, _beta_itmax) / a", new: "    bt * _betacf(a, b, x, _beta_itmax) / b", desc: "beta_inc divides the forward branch by b" },
+  { id: 'M187', file: 'maths/incomplete_beta.mbt', old: "    1.0 - bt * _betacf(b, a, 1.0 - x, _beta_itmax) / b", new: "    1.0 - bt * _betacf(b, a, x, _beta_itmax) / b", desc: "beta_inc feeds the mirrored fraction x instead of 1-x" },
+  { id: 'M188', file: 'maths/incomplete_beta.mbt', old: "  beta_inc(a, b, x) * beta(a, b)", new: "  beta_inc(a, b, x) * beta(a + 1.0, b)", desc: "beta_lower scales by the wrong Beta constant" },
+  { id: 'M189', file: 'maths/incomplete_beta.mbt', old: "    if beta_inc(a, b, mid) < p {", new: "    if beta_inc(a, b, mid) > p {", desc: "beta_inc_inv bisects in the wrong direction" },
+  { id: 'M190', file: 'stats/dist_beta.mbt', old: "  if x >= 1.0 {\n    return 1.0\n  }\n  @maths.beta_inc(a, b, x)", new: "  if x >= 1.0 {\n    return 1.0\n  }\n  @maths.beta_inc(b, a, x)", desc: "beta_cdf swaps the shape parameters" },
+  { id: 'M191', file: 'stats/dist_beta.mbt', old: "  @maths.beta_inc(b, a, 1.0 - x)\n}", new: "  @maths.beta_inc(b, a, x)\n}", desc: "beta_sf forgets to mirror x" },
+  { id: 'M192', file: 'stats/dist_beta.mbt', old: "  (a - 1.0) * @math.ln(x) +", new: "  (a - 2.0) * @math.ln(x) +", desc: "beta_logpdf shifts the a exponent" },
+  { id: 'M193', file: 'stats/dist_beta.mbt', old: "    if beta_sf(mid, a, b) > p {", new: "    if beta_sf(mid, a, b) < p {", desc: "beta_isf bisects the upper tail in the wrong direction" },
+  { id: 'M194', file: 'stats/dist_student.mbt', old: "  let tail = 0.5 * @maths.beta_inc(0.5 * df, 0.5, x)\n  if t > 0.0 {\n    1.0 - tail", new: "  let tail = 0.5 * @maths.beta_inc(df, 0.5, x)\n  if t > 0.0 {\n    1.0 - tail", desc: "student_cdf uses df instead of df/2 as the shape" },
+  { id: 'M195', file: 'stats/dist_student.mbt', old: "  0.5 * (df + 1.0) * @math.ln(1.0 + t * t / df)", new: "  0.5 * df * @math.ln(1.0 + t * t / df)", desc: "student_logpdf drops the +1 in the exponent" },
+  { id: 'M196', file: 'stats/dist_student.mbt', old: "    if student_sf(mid, df) > p {", new: "    if student_sf(mid, df) < p {", desc: "student_isf bisects the upper tail in the wrong direction" },
+  { id: 'M197', file: 'stats/dist_student.mbt', old: "  if p < 0.5 {\n    -q", new: "  if p < 0.5 {\n    q", desc: "student_ppf drops the sign flip on the lower half" },
+  { id: 'M198', file: 'stats/dist_beta.mbt', old: "    if a > 1.0 {\n      return -1.0 / 0.0\n    }\n    return @math.ln(b)", new: "    if a > 1.0 {\n      return 0.0\n    }\n    return @math.ln(b)", desc: "beta_logpdf returns 0 instead of -inf at x=0 with a>1" },
 ];
 
 function run() {

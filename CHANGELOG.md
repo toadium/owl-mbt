@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.3] - 2026-12-14
+
+分布函数线的第四步：正则化不完全 Beta，以及建在其上的 Beta 与 Student-t 分布。
+
+### Added
+
+- **`maths.beta_inc`**：正则化不完全 Beta 函数 I_x(a, b)。
+  - Lentz 连分式 + 对称变换 I_x(a,b) = 1 − I_{1−x}(b,a)，切分点 `x < (a+1)/(a+b+2)`；
+  - 收敛阈值 `1e-15`、迭代上限 10000，超限抛 `InvalidArgument`；`a ≤ 0`、`b ≤ 0` 或 x 越界拒绝。
+- **`maths.beta_lower`**：非正则化 B_x(a, b) = I_x(a, b) · B(a, b)。
+- **`maths.beta_inc_inv`**：解 I_y(a, b) = p，在 `[0, 1]` 上二分 200 次。
+- **`stats.dist_beta`**：`beta_pdf` / `beta_logpdf` / `beta_cdf` / `beta_logcdf` /
+  `beta_sf` / `beta_logsf` / `beta_ppf` / `beta_isf`（形状 a、b）。
+  - `cdf = I_x(a,b)`、`sf = I_{1−x}(b,a)`，两条尾各自直接算，不互相相减；
+  - `pdf` 走对数形式再取指数，端点按形状参数取极限（a<1 时在 0 处发散）；
+  - `ppf` 复用 `beta_inc_inv`；`isf` 在上尾上直接二分，避免 `1 − inv` 在 x→0 时丢有效位。
+- **`stats.dist_student`**：`student_pdf` / `student_logpdf` / `student_cdf` / `student_logcdf` /
+  `student_sf` / `student_logsf` / `student_ppf` / `student_isf`（自由度 ν）。
+  - `cdf` 用 `0.5 · I_{ν/(ν+t²)}(ν/2, 1/2)` 加符号镜像，两侧尾都不经过 `1 − cdf`；
+  - `ppf` / `isf` 区间倍增定界后二分 200 次，误差 ≈ 1 ulp。
+
+### Numbers
+
+- 测试 **957 × 4 后端**（`maths` 76、`stats` 123）；四后端逐文件覆盖率均为 **6297/6297 = 100%**；
+  变异 **198/198 KILLED**（新增 M185–M198）；文档断言 0 失败；展示页 62 项；打包 299 条目 / 631.0 KB。
+
 ## [0.5.2] - 2026-12-13
 
 分布函数线的第三步：先补正则化不完全 Gamma（P/Q），再在其上落 Gamma 与卡方。

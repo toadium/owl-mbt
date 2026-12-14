@@ -12,6 +12,22 @@ pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
 pub fn bernoulli_rvs(Double) -> Double
 
+pub fn beta_cdf(Double, Double, Double) -> Double raise
+
+pub fn beta_isf(Double, Double, Double) -> Double raise
+
+pub fn beta_logcdf(Double, Double, Double) -> Double raise
+
+pub fn beta_logpdf(Double, Double, Double) -> Double raise
+
+pub fn beta_logsf(Double, Double, Double) -> Double raise
+
+pub fn beta_pdf(Double, Double, Double) -> Double raise
+
+pub fn beta_ppf(Double, Double, Double) -> Double raise
+
+pub fn beta_sf(Double, Double, Double) -> Double raise
+
 pub fn cauchy_rvs(Double, Double) -> Double
 
 pub fn central_moment(Int32, Array[Double]) -> Double
@@ -171,6 +187,22 @@ pub fn std_gamma_rvs(Double) -> Double
 pub fn std_gaussian_rvs() -> Double
 
 pub fn std_uniform_rvs() -> Double
+
+pub fn student_cdf(Double, Double) -> Double raise
+
+pub fn student_isf(Double, Double) -> Double raise
+
+pub fn student_logcdf(Double, Double) -> Double raise
+
+pub fn student_logpdf(Double, Double) -> Double raise
+
+pub fn student_logsf(Double, Double) -> Double raise
+
+pub fn student_pdf(Double, Double) -> Double raise
+
+pub fn student_ppf(Double, Double) -> Double raise
+
+pub fn student_sf(Double, Double) -> Double raise
 
 pub fn sum(Array[Double]) -> Double
 

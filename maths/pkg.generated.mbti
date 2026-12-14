@@ -38,6 +38,12 @@ pub fn atanh(Double) -> Double
 
 pub fn beta(Double, Double) -> Double
 
+pub fn beta_inc(Double, Double, Double) -> Double raise
+
+pub fn beta_inc_inv(Double, Double, Double) -> Double raise
+
+pub fn beta_lower(Double, Double, Double) -> Double raise
+
 pub fn cbrt(Double) -> Double
 
 pub fn ceil(Double) -> Double
