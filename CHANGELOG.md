@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.6] - 2026-12-14
+
+分布函数线的第七步，把离散族补齐到四个：几何与负二项。
+
+### Added
+
+- **`stats.dist_geometric`**：`geometric_pmf` / `geometric_logpmf` / `geometric_cdf` /
+  `geometric_logcdf` / `geometric_sf` / `geometric_logsf` / `geometric_ppf` / `geometric_isf`
+  （成功概率 p∈(0,1]，支撑集为首次成功前的失败次数）。
+  - `cdf(k) = 1 − (1−p)^{k+1}` 用 `-expm1((k+1)·log1p(-p))`，`sf(k) = (1−p)^{k+1}`
+    用 `exp((k+1)·log1p(-p))`，小 p 时不丢有效位，两条尾各自直算；
+  - `ppf` / `isf` 共用一段上尾整数求根（`ppf(p) = isf(1−p)`），初始上界不足时倍增。
+- **`stats.dist_negbinomial`**：`negbinomial_pmf` / `negbinomial_logpmf` / `negbinomial_cdf` /
+  `negbinomial_logcdf` / `negbinomial_sf` / `negbinomial_logsf` / `negbinomial_ppf` /
+  `negbinomial_isf`（次数 r>0 可非整数、成功概率 p∈(0,1]）。
+  - `cdf(k) = I_p(r, k+1)`、`sf(k) = I_{1−p}(k+1, r)`，直接落在不完全 Beta 上；
+  - `pmf` / `logpmf` 用 `log_gamma` 组装，`p = 1` 的退化质量在 `logpmf` 内直接给出；
+  - `r = 1` 时与 `geometric` 同分布（测试中互校）。
+
+### Numbers
+
+- 测试 **981 × 4 后端**（`stats` 147）；四后端逐文件覆盖率均为 **6576/6576 = 100%**；
+  变异 **237/237 KILLED**（新增 M223–M238）；文档断言 0 失败；展示页 63 项；打包 312 条目 / 662.8 KB。
+
 ## [0.5.5] - 2026-12-14
 
 分布函数线的第六步，转入离散分布：泊松与二项，两者的分布函数分别落在不完全 Gamma 与不完全 Beta 上。

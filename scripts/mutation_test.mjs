@@ -238,6 +238,22 @@ const MUTATIONS = [
   { id: 'M220', file: 'stats/dist_binomial.mbt', old: "  if k >= n {\n    return 1.0\n  }\n  @maths.beta_inc(n - k, k + 1.0, 1.0 - p)", new: "  if k >= n {\n    return 0.0\n  }\n  @maths.beta_inc(n - k, k + 1.0, 1.0 - p)", desc: "binomial_cdf returns 0 at the top of the support" },
   { id: 'M221', file: 'stats/dist_binomial.mbt', old: "  if p == 0.0 {\n    if k == 0.0 {\n      return 0.0\n    }\n    return -1.0 / 0.0\n  }", new: "  if p == 0.0 {\n    if k == 0.0 {\n      return -1.0 / 0.0\n    }\n    return -1.0 / 0.0\n  }", desc: "binomial_logpmf kills the degenerate mass at p=0" },
   { id: 'M222', file: 'stats/dist_binomial.mbt', old: "    if binomial_cdf(k, n, p_param) >= p {", new: "    if binomial_cdf(k, n, p_param) <= p {", desc: "binomial_ppf bisects in the wrong direction" },
+  { id: 'M223', file: 'stats/dist_geometric.mbt', old: "  k * @maths.log1p(-p) + @math.ln(p)", new: "  k * @maths.log1p(-p) - @math.ln(p)", desc: "geometric_logpmf flips the ln p sign" },
+  { id: 'M224', file: 'stats/dist_geometric.mbt', old: "  -@maths.expm1((x.floor() + 1.0) * @maths.log1p(-p))", new: "  @maths.expm1((x.floor() + 1.0) * @maths.log1p(-p))", desc: "geometric_cdf drops the expm1 sign" },
+  { id: 'M225', file: 'stats/dist_geometric.mbt', old: "  @math.exp((x.floor() + 1.0) * @maths.log1p(-p))", new: "  @math.exp((x.floor()) * @maths.log1p(-p))", desc: "geometric_sf exponent off by one" },
+  { id: 'M226', file: 'stats/dist_geometric.mbt', old: "    if geometric_sf(k, p_param) <= p {", new: "    if geometric_sf(k, p_param) >= p {", desc: "geometric_isf bisects the tail in the wrong direction" },
+  { id: 'M227', file: 'stats/dist_geometric.mbt', old: "  _geometric_isf_search(1.0 - p, p_param)", new: "  _geometric_isf_search(p, p_param)", desc: "geometric_ppf forgets the complement" },
+  { id: 'M228', file: 'stats/dist_geometric.mbt', old: "@maths.expm1((x.floor() + 1.0) * @maths.log1p(-p))", new: "@maths.expm1((x + 1.0) * @maths.log1p(-p))", desc: "geometric_cdf ignores the floor" },
+  { id: 'M229', file: 'stats/dist_geometric.mbt', old: "  if !(p > 0.0) || p > 1.0 {", new: "  if !(p > 0.0) {", desc: "geometric parameter guard drops p <= 1" },
+  { id: 'M230', file: 'stats/dist_negbinomial.mbt', old: "  r * @math.ln(p) +\n  k * @maths.log1p(-p)", new: "  k * @math.ln(p) +\n  r * @maths.log1p(-p)", desc: "negbinomial_logpmf swaps the success rate and the failure count" },
+  { id: 'M231', file: 'stats/dist_negbinomial.mbt', old: "  @maths.beta_inc(r, x.floor() + 1.0, p)", new: "  @maths.beta_inc(x.floor() + 1.0, r, p)", desc: "negbinomial_cdf swaps the beta arguments" },
+  { id: 'M232', file: 'stats/dist_negbinomial.mbt', old: "  @maths.beta_inc(x.floor() + 1.0, r, 1.0 - p)", new: "  @maths.beta_inc(x.floor() + 1.0, r, p)", desc: "negbinomial_sf forgets to mirror p" },
+  { id: 'M233', file: 'stats/dist_negbinomial.mbt', old: "    if negbinomial_sf(k, r, p_param) <= p {", new: "    if negbinomial_sf(k, r, p_param) >= p {", desc: "negbinomial_isf bisects the tail in the wrong direction" },
+  { id: 'M234', file: 'stats/dist_negbinomial.mbt', old: "  _negbinomial_isf_search(1.0 - p, r, p_param)", new: "  _negbinomial_isf_search(p, r, p_param)", desc: "negbinomial_ppf forgets the complement" },
+  { id: 'M235', file: 'stats/dist_negbinomial.mbt', old: "  @maths.beta_inc(r, x.floor() + 1.0, p)", new: "  @maths.beta_inc(r, x + 1.0, p)", desc: "negbinomial_cdf ignores the floor" },
+  { id: 'M236', file: 'stats/dist_negbinomial.mbt', old: "  if p == 1.0 {\n    if k == 0.0 {\n      return 0.0\n    }\n    return -1.0 / 0.0\n  }\n  @maths.log_gamma(k + r) -", new: "  if p == 1.0 {\n    if k == 0.0 {\n      return -1.0 / 0.0\n    }\n    return -1.0 / 0.0\n  }\n  @maths.log_gamma(k + r) -", desc: "negbinomial_logpmf kills the degenerate mass at p=1" },
+  { id: 'M237', file: 'stats/dist_negbinomial.mbt', old: "  if !(r > 0.0) || !(p > 0.0) || p > 1.0 {", new: "  if !(r > 0.0) || !(p > 0.0) {", desc: "negbinomial parameter guard drops p <= 1" },
+  { id: 'M238', file: 'stats/dist_geometric.mbt', old: "  if p == 1.0 {\n    if k == 0.0 {\n      return 0.0\n    }\n    return -1.0 / 0.0\n  }\n  k * @maths.log1p(-p)", new: "  if p == 1.0 {\n    if k == 0.0 {\n      return -1.0 / 0.0\n    }\n    return -1.0 / 0.0\n  }\n  k * @maths.log1p(-p)", desc: "geometric_logpmf kills the degenerate mass at p=1" },
 ];
 
 function run() {

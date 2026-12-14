@@ -142,6 +142,22 @@ pub fn gaussian_rvs(Double, Double) -> Double
 
 pub fn gaussian_sf(Double, Double, Double) -> Double raise
 
+pub fn geometric_cdf(Double, Double) -> Double raise
+
+pub fn geometric_isf(Double, Double) -> Double raise
+
+pub fn geometric_logcdf(Double, Double) -> Double raise
+
+pub fn geometric_logpmf(Double, Double) -> Double raise
+
+pub fn geometric_logsf(Double, Double) -> Double raise
+
+pub fn geometric_pmf(Double, Double) -> Double raise
+
+pub fn geometric_ppf(Double, Double) -> Double raise
+
+pub fn geometric_sf(Double, Double) -> Double raise
+
 pub fn gumbel1_rvs(Double, Double) -> Double raise
 
 pub fn gumbel2_rvs(Double, Double) -> Double raise
@@ -199,6 +215,22 @@ pub fn min_i(Array[Double]) -> Int32 raise
 pub fn minmax(Array[Double]) -> (Double, Double) raise
 
 pub fn minmax_i(Array[Double]) -> (Int32, Int32) raise
+
+pub fn negbinomial_cdf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_isf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_logcdf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_logpmf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_logsf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_pmf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_ppf(Double, Double, Double) -> Double raise
+
+pub fn negbinomial_sf(Double, Double, Double) -> Double raise
 
 pub fn normalise(Histogram) -> Histogram raise
 

@@ -42,11 +42,11 @@
 
 | 指标 | 目标 | 死区 / 阈值 | 触发后的动作 | Owner | 复审 |
 | --- | --- | --- | --- | --- | --- |
-| 每后端测试数 | ≥ 973 且只增不减 | 低于基线即失败 | 回滚该提交或补测试 | maintainer | 每版本 |
-| 核心覆盖率 | ≥ 99.9%（红线），实测 100%（6475/6475） | 跌破 99.9% 失败；逐文件低于 100% 且未登记即失败 | 补用例，或把缺口写进台账并给出 `review_by` | maintainer | 每版本 |
-| 变异分数 | 221/221 = 1.0 | 出现 survived 或 skipped 即失败 | 补用例杀掉变异，或删除等价变异点并说明理由 | maintainer | 每版本 |
+| 每后端测试数 | ≥ 981 且只增不减 | 低于基线即失败 | 回滚该提交或补测试 | maintainer | 每版本 |
+| 核心覆盖率 | ≥ 99.9%（红线），实测 100%（6576/6576） | 跌破 99.9% 失败；逐文件低于 100% 且未登记即失败 | 补用例，或把缺口写进台账并给出 `review_by` | maintainer | 每版本 |
+| 变异分数 | 237/237 = 1.0 | 出现 survived 或 skipped 即失败 | 补用例杀掉变异，或删除等价变异点并说明理由 | maintainer | 每版本 |
 | 文档断言 | `failed = 0` | 任一断言失败即失败 | 以实测值回写文档，禁止改断言降低标准 | maintainer | 每版本 |
-| 展示页自检 | ≥ 62 项全过 | 任一 FAIL 即失败 | 修页面或修 wasm 导出 | maintainer | 每版本 |
+| 展示页自检 | ≥ 63 项全过 | 任一 FAIL 即失败 | 修页面或修 wasm 导出 | maintainer | 每版本 |
 
 执行命令（传感器必须显式给出，缺失时脚本只给 WARN，不假装通过）：
 
@@ -55,7 +55,7 @@ moon coverage clean
 moon test --target native --enable-coverage
 moon coverage report -f full_summary > cov.full.txt
 node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129/129 \
-     --docs-failed 0 --pages-checks 62
+     --docs-failed 0 --pages-checks 63
 ```
 
 控制卡自身有四类防伪检查，均已用临时台账验证会失败：
@@ -86,7 +86,7 @@ node scripts/control_card.mjs --coverage cov.full.txt --tests 888 --mutation 129
 | 核心覆盖率 | 已覆盖单元 | 可覆盖单元 | 排除 `bench/`、`examples/`、`playground/` | `moon coverage report -f full_summary` |
 | 变异分数 | KILLED 数 | 变异点总数 | `old` 片段非唯一导致的 SKIPPED 视为失败 | `scripts/mutation_test.mjs` |
 | 文档断言 | 通过项 | 7 | 无；断言本身不得为过门槛而放宽 | `scripts/check_docs.mjs` |
-| 展示页检查 | PASS 项 | 62 | 无 | `scripts/check_pages.mjs` |
+| 展示页检查 | PASS 项 | 63 | 无 | `scripts/check_pages.mjs` |
 
 覆盖率的「单元」是编译器统计的区域，不等于行数，也不等于分支数；`caret` 报告只能定位到其中的一部分（历史实测 10 行左右）。因此本仓库所有覆盖率表述都带口径，不写「覆盖率 99.6%」而不写分母。
 

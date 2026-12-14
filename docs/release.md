@@ -18,14 +18,14 @@ node scripts/check_release_ready.mjs --online    # 额外验 registry（发布�
 | 1 | `moon fmt --check` | 无格式 diff | 提交前没跑 `moon fmt` |
 | 2 | `moon check --deny-warn --target all` | 四后端零警告 | 有未使用变量、可疑类型等 |
 | 3 | `node scripts/check_docs.mjs` | A1–A7，`failed: 0` | 版本 / CHANGELOG / 徽章 / 死链不一致 |
-| 4 | `node scripts/check_pages.mjs` | 62 checks | 展示页资源或 wasm 导出漂了 |
+| 4 | `node scripts/check_pages.mjs` | 63 checks | 展示页资源或 wasm 导出漂了 |
 | 5 | `node scripts/check_package.mjs` | PKG1–PKG9 | 包缺文件、混进 `_build`、带 BOM、超体量 |
 | 6 | `node scripts/check_coverage.mjs` | 聚合 ≥ 99.9% 且 covered ≥ baseline | 有分支没被测到 |
 | 7 | `node scripts/control_card.mjs --coverage cov.full.txt` | 台账、缺口、基线三方一致 | 台账数字与实测漂移 |
 | 8 | `node scripts/state_vector.mjs` | C1–C7 全过，成熟度可判 | 状态向量与台账/传感器不一致 |
 | 9 | `node scripts/check_coverage_matrix.mjs` | 四后端逐文件 100%（例外须登记） | 某后端走了没测到的分支 |
 | 10 | `node scripts/check_perf.mjs` | 7 条比值 + 1 条条目数 | 复杂度退化，或基准被优化掉 |
-| 11 | `node scripts/mutation_test.mjs` | 221/221 KILLED | 有变异体存活 = 测试没抓住 |
+| 11 | `node scripts/mutation_test.mjs` | 237/237 KILLED | 有变异体存活 = 测试没抓住 |
 | 12 | `node scripts/verify_published.mjs` | PUB1–PUB6 | registry 上没有这个版本（发布前**必然红**） |
 
 第 12 步在发布前一定是红的——这是设计，不是故障。它红就是在提醒"这个版本还装不到"。
