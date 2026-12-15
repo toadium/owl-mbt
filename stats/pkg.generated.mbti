@@ -232,6 +232,22 @@ pub fn kendall_tau(Array[Double], Array[Double]) -> Double raise
 
 pub fn kurtosis(Double?, Double?, Array[Double]) -> Double
 
+pub fn laplace_cdf(Double, Double, Double) -> Double raise
+
+pub fn laplace_isf(Double, Double, Double) -> Double raise
+
+pub fn laplace_logcdf(Double, Double, Double) -> Double raise
+
+pub fn laplace_logpdf(Double, Double, Double) -> Double raise
+
+pub fn laplace_logsf(Double, Double, Double) -> Double raise
+
+pub fn laplace_pdf(Double, Double, Double) -> Double raise
+
+pub fn laplace_ppf(Double, Double, Double) -> Double raise
+
+pub fn laplace_sf(Double, Double, Double) -> Double raise
+
 pub fn lognormal_cdf(Double, Double, Double) -> Double raise
 
 pub fn lognormal_isf(Double, Double, Double) -> Double raise
@@ -367,6 +383,22 @@ pub fn student_sf(Double, Double) -> Double raise
 pub fn sum(Array[Double]) -> Double
 
 pub fn third_quartile(Array[Double]) -> Double raise
+
+pub fn triangular_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn triangular_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn tukey_fences(k? : Double, Array[Double]) -> (Double, Double) raise
 

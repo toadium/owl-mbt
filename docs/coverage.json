@@ -1,11 +1,11 @@
 {
   "schema": "coverage@1",
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "backend": "native",
-  "tests": 1005,
+  "tests": 1014,
   "failed": 0,
-  "covered": 6919,
-  "total": 6919,
+  "covered": 7006,
+  "total": 7006,
   "percent": 100,
   "checks": [
     {
@@ -19,13 +19,13 @@
     },
     {
       "id": "COV2",
-      "desc": "covered 绝对数不低于 baseline（6804/6804）",
+      "desc": "covered 绝对数不低于 baseline（6919/6919）",
       "ok": true,
       "evidence": {
-        "covered": 6919,
-        "baseline": 6804,
-        "total": 6919,
-        "baselineTotal": 6804
+        "covered": 7006,
+        "baseline": 6919,
+        "total": 7006,
+        "baselineTotal": 6919
       }
     }
   ],

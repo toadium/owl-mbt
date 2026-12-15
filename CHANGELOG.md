@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.10] - 2026-12-15
+
+分布函数线的第十一步，把连续型里最后两个"闭式、无特殊函数依赖"的族补齐：拉普拉斯与三角。
+
+### Added
+
+- **`stats.dist_laplace`**：`laplace_pdf` / `laplace_logpdf` / `laplace_cdf` / `laplace_logcdf` /
+  `laplace_sf` / `laplace_logsf` / `laplace_ppf` / `laplace_isf`
+  （位置 `mu` 无约束、尺度 `b > 0`）。
+  - `pdf(x) = exp(-|x-μ|/b) / (2b)`，`logpdf` 不经过 `ln(pdf)` 重算；
+  - `cdf` 左半支 `0.5·exp(u)`、右半支 `1 - 0.5·exp(-u)`，`sf` 按两侧直接写，两者互补而不互相相减；
+  - 接近 1 的那一侧 `logcdf` / `logsf` 用 `log1p`，避免 `ln(1 - tiny)` 丢有效位；
+  - `ppf` / `isf` 是 `ln` 的显式反解，`p = 0` / `p = 1` 精确取到 `∓inf`。
+- **`stats.dist_triangular`**：`triangular_pdf` / `triangular_logpdf` / `triangular_cdf` /
+  `triangular_logcdf` / `triangular_sf` / `triangular_logsf` / `triangular_ppf` /
+  `triangular_isf`（`a < b`、`a ≤ c ≤ b`，支撑 `[a, b]`）。
+  - `pdf` / `cdf` / `sf` 两侧各自闭式，`sf` 不做 `1 - cdf`；
+  - 左退化众数 `c = a` 与右退化众数 `c = b` 是合法参数，密度取对应支在端点处的极限
+    `2 / (b - a)`，两条路径各自只走一条除法，不写"宽度为 0"的兜底分支；
+  - `ppf` / `isf` 是二次式反解，分界点分别取 `(c - a) / (b - a)` 与 `(b - c) / (b - a)`。
+
+### Numbers
+
+- 测试 **1014 × 4 后端**（`stats` 180）；四后端逐文件覆盖率均为 **7006/7006 = 100%**；
+  变异 **309/309 KILLED**（新增 M293–M310）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.9] - 2026-12-14
 
 分布函数线的第十步，补两个"有限支撑 + 显式求和"的离散族：Zipf–Mandelbrot 与负超几何。
