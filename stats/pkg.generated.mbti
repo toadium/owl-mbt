@@ -228,6 +228,22 @@ pub fn hypergeometric_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn interquartile(Array[Double]) -> Double raise
 
+pub fn inverse_gaussian_cdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_isf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_logcdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_logpdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_logsf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_pdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_ppf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gaussian_sf(Double, Double, Double) -> Double raise
+
 pub fn kendall_tau(Array[Double], Array[Double]) -> Double raise
 
 pub fn kurtosis(Double?, Double?, Array[Double]) -> Double
@@ -247,6 +263,22 @@ pub fn laplace_pdf(Double, Double, Double) -> Double raise
 pub fn laplace_ppf(Double, Double, Double) -> Double raise
 
 pub fn laplace_sf(Double, Double, Double) -> Double raise
+
+pub fn logistic_cdf(Double, Double, Double) -> Double raise
+
+pub fn logistic_isf(Double, Double, Double) -> Double raise
+
+pub fn logistic_logcdf(Double, Double, Double) -> Double raise
+
+pub fn logistic_logpdf(Double, Double, Double) -> Double raise
+
+pub fn logistic_logsf(Double, Double, Double) -> Double raise
+
+pub fn logistic_pdf(Double, Double, Double) -> Double raise
+
+pub fn logistic_ppf(Double, Double, Double) -> Double raise
+
+pub fn logistic_sf(Double, Double, Double) -> Double raise
 
 pub fn lognormal_cdf(Double, Double, Double) -> Double raise
 

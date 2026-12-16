@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.5.11] - 2026-12-16
+
+分布函数线的第十二步：逆高斯（Wald）与逻辑分布。
+
+### Added
+
+- **`stats.dist_inverse_gaussian`**：`inverse_gaussian_pdf` / `inverse_gaussian_logpdf` /
+  `inverse_gaussian_cdf` / `inverse_gaussian_logcdf` / `inverse_gaussian_sf` /
+  `inverse_gaussian_logsf` / `inverse_gaussian_ppf` / `inverse_gaussian_isf`
+  （均值 `mu > 0`、形状 `lambda > 0`，支撑 `x > 0`）。
+  - `cdf(x) = Phi(u) + exp(2λ/μ)·Phi(-v)`，`u = sqrt(λ/x)(x/μ − 1)`、`v = sqrt(λ/x)(x/μ + 1)`；
+    第二项在左尾与第一项同阶，不能省，也不做 `1 - cdf`；
+  - `logcdf` 用 `logaddexp`（取两者较大值做位移，`max` 走 `Double::max`，不在源码里留分支），
+    左尾 `x = 0.02` 处 `Φ(u)` 已下溢、结果全由第二项贡献，仍能给出 `-75.75`；
+  - `ppf` / `isf` 无闭式，用「倍增找上界 + 100 次定长二分」，端点分别取到 `0` / `+inf` 与 `+inf` / `0`。
+- **`stats.dist_logistic`**：`logistic_pdf` / `logistic_logpdf` / `logistic_cdf` /
+  `logistic_logcdf` / `logistic_sf` / `logistic_logsf` / `logistic_ppf` / `logistic_isf`
+  （位置 `mu` 无约束、尺度 `s > 0`）。
+  - `pdf` 用 `z = |x − mu| / s` 的对称形式，`logpdf = −z − ln s − 2·log1p(e^{−z})`；
+  - `cdf` / `sf` 按 `z` 的符号分两支，每支只做一次 `exp`，两侧都不做相减；
+  - `ppf(p) = mu + s·ln(p / (1 − p))`，`isf(p) = mu − s·ln(p / (1 − p))`，端点取到 `∓inf`。
+
+### Numbers
+
+- 测试 **1022 × 4 后端**（`stats` 188）；四后端逐文件覆盖率均为 **7110/7110 = 100%**；
+  变异 **329/329 KILLED**（新增 M311–M330）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.10] - 2026-12-15
 
 分布函数线的第十一步，把连续型里最后两个"闭式、无特殊函数依赖"的族补齐：拉普拉斯与三角。
