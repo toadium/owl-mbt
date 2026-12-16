@@ -348,6 +348,22 @@ pub fn normalise(Histogram) -> Histogram raise
 
 pub fn normalise_density(Histogram) -> Histogram raise
 
+pub fn pareto_cdf(Double, Double, Double) -> Double raise
+
+pub fn pareto_isf(Double, Double, Double) -> Double raise
+
+pub fn pareto_logcdf(Double, Double, Double) -> Double raise
+
+pub fn pareto_logpdf(Double, Double, Double) -> Double raise
+
+pub fn pareto_logsf(Double, Double, Double) -> Double raise
+
+pub fn pareto_pdf(Double, Double, Double) -> Double raise
+
+pub fn pareto_ppf(Double, Double, Double) -> Double raise
+
+pub fn pareto_sf(Double, Double, Double) -> Double raise
+
 pub fn percentile(Array[Double], Double) -> Double raise
 
 pub fn poisson_cdf(Double, Double) -> Double raise
@@ -373,6 +389,22 @@ pub fn prng_self_init() -> Unit
 pub fn quantile(Array[Double]) -> (Double) -> Double raise
 
 pub fn rank(ties_strategy? : TiesStrategy, Array[Double]) -> Array[Double]
+
+pub fn rayleigh_cdf(Double, Double) -> Double raise
+
+pub fn rayleigh_isf(Double, Double) -> Double raise
+
+pub fn rayleigh_logcdf(Double, Double) -> Double raise
+
+pub fn rayleigh_logpdf(Double, Double) -> Double raise
+
+pub fn rayleigh_logsf(Double, Double) -> Double raise
+
+pub fn rayleigh_pdf(Double, Double) -> Double raise
+
+pub fn rayleigh_ppf(Double, Double) -> Double raise
+
+pub fn rayleigh_sf(Double, Double) -> Double raise
 
 pub fn[T] sample(Array[T], Int32) -> Array[T]
 

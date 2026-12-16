@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.5.12] - 2026-12-16
+
+分布函数线的第十三步：Pareto（I 型）与 Rayleigh 分布。
+
+### Added
+
+- **`stats.dist_pareto`**：`pareto_pdf` / `pareto_logpdf` / `pareto_cdf` / `pareto_logcdf` /
+  `pareto_sf` / `pareto_logsf` / `pareto_ppf` / `pareto_isf`
+  （形状 `alpha > 0`、支撑下界 `xm > 0`，支撑 `x >= xm`）。
+  - 尾部量统一走 `L = ln(x / xm)`：`sf = exp(-alpha * L)`、`logsf = -alpha * L`，不做 `1 - cdf`；
+  - `cdf = -expm1(-alpha * L)`，`logcdf = log1p(-exp(-alpha * L))`，右尾退化为 `-exp(-alpha * L)`；
+  - `ppf(p) = xm * exp(-log1p(-p) / alpha)`、`isf(p) = xm * exp(-ln p / alpha)`，
+    端点分别取到 `xm` / `+inf` 与 `+inf` / `xm`；支撑外密度 0、`logpdf = -inf`、分布函数 0 / 1。
+- **`stats.dist_rayleigh`**：`rayleigh_pdf` / `rayleigh_logpdf` / `rayleigh_cdf` /
+  `rayleigh_logcdf` / `rayleigh_sf` / `rayleigh_logsf` / `rayleigh_ppf` / `rayleigh_isf`
+  （尺度 `sigma > 0`，支撑 `x >= 0`）。
+  - 全程只用 `t = x² / (2 sigma²)`：`sf = exp(-t)`、`logsf = -t`，右尾不经过相减；
+  - `cdf = -expm1(-t)`，`logcdf = log1p(-exp(-t))`，`x = 20`（sigma = 2）处仍给出 `-1.93e-22`；
+  - `ppf(p) = sigma * sqrt(-2 log1p(-p))`、`isf(p) = sigma * sqrt(-2 ln p)`，端点 `0` / `+inf`。
+
+### Numbers
+
+- 测试 **1032 × 4 后端**（`stats` 198）；四后端逐文件覆盖率均为 **7178/7178 = 100%**；
+  变异 **350/350 KILLED**（新增 M331–M351）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.11] - 2026-12-16
 
 分布函数线的第十二步：逆高斯（Wald）与逻辑分布。
