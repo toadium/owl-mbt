@@ -194,6 +194,22 @@ pub fn gumbel1_rvs(Double, Double) -> Double raise
 
 pub fn gumbel2_rvs(Double, Double) -> Double raise
 
+pub fn gumbel_cdf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_isf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_logcdf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_logpdf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_logsf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_pdf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_ppf(Double, Double, Double) -> Double raise
+
+pub fn gumbel_sf(Double, Double, Double) -> Double raise
+
 pub fn hist_nonuniform(Array[Double], Array[Double]) -> (Array[Double], Array[Int32]) raise
 
 pub fn hist_sorted(Array[Double], Array[Double]) -> (Array[Double], Array[Int32]) raise
@@ -487,6 +503,22 @@ pub fn uniform_rvs(Double, Double) -> Double
 pub fn uniform_sf(Double, Double, Double) -> Double raise
 
 pub fn variance(Double?, Array[Double]) -> Double
+
+pub fn weibull_cdf(Double, Double, Double) -> Double raise
+
+pub fn weibull_isf(Double, Double, Double) -> Double raise
+
+pub fn weibull_logcdf(Double, Double, Double) -> Double raise
+
+pub fn weibull_logpdf(Double, Double, Double) -> Double raise
+
+pub fn weibull_logsf(Double, Double, Double) -> Double raise
+
+pub fn weibull_pdf(Double, Double, Double) -> Double raise
+
+pub fn weibull_ppf(Double, Double, Double) -> Double raise
+
+pub fn weibull_sf(Double, Double, Double) -> Double raise
 
 pub fn zipf_cdf(Double, Double, Double) -> Double raise
 

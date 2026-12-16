@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.13] - 2026-12-16
+
+分布函数线的第十四步：Weibull 与 Gumbel 分布。
+
+### Added
+
+- **`stats.dist_weibull`**：`weibull_pdf` / `weibull_logpdf` / `weibull_cdf` / `weibull_logcdf` /
+  `weibull_sf` / `weibull_logsf` / `weibull_ppf` / `weibull_isf`
+  （形状 `k > 0`、尺度 `lambda > 0`，支撑 `x >= 0`）。
+  - 全程只用 `t = (x / lambda)^k`：`sf = exp(-t)`、`logsf = -t`，右尾不做相减；
+  - `cdf = -expm1(-t)`、`logcdf = log1p(-exp(-t))`，`x = 40`（k = 1.5、lambda = 2）处 `logsf = -89.44` 仍精确；
+  - `ppf(p) = lambda * (-log1p(-p))^(1/k)`、`isf(p) = lambda * (-ln p)^(1/k)`，端点 `0` / `+inf`；
+  - `x = 0` 处按 `k > 1` 的极限取密度 0、`logpdf = -inf`（`k = 1` 的极限值 `1 / lambda` 不在契约内）。
+- **`stats.dist_gumbel`**：`gumbel_pdf` / `gumbel_logpdf` / `gumbel_cdf` / `gumbel_logcdf` /
+  `gumbel_sf` / `gumbel_logsf` / `gumbel_ppf` / `gumbel_isf`
+  （位置 `mu` 无约束、尺度 `beta > 0`，支撑为全体实数）。
+  - 记 `z = (x - mu) / beta`、`u = exp(-z)`：`pdf = u * exp(-u) / beta`、`logpdf = -z - u - ln beta`；
+  - `cdf = exp(-u)`、`logcdf = -u`；`sf = -expm1(-u)`、`logsf = ln(-expm1(-u))`，
+    `-expm1` 在 `u` 很小时仍保相对精度，因此不写「大小 `u` 分两支」的 `log1mexp` 防御分支；
+  - `ppf(p) = mu - beta ln(-ln p)`、`isf(p) = mu - beta ln(-ln(1 - p))`，端点 `∓inf`。
+
+### Numbers
+
+- 测试 **1042 × 4 后端**（`stats` 208）；四后端逐文件覆盖率均为 **7244/7244 = 100%**；
+  变异 **370/370 KILLED**（新增 M352–M371）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.12] - 2026-12-16
 
 分布函数线的第十三步：Pareto（I 型）与 Rayleigh 分布。
