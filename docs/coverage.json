@@ -2,10 +2,10 @@
   "schema": "coverage@1",
   "updated": "2026-12-16",
   "backend": "native",
-  "tests": 1042,
+  "tests": 1052,
   "failed": 0,
-  "covered": 7244,
-  "total": 7244,
+  "covered": 7330,
+  "total": 7330,
   "percent": 100,
   "checks": [
     {
@@ -22,9 +22,9 @@
       "desc": "covered 绝对数不低于 baseline（7244/7244）",
       "ok": true,
       "evidence": {
-        "covered": 7244,
+        "covered": 7330,
         "baseline": 7244,
-        "total": 7244,
+        "total": 7330,
         "baselineTotal": 7244
       }
     }

@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "version": "0.5.13",
+  "version": "0.5.14",
   "purpose": "机器可读的质量状态基线与缺口台账。control_card.mjs 用它做阈值漂移、传感漂移与缺口到期检查。",
   "targets": {
-    "tests_min": 1042,
+    "tests_min": 1052,
     "coverage_pct_min": 99.9,
     "mutation_killed_ratio": 1,
     "docs_failed_max": 0,
@@ -11,14 +11,14 @@
     "note": "0.3.42 起 core 11 包无缺口：nn_pool.mbt 的 2 个 avg_pool 空窗口臂与 nn_backward_pool.mbt 的 2 个空窗口臂已按不可达证明删除，改为无分支除法（见 historical_note）。逐文件 100% 的硬判据仍在 check_coverage_matrix.mjs。"
   },
   "baseline": {
-    "tests_per_backend": 1042,
+    "tests_per_backend": 1052,
     "coverage": {
-      "covered": 7244,
-      "total": 7244
+      "covered": 7330,
+      "total": 7330
     },
     "mutation": {
-      "killed": 370,
-      "total": 370
+      "killed": 391,
+      "total": 391
     }
   },
   "gaps": [],

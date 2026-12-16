@@ -136,6 +136,22 @@ pub fn f_sf(Double, Double, Double) -> Double raise
 
 pub fn first_quartile(Array[Double]) -> Double raise
 
+pub fn frechet_cdf(Double, Double, Double) -> Double raise
+
+pub fn frechet_isf(Double, Double, Double) -> Double raise
+
+pub fn frechet_logcdf(Double, Double, Double) -> Double raise
+
+pub fn frechet_logpdf(Double, Double, Double) -> Double raise
+
+pub fn frechet_logsf(Double, Double, Double) -> Double raise
+
+pub fn frechet_pdf(Double, Double, Double) -> Double raise
+
+pub fn frechet_ppf(Double, Double, Double) -> Double raise
+
+pub fn frechet_sf(Double, Double, Double) -> Double raise
+
 pub fn gamma_cdf(Double, Double, Double) -> Double raise
 
 pub fn gamma_isf(Double, Double, Double) -> Double raise
@@ -261,6 +277,22 @@ pub fn inverse_gaussian_ppf(Double, Double, Double) -> Double raise
 pub fn inverse_gaussian_sf(Double, Double, Double) -> Double raise
 
 pub fn kendall_tau(Array[Double], Array[Double]) -> Double raise
+
+pub fn kumaraswamy_cdf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_isf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_logcdf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_logpdf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_logsf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_pdf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_ppf(Double, Double, Double) -> Double raise
+
+pub fn kumaraswamy_sf(Double, Double, Double) -> Double raise
 
 pub fn kurtosis(Double?, Double?, Array[Double]) -> Double
 

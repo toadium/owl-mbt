@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.5.14] - 2026-12-16
+
+分布函数线的第十五步：Kumaraswamy 与 Fréchet 分布。
+
+### Added
+
+- **`stats.dist_kumaraswamy`**：`kumaraswamy_pdf` / `kumaraswamy_logpdf` / `kumaraswamy_cdf` /
+  `kumaraswamy_logcdf` / `kumaraswamy_sf` / `kumaraswamy_logsf` / `kumaraswamy_ppf` / `kumaraswamy_isf`
+  （两个形状 `a > 0`、`b > 0`，支撑为开区间 `(0, 1)`）。
+  - 记 `q = log1p(-x^a)`：`sf = exp(b q)`、`logsf = b q`，右尾不做相减；
+  - `cdf = -expm1(b q)`、`logcdf = log1p(-exp(b q))`，左端用 `expm1`、右端用 `log1p` 保有效位；
+  - `ppf(p) = (-expm1(log1p(-p)/b))^(1/a)`、`isf(p) = (-expm1(ln p / b))^(1/a)`，端点 `0` / `1`；
+  - 支撑外由 `_kumaraswamy_clamp` 夹到 `[0, 1]`，取端点极限值而不是 `NaN`，不写第二组判定。
+- **`stats.dist_frechet`**：`frechet_pdf` / `frechet_logpdf` / `frechet_cdf` / `frechet_logcdf` /
+  `frechet_sf` / `frechet_logsf` / `frechet_ppf` / `frechet_isf`
+  （形状 `alpha > 0`、尺度 `s > 0`，支撑 `x > 0`）。
+  - 记 `r = x / s`、`t = r^(-alpha)`：`cdf = exp(-t)`、`logcdf = -t`，都是单次运算；
+  - `sf = -expm1(-t)`、`logsf = ln(-expm1(-t))`，与 Weibull 互为倒置关系，同样只有一条 `expm1` 通路；
+  - `pdf = alpha / s * r^(-1-alpha) * exp(-t)`、`ppf(p) = s (-ln p)^(-1/alpha)`、`isf(p) = s (-log1p(-p))^(-1/alpha)`；
+  - `x <= 0` 按支撑外返回密度 0、`logpdf = -inf`、`cdf = 0`、`sf = 1`。
+
+### Numbers
+
+- 测试 **1052 × 4 后端**（`stats` 218）；四后端逐文件覆盖率均为 **7330/7330 = 100%**；
+  变异 **391/391 KILLED**（新增 M372–M392）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.13] - 2026-12-16
 
 分布函数线的第十四步：Weibull 与 Gumbel 分布。
