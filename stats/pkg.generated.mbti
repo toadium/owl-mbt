@@ -312,6 +312,22 @@ pub fn laplace_ppf(Double, Double, Double) -> Double raise
 
 pub fn laplace_sf(Double, Double, Double) -> Double raise
 
+pub fn log_logistic_cdf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_isf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_logcdf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_logpdf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_logsf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_pdf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_ppf(Double, Double, Double) -> Double raise
+
+pub fn log_logistic_sf(Double, Double, Double) -> Double raise
+
 pub fn logistic_cdf(Double, Double, Double) -> Double raise
 
 pub fn logistic_isf(Double, Double, Double) -> Double raise
@@ -343,6 +359,22 @@ pub fn lognormal_pdf(Double, Double, Double) -> Double raise
 pub fn lognormal_ppf(Double, Double, Double) -> Double raise
 
 pub fn lognormal_sf(Double, Double, Double) -> Double raise
+
+pub fn lomax_cdf(Double, Double, Double) -> Double raise
+
+pub fn lomax_isf(Double, Double, Double) -> Double raise
+
+pub fn lomax_logcdf(Double, Double, Double) -> Double raise
+
+pub fn lomax_logpdf(Double, Double, Double) -> Double raise
+
+pub fn lomax_logsf(Double, Double, Double) -> Double raise
+
+pub fn lomax_pdf(Double, Double, Double) -> Double raise
+
+pub fn lomax_ppf(Double, Double, Double) -> Double raise
+
+pub fn lomax_sf(Double, Double, Double) -> Double raise
 
 pub fn max(Array[Double]) -> Double raise
 

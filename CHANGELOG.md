@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.15] - 2026-12-16
+
+分布函数线的第十六步：Lomax（Pareto II 型）与对数逻辑（Fisk）分布。
+
+### Added
+
+- **`stats.dist_lomax`**：`lomax_pdf` / `lomax_logpdf` / `lomax_cdf` / `lomax_logcdf` /
+  `lomax_sf` / `lomax_logsf` / `lomax_ppf` / `lomax_isf`
+  （形状 `alpha > 0`、尺度 `lambda > 0`，支撑 `x >= 0`）。
+  - 记 `L = log1p(x / lambda)`、`t = alpha L`：`sf = exp(-t)`、`logsf = -t`，右尾不做相减；
+  - `cdf = -expm1(-t)`、`logcdf = ln(-expm1(-t))`，左端 `t` 很小时 `-expm1(-t) ≈ t` 不丢有效位；
+    远右尾处 `ln` 退到 1e-16 的绝对精度，已在文档注释里写明不承诺相对精度；
+  - `ppf(p) = lambda expm1(-log1p(-p)/alpha)`、`isf(p) = lambda expm1(-ln p / alpha)`，端点 `0` / `+inf`；
+  - 与 Pareto I 型的差别只在尺度点：下界固定为 0，支撑外由 `_lomax_clamp` 夹到 0。
+- **`stats.dist_log_logistic`**：`log_logistic_pdf` / `log_logistic_logpdf` / `log_logistic_cdf` /
+  `log_logistic_logcdf` / `log_logistic_sf` / `log_logistic_logsf` / `log_logistic_ppf` /
+  `log_logistic_isf`（尺度 `alpha > 0`、形状 `beta > 0`，支撑 `x > 0`）。
+  - 记 `z = (x / alpha)^beta`：`cdf = -expm1(-log1p z)`、`sf = exp(-log1p z)`，右尾不做相减；
+  - `logcdf = -log1p(1/z)`：`z` 很大时退化成 `-1/z`、很小时退化成 `ln z`，两端都不出现
+    `ln(1 - 小数)` 的抵消，因此不需要按 `z` 分两支（与 Gumbel 的 `log1mexp` 同一取舍）；
+  - `pdf` 用幂式 `beta/alpha * r^(beta-1) / (1+z)^2`，`x = 0` 处按 `beta` 的三种情形自然分派；
+    `logpdf` 在 `x = 0` 只剩 `(beta-1) ln r`，`beta = 1` 的 `0 · (-inf)` 不在契约内（`pdf` 侧仍给 `1/alpha`）；
+  - `ppf(p) = alpha (p/(1-p))^(1/beta)`、`isf(p) = alpha ((1-p)/p)^(1/beta)`，端点 `0` / `+inf`。
+
+### Numbers
+
+- 测试 **1062 × 4 后端**（`stats` 228）；四后端逐文件覆盖率均为 **7409/7409 = 100%**；
+  变异 **412/412 KILLED**（新增 M393–M413）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.14] - 2026-12-16
 
 分布函数线的第十五步：Kumaraswamy 与 Fréchet 分布。
