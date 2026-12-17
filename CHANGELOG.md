@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.5.16] - 2026-12-17
+
+分布函数线的第十七步：Beta prime（倒 Beta）与 Gompertz 分布。
+
+### Added
+
+- **`stats.dist_beta_prime`**：`beta_prime_pdf` / `beta_prime_logpdf` / `beta_prime_cdf` /
+  `beta_prime_logcdf` / `beta_prime_sf` / `beta_prime_logsf` / `beta_prime_ppf` /
+  `beta_prime_isf`（两个形状 `a > 0`、`b > 0`，支撑 `x > 0`）。
+  - 记 `z = x / (1 + x)`：`cdf = I_z(a, b)`、`sf = I_{1-z}(b, a)`，右尾走补参数的不完全 Beta，
+    不写 `1 - cdf`；`logcdf` / `logsf` 取对应 `I` 的对数，`I` 下溢到 0 时返回 `-inf`；
+  - `pdf = x^(a-1) (1+x)^(-a-b) / B(a,b)`，`logpdf = (a-1) ln x - (a+b) log1p x - ln B`，
+    `ln B` 由 `lnΓ` 组合，形状很大时不下溢；
+  - `ppf(p) = y / (1 - y)`、`isf(p) = (1 - y) / y`，`y` 由 `maths.beta_inc_inv` 二分求根得到；
+  - 支撑外 `x < 0` 由 `_beta_prime_clamp` 夹到 0，取左端点极限。
+- **`stats.dist_gompertz`**：`gompertz_pdf` / `gompertz_logpdf` / `gompertz_cdf` /
+  `gompertz_logcdf` / `gompertz_sf` / `gompertz_logsf` / `gompertz_ppf` / `gompertz_isf`
+  （率参数 `eta > 0`、尺度 `b > 0`，支撑 `x >= 0`）。
+  - 记 `k = b / eta * expm1(eta x)`：`sf = exp(-k)`、`logsf = -k`，右尾不做相减；
+  - `cdf = -expm1(-k)`、`logcdf = ln(-expm1(-k))`，`x` 很小时 `k ≈ b x` 不丢有效位；
+  - `ppf(p) = log1p(-eta/b * log1p(-p)) / eta`、`isf(p) = log1p(-eta/b * ln p) / eta`，端点 `0` / `+inf`；
+  - 与 Gumbel 无关：这里是线性率 `expm1` 的累积，不是极值分布；支撑外由 `_gompertz_clamp` 夹到 0。
+
+### Numbers
+
+- 测试 **1072 × 4 后端**（`stats` 238）；四后端逐文件覆盖率均为 **7485/7485 = 100%**；
+  变异 **436/436 KILLED**（新增 M414–M437）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.15] - 2026-12-16
 
 分布函数线的第十六步：Lomax（Pareto II 型）与对数逻辑（Fisk）分布。

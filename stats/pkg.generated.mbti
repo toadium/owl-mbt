@@ -42,6 +42,22 @@ pub fn beta_pdf(Double, Double, Double) -> Double raise
 
 pub fn beta_ppf(Double, Double, Double) -> Double raise
 
+pub fn beta_prime_cdf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_isf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_logcdf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_logpdf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_logsf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_pdf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_ppf(Double, Double, Double) -> Double raise
+
+pub fn beta_prime_sf(Double, Double, Double) -> Double raise
+
 pub fn beta_sf(Double, Double, Double) -> Double raise
 
 pub fn binomial_cdf(Double, Double, Double) -> Double raise
@@ -205,6 +221,22 @@ pub fn geometric_pmf(Double, Double) -> Double raise
 pub fn geometric_ppf(Double, Double) -> Double raise
 
 pub fn geometric_sf(Double, Double) -> Double raise
+
+pub fn gompertz_cdf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_isf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_logcdf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_logpdf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_logsf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_pdf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_ppf(Double, Double, Double) -> Double raise
+
+pub fn gompertz_sf(Double, Double, Double) -> Double raise
 
 pub fn gumbel1_rvs(Double, Double) -> Double raise
 
