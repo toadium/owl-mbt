@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.5.19] - 2026-12-18
+
+分布函数线的第二十步：Maxwell 与对数 Cauchy 分布。
+
+### Added
+
+- **`stats.dist_maxwell`**：`maxwell_pdf` / `maxwell_logpdf` / `maxwell_cdf` /
+  `maxwell_logcdf` / `maxwell_sf` / `maxwell_logsf` / `maxwell_ppf` / `maxwell_isf`
+  （尺度 `sigma > 0`，支撑 `x >= 0`）。
+  - `s = x / sigma` 时 `s^2` 就是 `chi2(3)`（即 `Gamma(3/2, 2)`），四个尾量直接委托
+    `gamma_cdf` / `gamma_logcdf` / `gamma_sf` / `gamma_logsf`，与卡方路径逐位同源；
+  - `pdf = sqrt(2/pi) s^2 exp(-s^2/2) / sigma`、`logpdf = ln(2/pi)/2 + 2 ln s - s^2/2 - ln sigma`，
+    `logpdf` 不经过 `exp`，`x = 0` 处为 `-inf`；
+  - `ppf(p) = sigma sqrt(gamma_ppf(p, 3/2, 2))`、`isf(p) = sigma sqrt(gamma_isf(p, 3/2, 2))`，
+    端点 `0` / `+inf`。
+- **`stats.dist_log_cauchy`**：`log_cauchy_pdf` / `log_cauchy_logpdf` / `log_cauchy_cdf` /
+  `log_cauchy_logcdf` / `log_cauchy_sf` / `log_cauchy_logsf` / `log_cauchy_ppf` /
+  `log_cauchy_isf`（位置 `mu`、尺度 `sigma > 0`，支撑 `x > 0`）。
+  - `z = (ln x - mu) / sigma`：`z < 0` 时 `cdf = atan(-1/z)/pi`、`z >= 0` 时
+    `cdf = 1 - atan(1/z)/pi`，`sf` 对称；两端都不做 `0.5 ± atan(z)/pi` 的相消，
+    尾部相对误差不放大；
+  - `logcdf` / `logsf` 直接对已是相对准确的小量取对数；
+  - `pdf = 1 / (x pi sigma (1 + z^2))`、`logpdf = -ln x - ln(pi sigma) - log1p(z^2)`；
+  - `ppf(p) = exp(mu + sigma tan(pi (p - 1/2)))`、`isf(p) = exp(mu - sigma tan(pi (p - 1/2)))`，
+    `p = 1` 一侧由 `exp` 上溢得到 `+inf`；
+  - `x <= 0` 时密度与下尾取 0，`logpdf` / `logcdf` 返回 `-inf`，`sf` 返回 1。
+
+### Numbers
+
+- 测试 **1103 × 4 后端**（`stats` 269）；四后端逐文件覆盖率均为 **7745/7745 = 100%**；
+  变异 **519/519 KILLED**（新增 M492–M520）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.18] - 2026-12-18
 
 分布函数线的第十九步：半正态与广义 Pareto 分布。

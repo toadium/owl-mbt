@@ -392,6 +392,22 @@ pub fn laplace_ppf(Double, Double, Double) -> Double raise
 
 pub fn laplace_sf(Double, Double, Double) -> Double raise
 
+pub fn log_cauchy_cdf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_isf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_logcdf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_logpdf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_logsf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_pdf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_ppf(Double, Double, Double) -> Double raise
+
+pub fn log_cauchy_sf(Double, Double, Double) -> Double raise
+
 pub fn log_logistic_cdf(Double, Double, Double) -> Double raise
 
 pub fn log_logistic_isf(Double, Double, Double) -> Double raise
@@ -475,6 +491,22 @@ pub fn lomax_sf(Double, Double, Double) -> Double raise
 pub fn max(Array[Double]) -> Double raise
 
 pub fn max_i(Array[Double]) -> Int32 raise
+
+pub fn maxwell_cdf(Double, Double) -> Double raise
+
+pub fn maxwell_isf(Double, Double) -> Double raise
+
+pub fn maxwell_logcdf(Double, Double) -> Double raise
+
+pub fn maxwell_logpdf(Double, Double) -> Double raise
+
+pub fn maxwell_logsf(Double, Double) -> Double raise
+
+pub fn maxwell_pdf(Double, Double) -> Double raise
+
+pub fn maxwell_ppf(Double, Double) -> Double raise
+
+pub fn maxwell_sf(Double, Double) -> Double raise
 
 pub fn mean(Array[Double]) -> Double
 
