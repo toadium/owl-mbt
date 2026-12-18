@@ -92,7 +92,23 @@ pub fn burr_ppf(Double, Double, Double) -> Double raise
 
 pub fn burr_sf(Double, Double, Double) -> Double raise
 
+pub fn cauchy_cdf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_isf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_logcdf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_logpdf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_logsf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_pdf(Double, Double, Double) -> Double raise
+
+pub fn cauchy_ppf(Double, Double, Double) -> Double raise
+
 pub fn cauchy_rvs(Double, Double) -> Double
+
+pub fn cauchy_sf(Double, Double, Double) -> Double raise
 
 pub fn central_moment(Int32, Array[Double]) -> Double
 
@@ -653,6 +669,22 @@ pub fn poisson_pmf(Double, Double) -> Double raise
 pub fn poisson_ppf(Double, Double) -> Double raise
 
 pub fn poisson_sf(Double, Double) -> Double raise
+
+pub fn power_cdf(Double, Double) -> Double raise
+
+pub fn power_isf(Double, Double) -> Double raise
+
+pub fn power_logcdf(Double, Double) -> Double raise
+
+pub fn power_logpdf(Double, Double) -> Double raise
+
+pub fn power_logsf(Double, Double) -> Double raise
+
+pub fn power_pdf(Double, Double) -> Double raise
+
+pub fn power_ppf(Double, Double) -> Double raise
+
+pub fn power_sf(Double, Double) -> Double raise
 
 pub fn prng_init(Int32) -> Unit
 

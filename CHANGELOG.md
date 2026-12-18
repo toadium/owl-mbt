@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.5.22] - 2026-12-18
+
+分布函数线的第二十三步：标准柯西分布与幂分布。
+
+### Added
+
+- **`stats.dist_cauchy`**：`cauchy_pdf` / `cauchy_logpdf` / `cauchy_cdf` / `cauchy_logcdf` /
+  `cauchy_sf` / `cauchy_logsf` / `cauchy_ppf` / `cauchy_isf`（位置 `mu`、尺度 `sigma > 0`）。
+  - 记 `z = (x - mu) / sigma`：`z < 0` 时 `cdf = atan(-1/z) / pi`，`z >= 0` 时
+    `cdf = 1 - atan(1/z) / pi`（`z = 0` 由 `1/0 = inf`、`atan(inf) = pi/2` 自然给 `1/2`），
+    `sf` 取对称写法；尾部不做 `0.5 +- atan(z) / pi` 的相消（与 `log_cauchy` 同一手法）；
+  - `logpdf = -ln(pi sigma) - log1p(z^2)`；
+  - `ppf(p) = mu + sigma tan(pi (p - 1/2))`、`isf` 取反号，`p = 0` / `p = 1` 显式返回 `-inf` / `+inf`
+    （`tan` 的浮点极点只到 1.6e16，不能当作无穷）；
+  - 有用例逐点比对 `Cauchy(0, 1)` 与 `student_*(., df = 1)`：cdf / sf / pdf / ppf 四路一致。
+- **`stats.dist_power`**：`power_pdf` / `power_logpdf` / `power_cdf` / `power_logcdf` /
+  `power_sf` / `power_logsf` / `power_ppf` / `power_isf`（指数 `alpha > 0`，支撑 `(0, 1)`）。
+  - `cdf = x^alpha`、`logcdf = alpha ln x`；`sf = -expm1(alpha ln x)`、`logsf = log1mexp(alpha ln x)`，
+    上尾不写 `1 - cdf`；
+  - `logpdf = ln alpha + (alpha - 1) ln x`，两端按 `alpha > 1` / `= 1` / `< 1` 三支取端点极限；
+  - `ppf(p) = p^(1/alpha)`、`isf(p) = exp(log1p(-p) / alpha)`，`p -> 0` 一侧不丢有效位。
+
+### Numbers
+
+- 测试 **1136 × 4 后端**（`stats` 302）；四后端逐文件覆盖率均为 **8026/8026 = 100%**；
+  变异 **613/613 KILLED**（新增 M583–M614）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.21] - 2026-12-18
 
 分布函数线的第二十二步：广义极值分布（GEV）与 Logit-normal 分布。
