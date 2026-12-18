@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.17] - 2026-12-18
+
+分布函数线的第十八步：半逻辑与对数均匀分布。
+
+### Added
+
+- **`stats.dist_half_logistic`**：`half_logistic_pdf` / `half_logistic_logpdf` /
+  `half_logistic_cdf` / `half_logistic_logcdf` / `half_logistic_sf` / `half_logistic_logsf` /
+  `half_logistic_ppf` / `half_logistic_isf`（尺度 `sigma > 0`，支撑 `x >= 0`）。
+  - 记 `u = x / sigma`、`e = exp(-u)`：`sf = 2 e / (1 + e)`、`logsf = ln 2 - u - log1p(e)`，
+    右尾不做相减；
+  - `cdf = -expm1(logsf)`、`logcdf = ln(-expm1(logsf))` 与 `logsf` 同源，左端 `cdf ≈ u / 2` 不丢有效位；
+  - `pdf = 2 e / (sigma (1 + e)^2)` 取的是 `0.5/σ · sech²(u/2)` 的等价形式，`u` 很大时 `e` 下溢到 0，
+    密度自然退到 0，不出现 `0 · inf`；
+  - `ppf(p) = sigma (log1p p - log1p(-p))`、`isf(p) = sigma (ln(2 - p) - ln p)`，端点 `0` / `+inf`；
+  - 支撑外由 `_half_logistic_clamp` 夹到 0；与逻辑分布的差别只在支撑（半逻辑是逻辑分布取绝对值），
+    因此没有位置参数，`cdf` 也不是两支形式。
+- **`stats.dist_log_uniform`**：`log_uniform_pdf` / `log_uniform_logpdf` / `log_uniform_cdf` /
+  `log_uniform_logcdf` / `log_uniform_sf` / `log_uniform_logsf` / `log_uniform_ppf` /
+  `log_uniform_isf`（支撑 `0 < a < b`，取值域为闭区间 `[a, b]`）。
+  - 记 `L = ln(b/a)`：`cdf = log1p((x - a)/a) / L`、`sf = log1p((b - x)/x) / L`，两侧都不写 `1 - cdf`，
+    贴近端点时由 `log1p` 保住有效位；
+  - `logcdf = ln(log1p((x - a)/a)) - ln L`、`logsf = ln(log1p((b - x)/x)) - ln L`；
+  - `ppf(p) = a exp(p L)`、`isf(p) = b exp(-p L)`，端点精确取到 `a` / `b`，中位数是几何平均；
+  - 区间外 `pdf = 0`、`logpdf = -inf`，与 `uniform` 的支撑口径一致；`L` 只算一次，六个入口共用。
+
+### Numbers
+
+- 测试 **1082 × 4 后端**（`stats` 248）；四后端逐文件覆盖率均为 **7571/7571 = 100%**；
+  变异 **461/461 KILLED**（新增 M438–M462）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.16] - 2026-12-17
 
 分布函数线的第十七步：Beta prime（倒 Beta）与 Gompertz 分布。

@@ -258,6 +258,22 @@ pub fn gumbel_ppf(Double, Double, Double) -> Double raise
 
 pub fn gumbel_sf(Double, Double, Double) -> Double raise
 
+pub fn half_logistic_cdf(Double, Double) -> Double raise
+
+pub fn half_logistic_isf(Double, Double) -> Double raise
+
+pub fn half_logistic_logcdf(Double, Double) -> Double raise
+
+pub fn half_logistic_logpdf(Double, Double) -> Double raise
+
+pub fn half_logistic_logsf(Double, Double) -> Double raise
+
+pub fn half_logistic_pdf(Double, Double) -> Double raise
+
+pub fn half_logistic_ppf(Double, Double) -> Double raise
+
+pub fn half_logistic_sf(Double, Double) -> Double raise
+
 pub fn hist_nonuniform(Array[Double], Array[Double]) -> (Array[Double], Array[Int32]) raise
 
 pub fn hist_sorted(Array[Double], Array[Double]) -> (Array[Double], Array[Int32]) raise
@@ -359,6 +375,22 @@ pub fn log_logistic_pdf(Double, Double, Double) -> Double raise
 pub fn log_logistic_ppf(Double, Double, Double) -> Double raise
 
 pub fn log_logistic_sf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_cdf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_isf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_logcdf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_logpdf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_logsf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_pdf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_ppf(Double, Double, Double) -> Double raise
+
+pub fn log_uniform_sf(Double, Double, Double) -> Double raise
 
 pub fn logistic_cdf(Double, Double, Double) -> Double raise
 
