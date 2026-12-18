@@ -254,6 +254,22 @@ pub fn geometric_ppf(Double, Double) -> Double raise
 
 pub fn geometric_sf(Double, Double) -> Double raise
 
+pub fn gev_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn gev_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn gompertz_cdf(Double, Double, Double) -> Double raise
 
 pub fn gompertz_isf(Double, Double, Double) -> Double raise
@@ -471,6 +487,22 @@ pub fn logistic_pdf(Double, Double, Double) -> Double raise
 pub fn logistic_ppf(Double, Double, Double) -> Double raise
 
 pub fn logistic_sf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_cdf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_isf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_logcdf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_logpdf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_logsf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_pdf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_ppf(Double, Double, Double) -> Double raise
+
+pub fn logit_normal_sf(Double, Double, Double) -> Double raise
 
 pub fn lognormal_cdf(Double, Double, Double) -> Double raise
 

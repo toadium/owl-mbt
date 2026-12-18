@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.5.21] - 2026-12-18
+
+分布函数线的第二十二步：广义极值分布（GEV）与 Logit-normal 分布。
+
+### Added
+
+- **`stats.dist_gev`**：`gev_pdf` / `gev_logpdf` / `gev_cdf` / `gev_logcdf` / `gev_sf` /
+  `gev_logsf` / `gev_ppf` / `gev_isf`（位置 `mu`、尺度 `sigma > 0`、形状 `xi` 有限）。
+  - 记 `z = (x - mu) / sigma`、`t = 1 + xi z`：`logcdf = -t^(-1/xi)`，`cdf = exp(logcdf)`、
+    `logsf = log1mexp(logcdf)`、`sf = -expm1(logcdf)`，四个尾量共用同一核，上尾不写 `1 - cdf`；
+  - 支撑由 `t > 0` 给出：`xi > 0` 时下界 `mu - sigma / xi`、`xi < 0` 时上界 `mu - sigma / xi`，
+    界外按方向取 `0 / 1` 与 `-inf / 0`；
+  - `xi = 0` 单独成支，退化为 Gumbel，有用例逐点比对 `gumbel_cdf` / `gumbel_sf` / `gumbel_pdf` /
+    `gumbel_ppf` / `gumbel_isf`；
+  - `logpdf = -ln sigma + (-1/xi - 1) ln t - t^(-1/xi)`；
+  - `ppf(p) = mu + sigma expm1(-xi ln(-ln p)) / xi`，`isf` 用 `-log1p(-p)` 代替 `-ln(1 - p)`，
+    `p -> 0` 一侧不丢有效位。
+- **`stats.dist_logit_normal`**：`logit_normal_pdf` / `logit_normal_logpdf` /
+  `logit_normal_cdf` / `logit_normal_logcdf` / `logit_normal_sf` / `logit_normal_logsf` /
+  `logit_normal_ppf` / `logit_normal_isf`（位置 `mu`、尺度 `sigma > 0`，支撑 `0 < x < 1`）。
+  - 记 `z = ln x - ln(1 - x)`：四个尾量整体委托 `gaussian_cdf` / `gaussian_logcdf` /
+    `gaussian_sf` / `gaussian_logsf`，正态路径的尾部精度原样继承；
+  - `ln(1 - x)` 一律写成 `log1p(-x)`，`x -> 1` 一侧不丢有效位；
+  - `logpdf = gaussian_logpdf(z, mu, sigma) - ln x - ln(1 - x)`，雅可比项 `1 / (x (1 - x))`
+    进入对数域后只做两次减法；
+  - `ppf(p) = 1 / (1 + exp(-gaussian_ppf(p)))`，`isf` 由 `gaussian_isf` 对称取得，
+    避开 `1 - p` 相消；`p = 0.5` 时回到 `logistic(mu)`（有用例）。
+
+### Numbers
+
+- 测试 **1125 × 4 后端**（`stats` 291）；四后端逐文件覆盖率均为 **7939/7939 = 100%**；
+  变异 **581/581 KILLED**（新增 M553–M582）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.20] - 2026-12-18
 
 分布函数线的第二十一步：Nakagami-m 与 Burr XII 分布。
