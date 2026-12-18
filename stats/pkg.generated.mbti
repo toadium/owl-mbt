@@ -144,6 +144,22 @@ pub fn chi2_ppf(Double, Double) -> Double raise
 
 pub fn chi2_sf(Double, Double) -> Double raise
 
+pub fn chi_cdf(Double, Double) -> Double raise
+
+pub fn chi_isf(Double, Double) -> Double raise
+
+pub fn chi_logcdf(Double, Double) -> Double raise
+
+pub fn chi_logpdf(Double, Double) -> Double raise
+
+pub fn chi_logsf(Double, Double) -> Double raise
+
+pub fn chi_pdf(Double, Double) -> Double raise
+
+pub fn chi_ppf(Double, Double) -> Double raise
+
+pub fn chi_sf(Double, Double) -> Double raise
+
 pub fn[T] choose(Array[T], Int32) -> Array[T] raise
 
 pub fn cov(Double?, Double?, Array[Double], Array[Double]) -> Double raise
@@ -199,6 +215,22 @@ pub fn f_ppf(Double, Double, Double) -> Double raise
 pub fn f_sf(Double, Double, Double) -> Double raise
 
 pub fn first_quartile(Array[Double]) -> Double raise
+
+pub fn folded_normal_cdf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_isf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_logcdf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_logpdf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_logsf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_pdf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_ppf(Double, Double, Double) -> Double raise
+
+pub fn folded_normal_sf(Double, Double, Double) -> Double raise
 
 pub fn frechet_cdf(Double, Double, Double) -> Double raise
 

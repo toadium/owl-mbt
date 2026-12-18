@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.5.26] - 2026-12-18
+
+分布函数线的第二十七步：卡方（Chi）分布与折合正态分布。
+
+### Added
+
+- **`stats.dist_chi`**：`chi_pdf` / `chi_logpdf` / `chi_cdf` / `chi_logcdf` / `chi_sf` /
+  `chi_logsf` / `chi_ppf` / `chi_isf`（`k > 0`，支撑 `x >= 0`）。
+  - `Chi(k)` 是 `k` 个独立标准正态的模长，即 `chi2(k)` 的平方根：`logpdf` 直接写成
+    `(1 - k/2) ln 2 + (k - 1) ln x - x^2 / 2 - ln Gamma(k/2)`，`pdf` 由它取一次 `exp`，
+    不走 `2 x f_chi2(x^2)` 的乘积；
+  - 四个尾量整体委托 `chi2_*` 于 `x^2`，两侧各走一次卡方的上下尾，互不相减；
+  - `ppf` / `isf` 取 `chi2_ppf` / `chi2_isf` 的非负根；
+  - `x = 0` 处 `(k - 1) ln x` 是 `0 * -inf`，按 `k > 1` / `k = 1` / `k < 1` 三支分别给
+    `-inf` / `ln sqrt(2/pi)` / `+inf`；
+  - 有用例逐点比对 `k = 1` 与 `half_normal`、`k = 2` 与 `rayleigh`、`k = 3` 与 `maxwell`。
+- **`stats.dist_folded_normal`**：`folded_normal_pdf` / `folded_normal_logpdf` /
+  `folded_normal_cdf` / `folded_normal_logcdf` / `folded_normal_sf` / `folded_normal_logsf` /
+  `folded_normal_ppf` / `folded_normal_isf`（`sigma > 0`，`mu` 任意实数，支撑 `x >= 0`）。
+  - `pdf` 是同一标准正态密度在 `x` 与 `-x` 处的两点和（两次委托 `gaussian_pdf`），
+    `logpdf` 在对数域合并两项；
+  - `cdf = Phi((x - mu)/sigma) - Phi((-x - mu)/sigma)`，即落在 `[-x, x]` 内的概率，
+    `sf` 是两侧尾相加（`Phi((mu - x)/sigma)` 一侧的上尾 + `Phi((-x - mu)/sigma)`），
+    不写 `1 - cdf`；
+  - `ppf` / `isf` 没有闭式，用「倍增找上界 + 定长二分」分别在 `cdf` / `sf` 上求根；
+  - `mu = 0` 时逐点比对 `half_normal_*`，并有用例断言 `mu` 与 `-mu` 给出同一分布；
+  - 负 `x` 按本仓半正态的同一口径夹到 0，取右极限。
+
+### Numbers
+
+- 测试 **1185 × 4 后端**（`stats` 351）；四后端逐文件覆盖率均为 **8343/8343 = 100%**；
+  变异 **741/741 KILLED**（新增 M711–M742）；文档断言 0 失败；展示页 63 项；
+  打包 392 条目 / 812.8 KB。
+
 ## [0.5.25] - 2026-12-18
 
 分布函数线的第二十六步：反正弦分布与 Topp–Leone 分布。
