@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.5.20] - 2026-12-18
+
+分布函数线的第二十一步：Nakagami-m 与 Burr XII 分布。
+
+### Added
+
+- **`stats.dist_nakagami`**：`nakagami_pdf` / `nakagami_logpdf` / `nakagami_cdf` /
+  `nakagami_logcdf` / `nakagami_sf` / `nakagami_logsf` / `nakagami_ppf` / `nakagami_isf`
+  （形状 `m >= 1/2`、功率 `omega > 0`，支撑 `x >= 0`）。
+  - 记 `t = m x^2 / omega`：四个尾量直接委托 `gamma_cdf` / `gamma_logcdf` / `gamma_sf` /
+    `gamma_logsf` 在 `scale = 1` 上的实现；`Maxwell(sigma)` 恰为 `Nakagami(3/2, 3 sigma^2)`，
+    两条路径逐位同源（有用例逐点比对 cdf / sf / logcdf / logsf / ppf）；
+  - `logpdf = ln 2 + m ln m - ln Gamma(m) - m ln omega + (2m - 1) ln x - m x^2 / omega`，
+    `pdf` 由该式取指数；`m = 1/2` 时 `x = 0` 处密度停在归一化常数 `sqrt(2 / (pi omega))`，
+    `m > 1/2` 时为 `0` / `-inf`；
+  - `ppf(p) = sqrt(omega / m * Gamma_ppf(p, m, 1))`、`isf` 同理，端点 `0` / `+inf`。
+- **`stats.dist_burr`**：`burr_pdf` / `burr_logpdf` / `burr_cdf` / `burr_logcdf` /
+  `burr_sf` / `burr_logsf` / `burr_ppf` / `burr_isf`（`c > 0`、`k > 0`，支撑 `x > 0`）。
+  - 记 `w = log1p(x^c)`：`logsf = -k w`、`sf = exp(logsf)`、`cdf = -expm1(logsf)`、
+    `logcdf = log1mexp(logsf)`，两端都不写 `1 - cdf` / `1 - sf`，尾部小量不丢有效位；
+  - `logpdf = ln k + ln c + (c - 1) ln x - (k + 1) w`，`x -> 0+` 时按 `c > 1` / `c = 1` / `c < 1`
+    三支取 `-inf` / `ln k` / `+inf`；
+  - `ppf(p) = (expm1(-log1p(-p) / k))^(1/c)`、`isf(p) = (expm1(-ln p / k))^(1/c)`，
+    两侧的 `expm1` 分别保住 `p -> 0` 与 `p -> 1` 的精度。
+
+### Numbers
+
+- 测试 **1114 × 4 后端**（`stats` 280）；四后端逐文件覆盖率均为 **7833/7833 = 100%**；
+  变异 **551/551 KILLED**（新增 M521–M552）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.19] - 2026-12-18
 
 分布函数线的第二十步：Maxwell 与对数 Cauchy 分布。

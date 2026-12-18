@@ -76,6 +76,22 @@ pub fn binomial_ppf(Double, Double, Double) -> Double raise
 
 pub fn binomial_sf(Double, Double, Double) -> Double raise
 
+pub fn burr_cdf(Double, Double, Double) -> Double raise
+
+pub fn burr_isf(Double, Double, Double) -> Double raise
+
+pub fn burr_logcdf(Double, Double, Double) -> Double raise
+
+pub fn burr_logpdf(Double, Double, Double) -> Double raise
+
+pub fn burr_logsf(Double, Double, Double) -> Double raise
+
+pub fn burr_pdf(Double, Double, Double) -> Double raise
+
+pub fn burr_ppf(Double, Double, Double) -> Double raise
+
+pub fn burr_sf(Double, Double, Double) -> Double raise
+
 pub fn cauchy_rvs(Double, Double) -> Double
 
 pub fn central_moment(Int32, Array[Double]) -> Double
@@ -519,6 +535,22 @@ pub fn min_i(Array[Double]) -> Int32 raise
 pub fn minmax(Array[Double]) -> (Double, Double) raise
 
 pub fn minmax_i(Array[Double]) -> (Int32, Int32) raise
+
+pub fn nakagami_cdf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_isf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_logcdf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_logpdf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_logsf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_pdf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_ppf(Double, Double, Double) -> Double raise
+
+pub fn nakagami_sf(Double, Double, Double) -> Double raise
 
 pub fn neg_hypergeometric_cdf(Double, Double, Double, Double) -> Double raise
 
