@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.5.18] - 2026-12-18
+
+分布函数线的第十九步：半正态与广义 Pareto 分布。
+
+### Added
+
+- **`stats.dist_half_normal`**：`half_normal_pdf` / `half_normal_logpdf` /
+  `half_normal_cdf` / `half_normal_logcdf` / `half_normal_sf` / `half_normal_logsf` /
+  `half_normal_ppf` / `half_normal_isf`（尺度 `sigma > 0`，支撑 `x >= 0`）。
+  - 记 `u = x / sigma`：`cdf = erf(u / sqrt 2)`、`sf = erfc(u / sqrt 2)`，两侧各走一次
+    `maths.erf` / `maths.erfc`（1 ulp），互不相减；
+  - `logcdf = ln(erf(u / sqrt 2))`、`logsf = ln(erfc(u / sqrt 2))`；`u > 39.6` 时 `erfc`
+    下溢为 0、`logsf` 返回 `-inf`，与 `gaussian_logsf` 同一口径；
+  - `pdf = sqrt(2 / pi) / sigma * exp(-u^2 / 2)`、`logpdf = ln(2 / pi) / 2 - ln sigma - u^2 / 2`，
+    `logpdf` 不经过 `exp`；
+  - `ppf(p) = -sigma Phi^-1((1 - p) / 2)`、`isf(p) = -sigma Phi^-1(p / 2)`，复用
+    `_gauss_ppf_std`；取上尾形式，`p -> 1` 时 `(1 - p) / 2` 仍保持满精度。
+- **`stats.dist_genpareto`**：`genpareto_pdf` / `genpareto_logpdf` / `genpareto_cdf` /
+  `genpareto_logcdf` / `genpareto_sf` / `genpareto_logsf` / `genpareto_ppf` /
+  `genpareto_isf`（形状 `xi` 任意、尺度 `sigma > 0`）。
+  - 支撑按 `xi` 分三支：`xi > 0` 为 `[0, +inf)`、`xi = 0` 退化为 `Exp(1 / sigma)`、
+    `xi < 0` 为 `[0, -sigma / xi]`；
+  - 记 `t = xi x / sigma`、`H = -log1p(t) / xi`（`xi = 0` 时 `H = -x / sigma`），
+    `logsf = H`、`sf = exp H`、`cdf = -expm1 H`、`logcdf = ln(-expm1 H)`，
+    `logpdf = (xi + 1) H - ln sigma`，四个尾量同源，两侧都不写 `1 - cdf`；
+  - `ppf(p) = sigma ((1 - p)^(-xi) - 1) / xi`、`isf(p) = sigma (p^(-xi) - 1) / xi`，
+    两式都收在 `expm1` 上，端点由 `ln 0 = -inf` 自然落到 `+inf` 或上界；
+  - 支撑外分下界与上界两种取值；上界本身不判外，由 `log1p(-1) = -inf` 取到极限；
+    `xi` 为 NaN 时抛 `InvalidArgument`。
+
+### Numbers
+
+- 测试 **1093 × 4 后端**（`stats` 259）；四后端逐文件覆盖率均为 **7668/7668 = 100%**；
+  变异 **490/490 KILLED**（新增 M463–M491）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.17] - 2026-12-18
 
 分布函数线的第十八步：半逻辑与对数均匀分布。
