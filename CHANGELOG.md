@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.24] - 2026-12-18
+
+分布函数线的第二十五步：逆 Gamma 分布与逆卡方分布。
+
+### Added
+
+- **`stats.dist_inverse_gamma`**：`inverse_gamma_pdf` / `inverse_gamma_logpdf` /
+  `inverse_gamma_cdf` / `inverse_gamma_logcdf` / `inverse_gamma_sf` / `inverse_gamma_logsf` /
+  `inverse_gamma_ppf` / `inverse_gamma_isf`（`alpha > 0`、`beta > 0`，支撑 `x > 0`）。
+  - 若 `Y ~ Gamma(alpha, 1)`，则 `beta / Y ~ InvGamma(alpha, beta)`：`cdf = Q(alpha, beta / x)`、
+    `sf = P(alpha, beta / x)`，两侧各走一侧不完全 Gamma（`gamma_sf` / `gamma_cdf`），
+    不写 `1 - cdf`；
+  - `logpdf = alpha ln beta - ln Gamma(alpha) - (alpha + 1) ln x - beta / x`，先在对数域成型再取
+    一次 `exp`，`beta^alpha` 不在中间步骤溢出；
+  - `ppf(p) = beta / gamma_isf(p, alpha, 1)`、`isf(p) = beta / gamma_ppf(p, alpha, 1)`：
+    两侧各用一侧的 Gamma 分位，`p -> 1` 时不做 `1 - p` 的相消；
+  - 有用例把 cdf / sf 与 `gamma_sf` / `gamma_cdf` 在 `beta / x` 上逐点对齐。
+- **`stats.dist_inverse_chi2`**：`inverse_chi2_pdf` / `inverse_chi2_logpdf` /
+  `inverse_chi2_cdf` / `inverse_chi2_logcdf` / `inverse_chi2_sf` / `inverse_chi2_logsf` /
+  `inverse_chi2_ppf` / `inverse_chi2_isf`（自由度 `k > 0`，支撑 `x > 0`）。
+  - `InvChi2(k) = InvGamma(k / 2, 1 / 2)`，八个入口整体委托，委托关系有用例逐入口逐位比对；
+  - 另有 k = 1 的用例，锁住「小于 1 的自由度必须被接受」——该分支由变异存活反证后补上。
+
+### Numbers
+
+- 测试 **1159 × 4 后端**（`stats` 325）；四后端逐文件覆盖率均为 **8165/8165 = 100%**；
+  变异 **677/677 KILLED**（新增 M647–M678）；文档断言 0 失败；展示页 63 项；
+  打包 384 条目 / 796.1 KB。
+
 ## [0.5.23] - 2026-12-18
 
 分布函数线的第二十四步：半柯西分布与 Lévy 分布。

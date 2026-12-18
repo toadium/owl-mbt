@@ -4,13 +4,13 @@
 
 **Owl 科学计算库的纯 MoonBit 移植**
 
-无 C FFI · 多后端兼容 (Native/Wasm/JS) · 1147 测试全通过
+无 C FFI · 多后端兼容 (Native/Wasm/JS) · 1159 测试全通过
 
 [![MoonBit](https://img.shields.io/badge/MoonBit-pure%20implementation-blue)](https://www.moonbitlang.com/)
 [![License: LGPL-2.1+](https://img.shields.io/badge/License-LGPL--2.1%2B-blue)](LICENSE)
-[![Tests](https://img.shields.io/badge/Tests-1147%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/Tests-1159%20passed-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25%20(core)-brightgreen)](docs/assessment.md)
-[![Mutation](https://img.shields.io/badge/mutation-645%2F645%20KILLED-brightgreen)](scripts/mutation_test.mjs)
+[![Mutation](https://img.shields.io/badge/mutation-677%2F677%20KILLED-brightgreen)](scripts/mutation_test.mjs)
 [![No C FFI](https://img.shields.io/badge/No%20C%20FFI-pure%20MoonBit-orange)]()
 [![mooncakes](https://img.shields.io/badge/mooncakes-walkzzz%2Fowl__mbt-purple)](https://mooncakes.io/docs/walkzzz/owl_mbt)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-WasmGC%20live%20demo-3b82f6)](https://toadium.github.io/owl-mbt/)
@@ -21,7 +21,7 @@
 
 ## 概述
 
-owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**268 个 MoonBit 源文件、53,162 行（含测试与基准；库代码 123 个文件 / 22,895 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
+owl-mbt 是 OCaml 生态最重要的科学计算库 [Owl](https://github.com/owlbarn/owl) 的纯 MoonBit 移植。覆盖 N 维数组、线性代数、自动微分、神经网络、优化算法、统计分布、计算图等核心功能。**272 个 MoonBit 源文件、54,267 行（含测试与基准；库代码 125 个文件 / 23,122 行），无 C FFI 依赖，支持 Native/Wasm/WasmGC/JS 四后端。**
 
 > **生态定位**：MoonBit 生态中唯一的科学计算库，与 moonbitstack/moondate（日期时间）、connect0459/almanac（日期时间）属完全不同领域，无功能重叠。
 
@@ -67,8 +67,8 @@ node scripts/serve_pages.mjs          # http://127.0.0.1:8080/
 | 原项目许可证 | LGPL-2.1+ |
 | 移植范围 | `owl-base` 包（纯 OCaml，34,326 行），不含 C 绑定层 |
 | 本项目许可证 | LGPL-2.1+（与上游一致，详见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)） |
-| 代码规模 | 53,162 行 MoonBit（268 个文件；库代码 22,895 行 / 123 个文件，排除 `*_test.mbt`、`*_wbtest.mbt`、bench/examples/playground；口径为 UTF-8 解码后逐文件 `splitlines()` 计数求和，不含 `.git` 与 `_build`） |
-| 测试 | 1147 个，全部通过（四后端各 1147，合计 4,588） |
+| 代码规模 | 54,267 行 MoonBit（272 个文件；库代码 23,122 行 / 125 个文件，排除 `*_test.mbt`、`*_wbtest.mbt`、bench/examples/playground；口径为 UTF-8 解码后逐文件 `splitlines()` 计数求和，不含 `.git` 与 `_build`） |
+| 测试 | 1159 个，全部通过（四后端各 1159，合计 4,636） |
 | mooncakes | `walkzzz/owl_mbt` |
 
 ## 包结构
@@ -149,7 +149,7 @@ moon run examples/stats_demo     # 统计与分布采样
 
 ```sh
 moon check   # 类型检查
-moon test    # 运行测试（1147 个）
+moon test    # 运行测试（1159 个）
 moon fmt     # 格式化
 moon info    # 生成接口
 ```
@@ -206,8 +206,8 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 **Q6：`derive` 写在哪里？**
 使用新语法 `#derive(Debug)` 独立一行放在类型声明之前；旧式尾部 `} derive(Debug)` 已弃用。
 
-- 测试覆盖率：核心逻辑 **100%（8113/8113，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
-- 变异测试：`node scripts/mutation_test.mjs` **645/645 KILLED**（半柯西的 2/pi 常数与 pi 常数、钳位边界、四个尾量的 atan 辐角方向、三处支撑端点值、ppf 的无穷落点与半角因子、isf 的倒数方向，Lévy 的 z 上 2 因子、pdf 的 1.5 次幂与指数 2 因子、logpdf 的 √ 与 1.5 权重、erf/erfc 两处互换、四处支撑端点值、ppf 的 p/2 与 isf 的 (1+p)/2、Cauchy 的两条 `atan(1/z)` 倒数支与 `1 - atan` 的互补、`pi` 常数、`tan` 的辐角镜像、两个端点无穷的方向、幂分布的上/下端三支符号与 `expm1`/`log1mexp` 的配对、GEV 的支撑符号与两条外极限、`-t^(-1/xi)` 的指数符号、Gumbel 退化支的 z 符号、ppf/isf 的 `-ln p` 与 `-log1p(-p)` 互换、`expm1` 的 ÷ξ、Logit-normal 的 logit 符号与雅可比两项、`1/(1+exp(-·))` 的 ppf/isf 互换、四个尾量的正态上下尾互换、支撑端点守卫、Nakagami 的 m/omega 下界与 ln2 归一化因子、首项 x^2m−1 与 x^2/omega 的指数、四个尾量走 Gamma(m,1) 的上下尾与尺度、ppf 的 sqrt 与 Gamma 尺度、Burr 的 c/k 下界与 x^c 幂次、c=1 处密度常数、log1p 的 (k+1) 指数、cdf 的 −expm1 符号、logcdf 的 log1mexp、ppf/isf 的 ÷k 与 ln 符号、Maxwell 的 s 与 s² 换算、γ(3/2,2) 的 shape 与上下尾、ppf 的 sqrt 与尺度、对数 Cauchy 的两条 atan 倒数支与 sf 互补、1/x 雅可比、log1p 的 z²、ppf/isf 的 tan 符号与半周期平移、支撑外的端点值、半正态的 √2 缩放与 erf/erfc 两侧、logpdf 的二次项符号、ppf 与 isf 的上尾映射与符号、负输入钳位，广义 Pareto 的 H 与 expm1(log1p) 口径、ξ 的除乘与符号、短尾上界表达式、三处支撑守卫的端点值、NaN 形状拒绝、半逻辑的 pdf 分母因子与常数 2、logpdf 的 ln sigma 符号与 log1p 权重、cdf 与 logcdf 的 expm1 符号、sf 的常数 2、logsf 的 log1p 符号、ppf 的两条 log1p 方向、isf 的 ln(2−p) 端点、钳位下界，对数均匀的 pdf 的 x 与 ln(b/a) 口径、logpdf 与 cdf 和 sf 的归一化方向、logcdf 与 logsf 的 ln 符号、ppf 的 a 基点与指数形式、isf 的指数符号、三处支撑守卫的端点值、Beta prime 的 y 指数偏置、贝塔归一化方向、尾部指数符号、两支反向赔率映射与钳位下界，Gompertz 的 k 缩放、expm1 内符号、pdf 与 logpdf 的 k 符号、cdf 与 logcdf 的 expm1 符号、sf 与 logsf 的 k 符号、ppf 与 isf 的 ln 方向、Kumaraswamy 的钳位上界与 b q 的对数嵌套、Fréchet 的 r 指数与 expm1 符号、Weibull 的 k−1 指数与 1/k 幂、Gumbel 的 log1mexp 符号与 ppf/isf 的 ln 嵌套、Pareto 的支撑比方向/expm1 内符号/ppf 的 alpha 位置与 isf 上界、Rayleigh 的两处指数 2/平方与 ppf 的 log1p 符号、逆高斯的第二项符号/倍增上界/两处二分方向与 logaddexp 位移、逻辑分布的两支 cdf/sf 与对数形式、拉普拉斯的两侧互补与 ppf/isf 符号、三角分布的退化众数（c=a、c=b）与两侧平方项、Zipf–Mandelbrot 的 θ 守卫/s=0 守卫/归一化符号/双侧求和与二分、负超几何的上升阶乘项/支撑上界（r=K 的极点相消）/尾部求和与 r≤K 守卫、离散幂律的支撑域/归一化常数符号/尾部求和起点/二分方向与 s>0 守卫、Beta-二项的 beta 归一化符号/上下界守卫（整数 b 的极点相消）/尾部与二分方向、离散均匀的支撑域/闭式 cdf/sf/分位取整与参数守卫、超几何的 logpmf 组合数、cdf 自下界累加与 sf 自上界累加、二分求根与支撑上下界、几何/负二项的 pmf/尾/分位与参数守卫、stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入、softmax 标量早返回、split 负轴归一化、transpose 逆置换 adjoint、algodiff.concatenate 的轴归一化/分派/常量切向、repeat/tile 的零 reps 与负 reps 守卫、transpose 空数组、pad 空源、广播零长结果的维度规则、零长归约轴的切片数守卫、min/max 零长轴拒绝、jacobian_prime 的 1-D 拒绝、sum adjoint 的 keep_dims 分支、trace 的 min(m,n) 选择、稀疏矩阵的重复项合并/零项丢弃/行内排序/matvec 累加/转置重排/from_dense 过滤）
+- 测试覆盖率：核心逻辑 **100%（8165/8165，排除 bench/examples）**，由 `node scripts/check_coverage.mjs` 实测（门槛 99.9%，取自 docs/quality-ledger.json）；历史文档中的 97.4% / 97.7% / 98.1% / 99.4% / 99.7% 为旧口径，已废弃
+- 变异测试：`node scripts/mutation_test.mjs` **677/677 KILLED**（逆 Gamma 的 alpha/beta 下界、logpdf 的 ln beta 权重与 ln Γ 符号、雅可比 (alpha+1)、`beta / x` 的倒数方向、四处支撑端点值、两侧不完全 Gamma 的上下尾互换、ppf/isf 的比值方向，逆卡方的两个半自由度与 beta 0.5、八处委托的上下尾与分位互换、半柯西的 2/pi 常数与 pi 常数、钳位边界、四个尾量的 atan 辐角方向、三处支撑端点值、ppf 的无穷落点与半角因子、isf 的倒数方向，Lévy 的 z 上 2 因子、pdf 的 1.5 次幂与指数 2 因子、logpdf 的 √ 与 1.5 权重、erf/erfc 两处互换、四处支撑端点值、ppf 的 p/2 与 isf 的 (1+p)/2、Cauchy 的两条 `atan(1/z)` 倒数支与 `1 - atan` 的互补、`pi` 常数、`tan` 的辐角镜像、两个端点无穷的方向、幂分布的上/下端三支符号与 `expm1`/`log1mexp` 的配对、GEV 的支撑符号与两条外极限、`-t^(-1/xi)` 的指数符号、Gumbel 退化支的 z 符号、ppf/isf 的 `-ln p` 与 `-log1p(-p)` 互换、`expm1` 的 ÷ξ、Logit-normal 的 logit 符号与雅可比两项、`1/(1+exp(-·))` 的 ppf/isf 互换、四个尾量的正态上下尾互换、支撑端点守卫、Nakagami 的 m/omega 下界与 ln2 归一化因子、首项 x^2m−1 与 x^2/omega 的指数、四个尾量走 Gamma(m,1) 的上下尾与尺度、ppf 的 sqrt 与 Gamma 尺度、Burr 的 c/k 下界与 x^c 幂次、c=1 处密度常数、log1p 的 (k+1) 指数、cdf 的 −expm1 符号、logcdf 的 log1mexp、ppf/isf 的 ÷k 与 ln 符号、Maxwell 的 s 与 s² 换算、γ(3/2,2) 的 shape 与上下尾、ppf 的 sqrt 与尺度、对数 Cauchy 的两条 atan 倒数支与 sf 互补、1/x 雅可比、log1p 的 z²、ppf/isf 的 tan 符号与半周期平移、支撑外的端点值、半正态的 √2 缩放与 erf/erfc 两侧、logpdf 的二次项符号、ppf 与 isf 的上尾映射与符号、负输入钳位，广义 Pareto 的 H 与 expm1(log1p) 口径、ξ 的除乘与符号、短尾上界表达式、三处支撑守卫的端点值、NaN 形状拒绝、半逻辑的 pdf 分母因子与常数 2、logpdf 的 ln sigma 符号与 log1p 权重、cdf 与 logcdf 的 expm1 符号、sf 的常数 2、logsf 的 log1p 符号、ppf 的两条 log1p 方向、isf 的 ln(2−p) 端点、钳位下界，对数均匀的 pdf 的 x 与 ln(b/a) 口径、logpdf 与 cdf 和 sf 的归一化方向、logcdf 与 logsf 的 ln 符号、ppf 的 a 基点与指数形式、isf 的指数符号、三处支撑守卫的端点值、Beta prime 的 y 指数偏置、贝塔归一化方向、尾部指数符号、两支反向赔率映射与钳位下界，Gompertz 的 k 缩放、expm1 内符号、pdf 与 logpdf 的 k 符号、cdf 与 logcdf 的 expm1 符号、sf 与 logsf 的 k 符号、ppf 与 isf 的 ln 方向、Kumaraswamy 的钳位上界与 b q 的对数嵌套、Fréchet 的 r 指数与 expm1 符号、Weibull 的 k−1 指数与 1/k 幂、Gumbel 的 log1mexp 符号与 ppf/isf 的 ln 嵌套、Pareto 的支撑比方向/expm1 内符号/ppf 的 alpha 位置与 isf 上界、Rayleigh 的两处指数 2/平方与 ppf 的 log1p 符号、逆高斯的第二项符号/倍增上界/两处二分方向与 logaddexp 位移、逻辑分布的两支 cdf/sf 与对数形式、拉普拉斯的两侧互补与 ppf/isf 符号、三角分布的退化众数（c=a、c=b）与两侧平方项、Zipf–Mandelbrot 的 θ 守卫/s=0 守卫/归一化符号/双侧求和与二分、负超几何的上升阶乘项/支撑上界（r=K 的极点相消）/尾部求和与 r≤K 守卫、离散幂律的支撑域/归一化常数符号/尾部求和起点/二分方向与 s>0 守卫、Beta-二项的 beta 归一化符号/上下界守卫（整数 b 的极点相消）/尾部与二分方向、离散均匀的支撑域/闭式 cdf/sf/分位取整与参数守卫、超几何的 logpmf 组合数、cdf 自下界累加与 sf 自上界累加、二分求根与支撑上下界、几何/负二项的 pmf/尾/分位与参数守卫、stats/maths/misc、ndarray 的矩阵与卷积/池化反向、compute 的广播/点积/归约/环检测/标量幂顺序、concat 非轴维守卫、copy_/copy_row_to 的尺寸与索引守卫、linsolve_lu 右端守卫、reshape 与反向参数校验、scan 首步跳过、逐维索引越界、concatenate 标量拒绝、quantile 上界、ifft 2 的幂守卫、softplus 负饱和、广播前导维归约轴、relu 掩码前向节点、广播被拉伸轴收缩顺序、非方阵 jacobian 方向、linsolve_lu 一维右端、Row 空输入、row/rows 索引守卫、谓词与 trace/diag 的秩守卫、svd 零奇异值列补齐、of_rows/of_cols 的行长契约、draw 块 gather、one_hot 越界拒绝、切片 spec 边界与零长维度短路、linalg 八入口秩守卫、copy_row_to/copy_col_to 秩守卫、to_rows/to_cols 秩守卫、of_array/of_arrays 源长度守卫、scan 轴范围与负数轴归一化、kendall_tau 等长校验、gamma 负半轴符号奇偶、relu6 饱和上限、diag 高矩阵列钳位、sum_slices/log_sum_exp/softmax 的轴边界、sum/min/max 的归约轴归一化、algodiff.sum 的 adjoint 轴、compute eval 的负轴归约语义、squeeze 的负轴与非 1 维拒绝、expand 的插入位置、concatenate 负轴与 concatenate/stack 的零长输入、softmax 标量早返回、split 负轴归一化、transpose 逆置换 adjoint、algodiff.concatenate 的轴归一化/分派/常量切向、repeat/tile 的零 reps 与负 reps 守卫、transpose 空数组、pad 空源、广播零长结果的维度规则、零长归约轴的切片数守卫、min/max 零长轴拒绝、jacobian_prime 的 1-D 拒绝、sum adjoint 的 keep_dims 分支、trace 的 min(m,n) 选择、稀疏矩阵的重复项合并/零项丢弃/行内排序/matvec 累加/转置重排/from_dense 过滤）
 - 计算图可靠性：`compute/shape_oracle_wbtest.mbt` 对「推断形状 vs 实际求值形状」做差分断言（约 60 组），`compute/regression_wbtest.mbt` 锁定转置形状与输入更新后的缓存失效，`compute/audit_wbtest.mbt` 覆盖 `-1` 重塑/广播不兼容/秩校验/多输出/环检测，`compute/value_oracle_wbtest.mbt` 逐元素核对算子映射，`compute/shape_guard_wbtest.mbt` 断言畸形输入下推理必须答 `None` 且 `eval` 拒求值，`stats/histogram_edge_wbtest.mbt` 固定分箱边界与归一化的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约，`ndarray/extra_test.mbt` 断言复制/填充/打印的边界行为，`linalg/linalg_edge_test.mbt` 固定非方阵、奇异矩阵与零枢轴的错误契约；缺陷台账见 [docs/defects.md](docs/defects.md)
 
 ## 维护与反馈
@@ -216,7 +216,7 @@ MoonBit 新语法为 `f(x~1)`（`~` 后直接跟值），旧写法 `f(x=1)` 已�
 - **问题反馈**：[GitHub Issues](https://github.com/toadium/owl-mbt/issues)（附最小复现 + moon 版本 + 后端）
 - **响应时效承诺**：Bug 报告 48 小时内响应；安全漏洞 72 小时内评估并给出修复计划；高危问题在一个补丁版本内修复
 - **贡献**：欢迎 PR，流程与质量门禁见 [CONTRIBUTING.md](CONTRIBUTING.md)；公开契约变化通过 `pkg.generated.mbti` 接口快照在 CI 中自动校验（mbti diff 未记录于 CHANGELOG 则阻断合并）
-- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（1147 测试 / 100% 覆盖 / 645 变异）从哪来、以及一条条可复算的命令
+- **文档地图**：[docs/README.md](docs/README.md) —— 每份文档负责什么、当前数字（1159 测试 / 100% 覆盖 / 677 变异）从哪来、以及一条条可复算的命令
 - **质量控制回路**：指标阈值、缺口台账与四层闭环见 [docs/control-loop.md](docs/control-loop.md)；`node scripts/control_card.mjs` 把覆盖率、变异、文档断言与缺口到期做一次对账；状态向量与成熟度自判见 [docs/quality-state.md](docs/quality-state.md)（当前 L4，L5 还差的两条已逐条列明）
 - **性能数据**：核心操作基准（wasm/native 两口径）见 [docs/benchmark.md](docs/benchmark.md)，基准工具为 `bench/` 可执行包（`moon run bench --release`）
 - **发布节奏**：功能以次版本发布，修复以补丁版本发布；版本随 mooncakes.io 发布并打 git tag

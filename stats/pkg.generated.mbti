@@ -404,6 +404,38 @@ pub fn hypergeometric_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn interquartile(Array[Double]) -> Double raise
 
+pub fn inverse_chi2_cdf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_isf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_logcdf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_logpdf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_logsf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_pdf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_ppf(Double, Double) -> Double raise
+
+pub fn inverse_chi2_sf(Double, Double) -> Double raise
+
+pub fn inverse_gamma_cdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_isf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_logcdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_logpdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_logsf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_pdf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_ppf(Double, Double, Double) -> Double raise
+
+pub fn inverse_gamma_sf(Double, Double, Double) -> Double raise
+
 pub fn inverse_gaussian_cdf(Double, Double, Double) -> Double raise
 
 pub fn inverse_gaussian_isf(Double, Double, Double) -> Double raise
