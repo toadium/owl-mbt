@@ -26,6 +26,22 @@ pub fn arcsine_sf(Double, Double, Double) -> Double raise
 
 pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
+pub fn benford_cdf(Double) -> Double
+
+pub fn benford_isf(Double) -> Double raise
+
+pub fn benford_logcdf(Double) -> Double
+
+pub fn benford_logpmf(Double) -> Double
+
+pub fn benford_logsf(Double) -> Double
+
+pub fn benford_pmf(Double) -> Double
+
+pub fn benford_ppf(Double) -> Double raise
+
+pub fn benford_sf(Double) -> Double
+
 pub fn bernoulli_rvs(Double) -> Double
 
 pub fn beta_binomial_cdf(Double, Double, Double, Double) -> Double raise
@@ -935,6 +951,22 @@ pub fn weibull_pdf(Double, Double, Double) -> Double raise
 pub fn weibull_ppf(Double, Double, Double) -> Double raise
 
 pub fn weibull_sf(Double, Double, Double) -> Double raise
+
+pub fn wigner_semicircle_cdf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_isf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_logcdf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_logpdf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_logsf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_pdf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_ppf(Double, Double) -> Double raise
+
+pub fn wigner_semicircle_sf(Double, Double) -> Double raise
 
 pub fn zipf_cdf(Double, Double, Double) -> Double raise
 

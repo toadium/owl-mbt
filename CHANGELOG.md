@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.5.27] - 2026-12-18
+
+分布函数线的第二十八步：Wigner 半圆分布与 Benford 分布。
+
+### Added
+
+- **`stats.dist_wigner_semicircle`**：`wigner_semicircle_pdf` / `wigner_semicircle_logpdf` /
+  `wigner_semicircle_cdf` / `wigner_semicircle_logcdf` / `wigner_semicircle_sf` /
+  `wigner_semicircle_logsf` / `wigner_semicircle_ppf` / `wigner_semicircle_isf`
+  （`R > 0`，支撑 `[-R, R]`，随机矩阵理论的半圆律）。
+  - `logpdf = ln(2 / (pi R^2)) + ln(R^2 - x^2) / 2`，`pdf` 由它取一次 `exp`：
+    支撑两端由 `ln 0` 自然取到 `-inf`，不写 `sqrt(0)` 的除法；
+  - `cdf = 1/2 + (x sqrt(R^2 - x^2) + R^2 asin(x / R)) / (pi R^2)`；
+    `sf` 用 `acos` 的倒数形式 `(R^2 acos(x / R) - x sqrt(R^2 - x^2)) / (pi R^2)`，
+    不与 `1/2` 相消，也不写 `1 - cdf`；
+  - `ppf` / `isf` 没有闭式，在 `[-R, R]` 上定长 100 次二分，端点分别落到 `-R` 与 `R`；
+  - 有用例断言 `cdf(-x) = sf(x)`、`cdf(x) + cdf(-x) = 1`，并在 `R = 2.5` 上覆盖非单位半径。
+- **`stats.dist_benford`**：`benford_pmf` / `benford_logpmf` / `benford_cdf` /
+  `benford_logcdf` / `benford_sf` / `benford_logsf` / `benford_ppf` / `benford_isf`
+  （取值集 `{1, ..., 9}`，无参数）。
+  - `pmf(k) = log10(1 + 1/k)`，`logpmf = ln(ln(1 + 1/k)) - ln(ln 10)`，只在整数点非零；
+  - `cdf(x) = log10(k + 1)`、`sf(x) = log10(10 / (k + 1))`，`k = floor(x)`，
+    两条尾各自直算，右端不相消；
+  - `ppf(p) = ceil(10^p - 1)`、`isf(p) = ceil(10 / 10^p - 1)` 闭式取整并钳到 `[1, 9]`，
+    `isf` 不经过 `10^(1 - p)`；
+  - 六个无参入口不声明 `raise`（没有可抛错的入参），`ppf` / `isf` 保留 `p` 的范围校验。
+
+### Numbers
+
+- 测试 **1199 × 4 后端**（`stats` 365）；四后端逐文件覆盖率均为 **8431/8431 = 100%**；
+  变异 **773/773 KILLED**（新增 M743–M774）；文档断言 0 失败；展示页 63 项；
+  打包 396 条目 / 820.7 KB。
+
 ## [0.5.26] - 2026-12-18
 
 分布函数线的第二十七步：卡方（Chi）分布与折合正态分布。
