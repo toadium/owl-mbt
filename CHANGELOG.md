@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.5.25] - 2026-12-18
+
+分布函数线的第二十六步：反正弦分布与 Topp–Leone 分布。
+
+### Added
+
+- **`stats.dist_arcsine`**：`arcsine_pdf` / `arcsine_logpdf` / `arcsine_cdf` / `arcsine_logcdf` /
+  `arcsine_sf` / `arcsine_logsf` / `arcsine_ppf` / `arcsine_isf`（`a < b`，支撑取开区间 `(a, b)`）。
+  - 密度只在开支撑上非零：`pdf = 1 / (pi sqrt((x - a)(b - x)))`，两端按 U 形发散，
+    故 `x <= a` 与 `x >= b` 直接取 `0` / `-inf`，不做 `sqrt(0)` 的除法；
+  - `cdf = 2 asin(sqrt((x - a) / (b - a))) / pi`，`sf` 换一端同形（`b - x`），
+    两尾各自 `asin`，不写 `1 - cdf`；
+  - 分位用 `a + (b - a)(1 - cos(pi p)) / 2` 与 `a + (b - a)(1 + cos(pi p)) / 2`：
+    `1 ∓ cos` 在 `p = 0, 1` 处精确落到端点，不用 `sin²` 形式；
+  - 有用例把 `cdf` / `sf` 与 `Beta(1/2, 1/2)` 的仿射像逐点比对。
+- **`stats.dist_topp_leone`**：`topp_leone_pdf` / `topp_leone_logpdf` / `topp_leone_cdf` /
+  `topp_leone_logcdf` / `topp_leone_sf` / `topp_leone_logsf` / `topp_leone_ppf` /
+  `topp_leone_isf`（`a > 0`，支撑 `[0, 1]`）。
+  - `cdf = (x(2 - x))^a`、`logcdf = a(ln x + ln(2 - x))`，令 `t = (1 - x)²` 则
+    `sf = -expm1(a log1p(-t))`、`logsf = log1mexp(a log1p(-t))`，四个尾量共用一条通路；
+  - `logpdf = ln(2a) + (a - 1)(ln x + ln(2 - x)) + log1p(-x)`；`x = 0` 处 `(a - 1) ln 0` 是
+    `0 * -inf`，按 `a > 1` / `a = 1` / `a < 1` 三支分别给 `-inf` / `ln 2` / `+inf`；
+  - `ppf(p) = -expm1(log1p(-p^(1/a)) / 2)`、`isf(p) = -expm1(log1p(-exp(log1p(-p) / a)) / 2)`，
+    两端 `expm1` 保左端精度。
+
+### Numbers
+
+- 测试 **1170 × 4 后端**（`stats` 336）；四后端逐文件覆盖率均为 **8252/8252 = 100%**；
+  变异 **709/709 KILLED**（新增 M679–M710）；文档断言 0 失败；展示页 63 项；
+  打包 388 条目 / 803.6 KB。
+
 ## [0.5.24] - 2026-12-18
 
 分布函数线的第二十五步：逆 Gamma 分布与逆卡方分布。

@@ -8,6 +8,22 @@ import {
 // Values
 pub fn absdev(Double?, Array[Double]) -> Double
 
+pub fn arcsine_cdf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_isf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_logcdf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_logpdf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_logsf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_pdf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_ppf(Double, Double, Double) -> Double raise
+
+pub fn arcsine_sf(Double, Double, Double) -> Double raise
+
 pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
 pub fn bernoulli_rvs(Double) -> Double
@@ -815,6 +831,22 @@ pub fn student_sf(Double, Double) -> Double raise
 pub fn sum(Array[Double]) -> Double
 
 pub fn third_quartile(Array[Double]) -> Double raise
+
+pub fn topp_leone_cdf(Double, Double) -> Double raise
+
+pub fn topp_leone_isf(Double, Double) -> Double raise
+
+pub fn topp_leone_logcdf(Double, Double) -> Double raise
+
+pub fn topp_leone_logpdf(Double, Double) -> Double raise
+
+pub fn topp_leone_logsf(Double, Double) -> Double raise
+
+pub fn topp_leone_pdf(Double, Double) -> Double raise
+
+pub fn topp_leone_ppf(Double, Double) -> Double raise
+
+pub fn topp_leone_sf(Double, Double) -> Double raise
 
 pub fn triangular_cdf(Double, Double, Double, Double) -> Double raise
 
