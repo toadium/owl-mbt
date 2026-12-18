@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.5.23] - 2026-12-18
+
+分布函数线的第二十四步：半柯西分布与 Lévy 分布。
+
+### Added
+
+- **`stats.dist_half_cauchy`**：`half_cauchy_pdf` / `half_cauchy_logpdf` / `half_cauchy_cdf` /
+  `half_cauchy_logcdf` / `half_cauchy_sf` / `half_cauchy_logsf` / `half_cauchy_ppf` /
+  `half_cauchy_isf`（尺度 `sigma > 0`，支撑 `[0, +inf)`）。
+  - `cdf = 2 atan(x / sigma) / pi`、`sf = 2 atan(sigma / x) / pi`：上尾取倒数形式，
+    与 `cdf` 不共享 `1 - cdf` 的相消；`x < 0` 由钳位取到 `x = 0` 的右极限；
+  - `logpdf = ln(2 / (pi sigma)) - log1p((x / sigma)^2)`；
+  - `ppf(p) = sigma tan(pi p / 2)`、`isf(p) = sigma / tan(pi p / 2)`；`p = 1` 与 `p = 0` 显式返回
+    `+inf` / `0`（`tan(pi/2)` 在双精度只到 1.6e16，`isf(1)` 会退化成 9.2e-17 而非精确 0）；
+  - 有用例把 `cdf` / `pdf` / `sf` 与 `Cauchy(0, sigma)` 的一半质量逐点对齐。
+- **`stats.dist_levy`**：`levy_pdf` / `levy_logpdf` / `levy_cdf` / `levy_logcdf` / `levy_sf` /
+  `levy_logsf` / `levy_ppf` / `levy_isf`（位置 `mu`、尺度 `c > 0`，支撑 `x > mu`）。
+  - 记 `z = sqrt(c / (2 (x - mu)))`：`cdf = erfc(z)`、`sf = erf(z)`——上尾直接取 `erf`，
+    不写 `1 - cdf`；
+  - `logpdf = ln(c / (2 pi)) / 2 - c / (2 (x - mu)) - 1.5 ln(x - mu)`；
+  - `ppf(p) = mu + c / Phi^-1(p / 2)^2`、`isf(p) = mu + c / Phi^-1((1 + p) / 2)^2`：
+    上侧用 `(1 + p)` 而非 `1 - p`，`p -> 0` 时无相消；两端显式返回 `mu` 与 `+inf`；
+  - 分位与 `cdf` / `sf` 互为往返，用例覆盖 `p = 0.05 … 0.95` 五点。
+
+### Numbers
+
+- 测试 **1147 × 4 后端**（`stats` 313）；四后端逐文件覆盖率均为 **8113/8113 = 100%**；
+  变异 **645/645 KILLED**（新增 M615–M646）；文档断言 0 失败；展示页 63 项。
+
 ## [0.5.22] - 2026-12-18
 
 分布函数线的第二十三步：标准柯西分布与幂分布。

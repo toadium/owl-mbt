@@ -322,6 +322,22 @@ pub fn gumbel_ppf(Double, Double, Double) -> Double raise
 
 pub fn gumbel_sf(Double, Double, Double) -> Double raise
 
+pub fn half_cauchy_cdf(Double, Double) -> Double raise
+
+pub fn half_cauchy_isf(Double, Double) -> Double raise
+
+pub fn half_cauchy_logcdf(Double, Double) -> Double raise
+
+pub fn half_cauchy_logpdf(Double, Double) -> Double raise
+
+pub fn half_cauchy_logsf(Double, Double) -> Double raise
+
+pub fn half_cauchy_pdf(Double, Double) -> Double raise
+
+pub fn half_cauchy_ppf(Double, Double) -> Double raise
+
+pub fn half_cauchy_sf(Double, Double) -> Double raise
+
 pub fn half_logistic_cdf(Double, Double) -> Double raise
 
 pub fn half_logistic_isf(Double, Double) -> Double raise
@@ -439,6 +455,22 @@ pub fn laplace_pdf(Double, Double, Double) -> Double raise
 pub fn laplace_ppf(Double, Double, Double) -> Double raise
 
 pub fn laplace_sf(Double, Double, Double) -> Double raise
+
+pub fn levy_cdf(Double, Double, Double) -> Double raise
+
+pub fn levy_isf(Double, Double, Double) -> Double raise
+
+pub fn levy_logcdf(Double, Double, Double) -> Double raise
+
+pub fn levy_logpdf(Double, Double, Double) -> Double raise
+
+pub fn levy_logsf(Double, Double, Double) -> Double raise
+
+pub fn levy_pdf(Double, Double, Double) -> Double raise
+
+pub fn levy_ppf(Double, Double, Double) -> Double raise
+
+pub fn levy_sf(Double, Double, Double) -> Double raise
 
 pub fn log_cauchy_cdf(Double, Double, Double) -> Double raise
 

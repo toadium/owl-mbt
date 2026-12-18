@@ -2,12 +2,12 @@
   "schema": "package@1",
   "updated": "2026-12-18",
   "name": "walkzzz/owl_mbt",
-  "version": "0.5.22",
+  "version": "0.5.23",
   "license": "LGPL-2.1-or-later",
-  "zip": "walkzzz-owl_mbt-0.5.22.zip",
-  "zipBytes": 801348,
-  "entries": 376,
-  "uncompressedBytes": 3009696,
+  "zip": "walkzzz-owl_mbt-0.5.23.zip",
+  "zipBytes": 808968,
+  "entries": 380,
+  "uncompressedBytes": 3044943,
   "checks": [
     {
       "id": "PKG1",

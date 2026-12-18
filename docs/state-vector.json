@@ -1,7 +1,7 @@
 {
   "schema": "state-vector@1",
   "name": "walkzzz/owl_mbt",
-  "version": "0.5.22",
+  "version": "0.5.23",
   "components": {
     "p": {
       "name": "测试通过率",
@@ -69,17 +69,17 @@
   "constraints": [
     {
       "id": "C1",
-      "desc": "每后端测试数 ≥ 1136 且不低于基线 1136",
+      "desc": "每后端测试数 ≥ 1147 且不低于基线 1147",
       "ok": true,
-      "actual": 1136,
+      "actual": 1147,
       "source": "docs/coverage.json",
       "verified": true
     },
     {
       "id": "C2",
-      "desc": "核心覆盖率 ≥ 99.9% 且不低于基线 8026/8026",
+      "desc": "核心覆盖率 ≥ 99.9% 且不低于基线 8113/8113",
       "ok": true,
-      "actual": "8026/8026 = 100%",
+      "actual": "8113/8113 = 100%",
       "source": "cov.full.txt",
       "verified": true
     },
@@ -87,7 +87,7 @@
       "id": "C3",
       "desc": "变异分数 = 1（survived / skipped 均算失败）",
       "ok": true,
-      "actual": "613/613",
+      "actual": "645/645",
       "source": "docs/mutation-checks.json",
       "verified": true
     },
