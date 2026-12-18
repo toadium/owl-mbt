@@ -196,6 +196,22 @@ pub fn discrete_uniform_ppf(Double, Double, Double) -> Double raise
 
 pub fn discrete_uniform_sf(Double, Double, Double) -> Double raise
 
+pub fn erlang_cdf(Double, Double, Double) -> Double raise
+
+pub fn erlang_isf(Double, Double, Double) -> Double raise
+
+pub fn erlang_logcdf(Double, Double, Double) -> Double raise
+
+pub fn erlang_logpdf(Double, Double, Double) -> Double raise
+
+pub fn erlang_logsf(Double, Double, Double) -> Double raise
+
+pub fn erlang_pdf(Double, Double, Double) -> Double raise
+
+pub fn erlang_ppf(Double, Double, Double) -> Double raise
+
+pub fn erlang_sf(Double, Double, Double) -> Double raise
+
 pub fn exponential_cdf(Double, Double) -> Double raise
 
 pub fn exponential_isf(Double, Double) -> Double raise
@@ -663,6 +679,22 @@ pub fn lognormal_pdf(Double, Double, Double) -> Double raise
 pub fn lognormal_ppf(Double, Double, Double) -> Double raise
 
 pub fn lognormal_sf(Double, Double, Double) -> Double raise
+
+pub fn logseries_cdf(Double, Double) -> Double raise
+
+pub fn logseries_isf(Double, Double) -> Double raise
+
+pub fn logseries_logcdf(Double, Double) -> Double raise
+
+pub fn logseries_logpmf(Double, Double) -> Double raise
+
+pub fn logseries_logsf(Double, Double) -> Double raise
+
+pub fn logseries_pmf(Double, Double) -> Double raise
+
+pub fn logseries_ppf(Double, Double) -> Double raise
+
+pub fn logseries_sf(Double, Double) -> Double raise
 
 pub fn lomax_cdf(Double, Double, Double) -> Double raise
 

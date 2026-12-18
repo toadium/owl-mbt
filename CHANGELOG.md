@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.5.28] - 2026-12-18
+
+分布函数线的第二十九步：Erlang 分布与对数级数分布。
+
+### Added
+
+- **`stats.dist_erlang`**：`erlang_pdf` / `erlang_logpdf` / `erlang_cdf` / `erlang_logcdf` /
+  `erlang_sf` / `erlang_logsf` / `erlang_ppf` / `erlang_isf`
+  （整数形状 `k >= 1`、尺度 `theta > 0`，即 `k` 个独立 `Exp(theta)` 之和）。
+  - 八个入口全部委托 `gamma_*`，本模块只承担形状的整数契约：
+    `k = 2.5` 这类半整数在入口处抛 `InvalidArgument`，不靠下游的 `shape > 0` 兜底；
+  - 数值细节与 `dist_gamma.mbt` 逐位同源（`cdf = P(k, x/theta)`、`sf = Q(k, x/theta)`、
+    分位倍增 + 二分），同参数下与 `gamma_*` 逐点相等；
+  - `k = 1` 退化为 `Exp(1/theta)`，测试中与 `exponential_*` 互校。
+- **`stats.dist_logseries`**：`logseries_pmf` / `logseries_logpmf` / `logseries_cdf` /
+  `logseries_logcdf` / `logseries_sf` / `logseries_logsf` / `logseries_ppf` /
+  `logseries_isf`（`0 < p < 1`，支撑 `{1, 2, 3, ...}`，无穷）。
+  - `pmf(k) = -p^k / (k ln(1 - p))`，`logpmf = k ln p - ln k - ln(-ln(1 - p))`，
+    `ln(1 - p)` 一律走 `log1p(-p)`；
+  - `cdf` 的部分和按 `p^j / j` 的递推比 `p*j/(j+1)` 累加、不做逐项幂运算，
+    累计到归一化常数后提前收束，代价是 `O(min(k, 收敛长度))`；
+  - `sf` 从 `floor(x) + 1` 起直接累加上尾（相对精度 1e-17），不写 `1 - cdf`；
+  - `ppf(q)` 单次前向扫描，`isf(q)` 先倍增上界再在整数上二分，两者端点分别为
+    `ppf(0) = 1` / `ppf(1) = +inf` / `isf(0) = +inf` / `isf(1) = 1`；
+  - 有用例断言同一 `p` 下 `cdf(k) + sf(k) = 1`、`ppf` / `isf` 的台阶判据，
+    以及非整数点的零质量口径。
+
+### Numbers
+
+- 测试 **1211 × 4 后端**（`stats` 377）；四后端逐文件覆盖率均为 **8511/8511 = 100 percent**；
+  变异 **808/808 KILLED**（新增 M775–M809）；文档断言 0 失败；展示页 63 项；
+  打包 400 条目 / 829.3 KB。
+
 ## [0.5.27] - 2026-12-18
 
 分布函数线的第二十八步：Wigner 半圆分布与 Benford 分布。
