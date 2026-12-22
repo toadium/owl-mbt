@@ -196,6 +196,22 @@ pub fn discrete_uniform_ppf(Double, Double, Double) -> Double raise
 
 pub fn discrete_uniform_sf(Double, Double, Double) -> Double raise
 
+pub fn discrete_weibull_cdf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_isf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_logcdf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_logpmf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_logsf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_pmf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_ppf(Double, Double, Double) -> Double raise
+
+pub fn discrete_weibull_sf(Double, Double, Double) -> Double raise
+
 pub fn erlang_cdf(Double, Double, Double) -> Double raise
 
 pub fn erlang_isf(Double, Double, Double) -> Double raise
@@ -531,6 +547,22 @@ pub fn inverse_gaussian_pdf(Double, Double, Double) -> Double raise
 pub fn inverse_gaussian_ppf(Double, Double, Double) -> Double raise
 
 pub fn inverse_gaussian_sf(Double, Double, Double) -> Double raise
+
+pub fn irwin_hall_cdf(Double, Double) -> Double raise
+
+pub fn irwin_hall_isf(Double, Double) -> Double raise
+
+pub fn irwin_hall_logcdf(Double, Double) -> Double raise
+
+pub fn irwin_hall_logpdf(Double, Double) -> Double raise
+
+pub fn irwin_hall_logsf(Double, Double) -> Double raise
+
+pub fn irwin_hall_pdf(Double, Double) -> Double raise
+
+pub fn irwin_hall_ppf(Double, Double) -> Double raise
+
+pub fn irwin_hall_sf(Double, Double) -> Double raise
 
 pub fn kendall_tau(Array[Double], Array[Double]) -> Double raise
 

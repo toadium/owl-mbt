@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.5.30] - 2026-12-22
+
+分布函数线的第三十一步：Irwin–Hall 分布与离散 Weibull 分布。
+
+### Added
+
+- **`stats.dist_irwin_hall`**：`irwin_hall_pdf` / `irwin_hall_logpdf` / `irwin_hall_cdf` /
+  `irwin_hall_logcdf` / `irwin_hall_sf` / `irwin_hall_logsf` / `irwin_hall_ppf` /
+  `irwin_hall_isf`（`n ≥ 1` 的整数，支撑 `[0, n]`，有限）。
+  - 累积分布为 `F(x) = 1/n! Σ_{k=0}^{⌊x⌋} (-1)^k C(n,k) (x-k)^n`，密度同式换 `n → n-1`；
+    组合数与幂全部在对数域（`log_gamma` + `n·ln(x-k)`）成型，符号由 `k` 的奇偶交替给出，
+    **不做逐项幂运算的溢出风险转移**；
+  - `F` 关于 `n/2` 对称，故 `sf(x) = cdf(n-x)`、`isf(q) = n - ppf(q)`，两条尾部互为镜像、彼此不相减；
+  - `cdf` 无闭式反解，在 `[0, n]` 上对 `F(x) = q` 定长二分（100 次）；端点 `ppf(0) = 0`、
+    `ppf(1) = n`；`pdf` 与 `cdf` 的支撑外按 `.max(0.0).min(1.0)` 钳位而非分支；
+  - `n` 的整数性、`n ≥ 1`、`q ∈ [0, 1]` 在八个入口统一校验；用例含 `n = 1` 退化为均匀分布、
+    `n = 2` 的三角密度、`n = 3` 的二次样条与 `n = 5` 的黄金值，均与 mpmath（dps = 60）核对。
+- **`stats.dist_discrete_weibull`**：`discrete_weibull_pmf` / `discrete_weibull_logpmf` /
+  `discrete_weibull_cdf` / `discrete_weibull_logcdf` / `discrete_weibull_sf` /
+  `discrete_weibull_logsf` / `discrete_weibull_ppf` / `discrete_weibull_isf`
+  （`0 < q < 1`、`beta > 0`，支撑 `{0, 1, 2, ...}`，无穷）。
+  - Nakagawa–Osaki 参数化：`S(k) = q^((k+1)^β)`，四条尾量全部落在这一条闭式上——
+    `cdf = -expm1(logsf)`、`logcdf = log1mexp(logsf)`，**不写 `1 - S`**；
+  - 质量函数 `pmf(k) = S(k-1) - S(k)` 直接在对数域作差（`exp(a)·(-expm1(b-a))`），
+    `logpmf = a + log1mexp(b - a)`，大 `k` 时左端不因下溢丢有效位；
+  - `ppf` / `isf` 有闭式反解：`ppf(p) = ⌈(ln(1-p)/ln q)^(1/β)⌉ - 1`、`isf(p)` 同理换 `ln p`，
+    取整后钳到 `k ≥ 0`；端点 `ppf(0) = 0`、`ppf(1) = +inf`；
+  - 用例含 `β = 1` 退化为几何分布、`β = 2` 与 `β = 0.5` 的黄金值、望远镜求和
+    `Σ_{k=0}^{40} pmf(k) = cdf(40)`、整数边界 `ppf(0.875) = 2` / `isf(0.125) = 2` 等台阶判据。
+
+### Numbers
+
+- 测试 **1243 × 4 后端**（`stats` 409）；四后端逐文件覆盖率均为 **8716/8716 = 100%**；
+  变异 **885/885 KILLED**（新增 M848–M886 中 39 条有效点）；文档断言 0 失败；展示页 63 项；
+  打包 **408 条目 / 846.1 KB**。
+
 ## [0.5.29] - 2026-12-22
 
 分布函数线的第三十步：Yule–Simon 分布与 Tukey lambda 分布。
