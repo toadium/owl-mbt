@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.5.29] - 2026-12-22
+
+分布函数线的第三十步：Yule–Simon 分布与 Tukey lambda 分布。
+
+### Added
+
+- **`stats.dist_yule_simon`**：`yule_simon_pmf` / `yule_simon_logpmf` / `yule_simon_cdf` /
+  `yule_simon_logcdf` / `yule_simon_sf` / `yule_simon_logsf` / `yule_simon_ppf` /
+  `yule_simon_isf`（形状 `alpha > 0`，支撑 `{1, 2, 3, ...}`，无穷）。
+  - 望远镜恒等式 `α B(j, α+1) = B(j, α) - B(j+1, α)` 使质量函数成为差的通项：
+    `pmf(k) = α B(k, α+1)`，而部分和与上尾都有闭式，**不做逐项求和**；
+  - `sf(k) = α B(k+1, α)` 直接在对数域成型（`ln α + lnΓ(k+1) + lnΓ(α) - lnΓ(k+α+1)`），
+    `cdf = -expm1(log sf)`、`logcdf = log1mexp(log sf)`，两端都不写 `1 - exp(...)`；
+  - `ppf` / `isf` 的判据全部在 `sf` 的对数域比较（`log sf(k) <= ln q`），
+    `q` 极小时不因下溢丢精度；端点 `ppf(0) = isf(1) = 1`、`ppf(1) = isf(0) = +inf`；
+  - 用例断言望远镜恒等式 `pmf(k) = sf(k-1) - sf(k)`、`cdf + sf = 1`、
+    非整数点零质量、以及 `ppf` / `isf` 的台阶判据（边界点均避开精确等值以避免浮点摇摆）。
+- **`stats.dist_tukey_lambda`**：`tukey_lambda_pdf` / `tukey_lambda_logpdf` /
+  `tukey_lambda_cdf` / `tukey_lambda_logcdf` / `tukey_lambda_sf` / `tukey_lambda_logsf` /
+  `tukey_lambda_ppf` / `tukey_lambda_isf`（`lambda` 为任意实数）。
+  - 分位闭式 `Q(q) = (q^λ - (1-q)^λ) / λ`（`λ = 0` 时为 `ln(q/(1-q))`，即逻辑分布）；
+  - `Q` 关于 `q = 1/2` 反对称，故 `sf(x) = cdf(-x)`、`isf(q) = -ppf(q)`，两条尾部互为镜像；
+  - 支撑随 `λ` 变化：`λ > 0` 为 `[-1/λ, 1/λ]`（区间外密度 0、`cdf` 取端点值），
+    `λ ≤ 0` 为全体实数；`cdf` 无闭式，在 `q ∈ [0, 1]` 上对 `Q(q) = x` 定长二分（100 次）；
+  - `pdf = 1 / Q'(q)`（`Q'(q) = q^(λ-1) + (1-q)^(λ-1)`，`λ = 0` 时 `1/q + 1/(1-q)`），
+    端点与支撑外按钳位取 0；
+  - 六个 `λ` 无约束的入口不声明 `raise`，`ppf` / `isf` 保留 `q ∈ [0, 1]` 的范围校验。
+
+### Numbers
+
+- 测试 **1227 × 4 后端**（`stats` 393）；四后端逐文件覆盖率均为 **8611/8611 = 100%**；
+  变异 **846/846 KILLED**（新增 M810–M847）；文档断言 0 失败；展示页 63 项；
+  打包 **404 条目 / 837.8 KB**。
+
 ## [0.5.28] - 2026-12-18
 
 分布函数线的第二十九步：Erlang 分布与对数级数分布。

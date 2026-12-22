@@ -946,6 +946,22 @@ pub fn triangular_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn tukey_fences(k? : Double, Array[Double]) -> (Double, Double) raise
 
+pub fn tukey_lambda_cdf(Double, Double) -> Double
+
+pub fn tukey_lambda_isf(Double, Double) -> Double raise
+
+pub fn tukey_lambda_logcdf(Double, Double) -> Double
+
+pub fn tukey_lambda_logpdf(Double, Double) -> Double
+
+pub fn tukey_lambda_logsf(Double, Double) -> Double
+
+pub fn tukey_lambda_pdf(Double, Double) -> Double
+
+pub fn tukey_lambda_ppf(Double, Double) -> Double raise
+
+pub fn tukey_lambda_sf(Double, Double) -> Double
+
 pub fn uniform_cdf(Double, Double, Double) -> Double raise
 
 pub fn uniform_int_rvs(Int32) -> Int32
@@ -999,6 +1015,22 @@ pub fn wigner_semicircle_pdf(Double, Double) -> Double raise
 pub fn wigner_semicircle_ppf(Double, Double) -> Double raise
 
 pub fn wigner_semicircle_sf(Double, Double) -> Double raise
+
+pub fn yule_simon_cdf(Double, Double) -> Double raise
+
+pub fn yule_simon_isf(Double, Double) -> Double raise
+
+pub fn yule_simon_logcdf(Double, Double) -> Double raise
+
+pub fn yule_simon_logpmf(Double, Double) -> Double raise
+
+pub fn yule_simon_logsf(Double, Double) -> Double raise
+
+pub fn yule_simon_pmf(Double, Double) -> Double raise
+
+pub fn yule_simon_ppf(Double, Double) -> Double raise
+
+pub fn yule_simon_sf(Double, Double) -> Double raise
 
 pub fn zipf_cdf(Double, Double, Double) -> Double raise
 

@@ -34,7 +34,10 @@ const ZIP_DIR = join(ROOT, '_build', 'publish');
 const SNAPSHOT = join(ROOT, 'docs', 'package.json');
 
 const MAX_UNCOMPRESSED = 4 * 1024 * 1024;
-const MAX_ENTRIES = 400;
+// 条目预算按源文件规模线性给出：每条目对应一个源文件或一份元数据，当前
+// 292 源文件 → 404 条目（比值 1.38），取 1.5 倍余量并向上取整到 450，
+// 用于拦住「打包里混进产物/依赖目录」这类爆炸式增长，而非限制功能演进。
+const MAX_ENTRIES = 450;
 const FORBIDDEN_PREFIXES = ['_build/', '.git/', '.cov/', 'node_modules/', '.mooncakes/'];
 
 const argv = process.argv.slice(2);
