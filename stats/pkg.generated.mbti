@@ -196,6 +196,22 @@ pub fn[T] choose(Array[T], Int32) -> Array[T] raise
 
 pub fn cov(Double?, Double?, Array[Double], Array[Double]) -> Double raise
 
+pub fn dagum_cdf(Double, Double, Double) -> Double raise
+
+pub fn dagum_isf(Double, Double, Double) -> Double raise
+
+pub fn dagum_logcdf(Double, Double, Double) -> Double raise
+
+pub fn dagum_logpdf(Double, Double, Double) -> Double raise
+
+pub fn dagum_logsf(Double, Double, Double) -> Double raise
+
+pub fn dagum_pdf(Double, Double, Double) -> Double raise
+
+pub fn dagum_ppf(Double, Double, Double) -> Double raise
+
+pub fn dagum_sf(Double, Double, Double) -> Double raise
+
 pub fn discrete_uniform_cdf(Double, Double, Double) -> Double raise
 
 pub fn discrete_uniform_isf(Double, Double, Double) -> Double raise
@@ -855,6 +871,22 @@ pub fn noncentral_chi2_pdf(Double, Double, Double) -> Double raise
 pub fn noncentral_chi2_ppf(Double, Double, Double) -> Double raise
 
 pub fn noncentral_chi2_sf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_f_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn normalise(Histogram) -> Histogram raise
 

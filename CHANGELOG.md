@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.5.32] - 2026-12-24
+
+分布函数线的第三十三步：Dagum（Burr III）分布与非中心 F 分布。
+
+### Added
+
+- **`stats.dist_dagum`**：`dagum_pdf` / `dagum_logpdf` / `dagum_cdf` / `dagum_logcdf` /
+  `dagum_sf` / `dagum_logsf` / `dagum_ppf` / `dagum_isf`
+  （`a > 0`、`p > 0`，支撑 `[0, +∞)`，无穷）。
+  - 四个尾量共用一个核 `logcdf = −p log1p(x^{−a})`：`cdf = exp(logcdf)`、
+    `sf = −expm1(logcdf)`、`logsf = log1mexp(logcdf)`，上下尾互不相减；
+  - `logpdf = ln a + ln p + (−a p − 1) ln x − (p + 1) log1p(x^{−a})`，先在对数域成型再取 exp，
+    `x = 0` 处为 `−inf`；
+  - `ppf(q) = (expm1(−ln q / p))^{−1/a}`、`isf(q) = (expm1(−log1p(−q) / p))^{−1/a}`，
+    两端自然落到 `0` / `+inf`，`q ∉ [0, 1]` 抛错；
+  - 用例含 `(a, p) = (2, 1)`（闭式 `x/(1+x)`）、`(1.5, 3)` 与 `ppf` / `isf` 往返、`cdf + sf = 1`
+    （黄金值来自 mpmath dps = 60）。
+- **`stats.dist_noncentral_f`**：`noncentral_f_pdf` / `noncentral_f_logpdf` /
+  `noncentral_f_cdf` / `noncentral_f_logcdf` / `noncentral_f_sf` /
+  `noncentral_f_logsf` / `noncentral_f_ppf` / `noncentral_f_isf`
+  （`d1 > 0`、`d2 > 0`、`λ ≥ 0`，支撑 `(0, +∞)`，无穷）。
+  - 结构为中心 F 的 Poisson 混合：`J ~ Poisson(λ/2)` 时 `F(d1, d2, λ) = F(d1 + 2J, d2)`；
+  - `cdf` 走 `y = d1 x / (d1 x + d2)` 的 `Σ w_j beta_inc((d1 + 2j)/2, d2/2, y)`，
+    `sf` 走 `z = d2 / (d1 x + d2)` 的 `Σ w_j beta_inc(d2/2, (d1 + 2j)/2, z)` — **上尾直接加权累加，不做 `1 − cdf`**；
+  - `pdf` 走 `Σ w_j f_pdf(x / c, d1 + 2j, d2) / c`，`c = (d1 + 2j) / d1`；
+  - 权重在对数域递推（`ln w_{j+1} = ln w_j + ln(λ/2) − ln(j + 1)`），截断
+    `j ≤ ⌈λ/2 + 10√(λ/2 + 1) + 40⌉`；
+  - `λ = 0` 退化为中心 F，`cdf` / `sf` / `pdf` 三个入口各走一条单支返回 `f_*`，用例逐点互校；
+  - `ppf` / `isf` 无闭式：起点 `f_ppf(p, d1, d2) + 1`（`isf` 为 `f_ppf(1 − p, d1, d2) + 1`），
+    倍增找上界后定长二分 80 次；端点 `ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 用例含非整数自由度 `(2.5, 4.5, 3.0)`、`λ = 30` 的重非中心参数、`ppf` / `isf` 往返与
+    `cdf + sf = 1` 恒等（黄金值来自 mpmath dps = 60 的 Poisson 混合求和）。
+
+### Numbers
+
+- 测试 **1273 × 4 后端**（`stats` 439）；四后端逐文件覆盖率均为 **8952/8952 = 100%**；
+  变异 **964/964 KILLED**（新增 M927–M965）；文档断言 0 失败；展示页 63 项；
+  打包 **416 条目 / 862.0 KB**。
+
 ## [0.5.31] - 2026-12-24
 
 分布函数线的第三十二步：Bates 分布与非中心卡方分布。
