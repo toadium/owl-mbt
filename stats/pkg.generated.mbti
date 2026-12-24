@@ -26,6 +26,22 @@ pub fn arcsine_sf(Double, Double, Double) -> Double raise
 
 pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
+pub fn bates_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn bates_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn benford_cdf(Double) -> Double
 
 pub fn benford_isf(Double) -> Double raise
@@ -823,6 +839,22 @@ pub fn negbinomial_pmf(Double, Double, Double) -> Double raise
 pub fn negbinomial_ppf(Double, Double, Double) -> Double raise
 
 pub fn negbinomial_sf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_cdf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_isf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_logcdf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_logpdf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_logsf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_pdf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_ppf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_chi2_sf(Double, Double, Double) -> Double raise
 
 pub fn normalise(Histogram) -> Histogram raise
 

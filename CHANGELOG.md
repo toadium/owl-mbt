@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.5.31] - 2026-12-24
+
+分布函数线的第三十二步：Bates 分布与非中心卡方分布。
+
+### Added
+
+- **`stats.dist_bates`**：`bates_pdf` / `bates_logpdf` / `bates_cdf` / `bates_logcdf` /
+  `bates_sf` / `bates_logsf` / `bates_ppf` / `bates_isf`
+  （`n ≥ 1` 的整数、`b > a`，支撑 `[a, b]`，有限）。
+  - 恒等式 `Y = a + (b − a) Z / n`（`Z ~ IH(n)`）把八个入口整体委托给 `dist_irwin_hall.mbt`，
+    本文件只承担参数校验与线性缩放，两条路径**数值逐位同源**；
+  - `pdf` 的雅可比因子 `n / (b − a)`、`logpdf` 的 `ln(n / (b − a))`、
+    `ppf(q) = a + (b − a) ppf_IH(q) / n`、`isf` 走 `isf_IH` 的镜像，不做 `1 − cdf` 的相减；
+  - `n` 的整数性、`n ≥ 1`、`b > a` 在八个入口统一校验；用例含 `n = 1` 退化为 `U(a, b)`、
+    `n = 2` 的三角密度、`n = 3` / `n = 5` 与 `[−1, 2]` 缩放后的黄金值（mpmath dps = 60）。
+- **`stats.dist_noncentral_chi2`**：`noncentral_chi2_pdf` / `noncentral_chi2_logpdf` /
+  `noncentral_chi2_cdf` / `noncentral_chi2_logcdf` / `noncentral_chi2_sf` /
+  `noncentral_chi2_logsf` / `noncentral_chi2_ppf` / `noncentral_chi2_isf`
+  （`k > 0`、`λ ≥ 0`，支撑 `(0, +∞)`，无穷）。
+  - 结构为中心卡方的 Poisson 混合：`J ~ Poisson(λ/2)` 时 `χ²(k, λ) = χ²(k + 2J)`，
+    `cdf` / `sf` / `pdf` 共用同一族权重 `w_j = exp(−λ/2)(λ/2)^j / j!`，
+    **`sf` 直接对上尾加权累加，不做 `1 − cdf`**；
+  - 权重在对数域递推（`ln w_{j+1} = ln w_j + ln(λ/2) − ln(j+1)`）再逐项取 exp，
+    `λ` 很大时 `exp(−λ/2)` 也不会整体下溢为零；
+  - 截断 `j ≤ ⌈λ/2 + 10√(λ/2 + 1) + 40⌉`（Poisson 尾低于 1e-30）；
+  - `λ = 0` 退化为中心卡方，三处混合求和各走一条单支返回 `chi2_*`，用例逐点互校；
+  - `ppf` / `isf` 无闭式：先倍增找上界，再在 `[0, hi]` 上定长二分（80 次）；
+    端点 `ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 `k = 2.5`（非整数自由度）、`λ = 30` 的重非中心参数、`ppf` / `isf` 往返与
+    `cdf + sf = 1` 恒等（黄金值来自 mpmath dps = 60 的 Poisson 混合求和）。
+
+### Numbers
+
+- 测试 **1258 × 4 后端**（`stats` 424）；四后端逐文件覆盖率均为 **8826/8826 = 100%**；
+  变异 **925/925 KILLED**（新增 M887–M926）；文档断言 0 失败；展示页 63 项；
+  打包 **412 条目 / 854.1 KB**。
+
 ## [0.5.30] - 2026-12-22
 
 分布函数线的第三十一步：Irwin–Hall 分布与离散 Weibull 分布。
