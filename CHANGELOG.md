@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.5.33] - 2026-12-27
+
+分布函数线的第三十四步：截断正态分布与广义正态分布。
+
+### Added
+
+- **`stats.dist_truncated_normal`**：`truncated_normal_pdf` / `truncated_normal_logpdf` /
+  `truncated_normal_cdf` / `truncated_normal_logcdf` / `truncated_normal_sf` /
+  `truncated_normal_logsf` / `truncated_normal_ppf` / `truncated_normal_isf`
+  （`sigma > 0`、`a < b`，支撑闭区间 `[a, b]`，有限）。
+  - 归一化常数 `Z = Phi(B) − Phi(A)` 走 `_tn_interval`：上下界同处一侧尾部时用
+    `erfc(A/√2) − erfc(B/√2)` 相减，跨零点时用负半轴的 `erfc` 形式，避开 `Phi` 在 1 附近的相消；
+  - `cdf(x) = (Phi(z) − Phi(A)) / Z`、`sf(x) = (Phi(B) − Phi(z)) / Z` 各自算段内概率差，
+    **上尾不与 `cdf` 相减**；`logcdf` / `logsf` 取 `ln(cdf)` / `ln(sf)`；
+  - `logpdf = −z²/2 − ln(2π)/2 − ln(sigma) − ln(Z)`，支撑 `[a, b]` 之外取 `−inf`（`pdf` 取 0）；
+  - `ppf` / `isf` 走标准正态分位：区间在均值右侧（`(a − mu)/sigma > 0`）时改用上尾形式
+    `sf(z) = sf(A) − q Z`（`isf` 为 `sf(z) = sf(B) + q Z`），其余用下尾形式
+    `Phi(A) + q Z`（`isf` 为 `Phi(B) − q Z`），端点精确落到 `a` / `b`；
+  - 用例含标准区间 `[−1, 2]`、右尾区间 `[1, 3]`、左尾区间 `[−3, −1]` 与平移缩放
+    `mu = 2, sigma = 0.5, [1, 3.5]` 的黄金值，以及 `cdf + sf = 1`、`cdf(ppf(q)) = q`、
+    `isf = ppf(1 − q)` 往返（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_generalized_normal`**：`generalized_normal_pdf` / `generalized_normal_logpdf` /
+  `generalized_normal_cdf` / `generalized_normal_logcdf` / `generalized_normal_sf` /
+  `generalized_normal_logsf` / `generalized_normal_ppf` / `generalized_normal_isf`
+  （`alpha > 0`、`beta > 0`，支撑为整条实轴）。
+  - `f(x) = beta / (2 alpha Γ(1/beta)) exp(−(|x − mu| / alpha)^beta)`，
+    `logpdf = ln beta − ln 2 − ln alpha − ln Γ(1/beta) − t`，`t = (|x − mu| / alpha)^beta`；
+  - 四个尾量共用 `q = Q(1/beta, t)`（上半轴 `x >= mu`：`cdf = 1 − q/2`、`sf = q/2`，
+    下半轴互补），`logcdf` / `logsf` 把 `1 − q/2` 收成 `log1p(−q/2)`、另一支为 `ln q − ln 2`；
+  - `ppf` 解 `gamma_ppf(1 − 2q, 1/beta, 1)`（或 `gamma_ppf(2q − 1, 1/beta, 1)`）得
+    `t = (|x − mu| / alpha)^beta`，再 `mu ± alpha t^(1/beta)`；`isf` 为同一式子的镜像，
+    两侧都不做 `1 − q` 的代换；端点 `ppf(0) = isf(1) = −inf`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 `beta = 2` 与 `N(mu, alpha²/2)` 逐点互校、`beta = 1` 与 Laplace 逐点互校、
+    `beta = 3`、`beta = 0.5`（重尾）的黄金值，以及 `cdf + sf = 1`、`cdf(ppf(q)) = q` 往返
+    （黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1289 × 4 后端**（`stats` 455）；四后端逐文件覆盖率均为 **9067/9067 = 100%**；
+  变异 **1006/1006 KILLED**（新增 M966–M1007）；文档断言 0 失败；展示页 63 项；
+  打包 **420 条目 / 870.8 KB**。
+
 ## [0.5.32] - 2026-12-24
 
 分布函数线的第三十三步：Dagum（Burr III）分布与非中心 F 分布。

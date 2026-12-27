@@ -366,6 +366,22 @@ pub fn gaussian_rvs(Double, Double) -> Double
 
 pub fn gaussian_sf(Double, Double, Double) -> Double raise
 
+pub fn generalized_normal_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_normal_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn genpareto_cdf(Double, Double, Double) -> Double raise
 
 pub fn genpareto_isf(Double, Double, Double) -> Double raise
@@ -1039,6 +1055,22 @@ pub fn triangular_pdf(Double, Double, Double, Double) -> Double raise
 pub fn triangular_ppf(Double, Double, Double, Double) -> Double raise
 
 pub fn triangular_sf(Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_cdf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_isf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_logcdf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_logpdf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_logsf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_pdf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_ppf(Double, Double, Double, Double, Double) -> Double raise
+
+pub fn truncated_normal_sf(Double, Double, Double, Double, Double) -> Double raise
 
 pub fn tukey_fences(k? : Double, Array[Double]) -> (Double, Double) raise
 
