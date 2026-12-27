@@ -366,6 +366,22 @@ pub fn gaussian_rvs(Double, Double) -> Double
 
 pub fn gaussian_sf(Double, Double, Double) -> Double raise
 
+pub fn generalized_logistic_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_logistic_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn generalized_normal_cdf(Double, Double, Double, Double) -> Double raise
 
 pub fn generalized_normal_isf(Double, Double, Double, Double) -> Double raise
@@ -695,6 +711,22 @@ pub fn log_logistic_pdf(Double, Double, Double) -> Double raise
 pub fn log_logistic_ppf(Double, Double, Double) -> Double raise
 
 pub fn log_logistic_sf(Double, Double, Double) -> Double raise
+
+pub fn log_t_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn log_t_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn log_uniform_cdf(Double, Double, Double) -> Double raise
 

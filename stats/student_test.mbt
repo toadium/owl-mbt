@@ -85,6 +85,21 @@ test "student ppf and isf invert cdf" {
     true,
     (@stats.student_ppf(0.05, 7.0) + 1.89457860509000739).abs() < 1.0e-10,
   )
+  // 上尾 p > 0.5 的负根：由对称性 isf(p) = -ppf(p)。
+  @test.assert_eq(
+    true,
+    (@stats.student_isf(0.975, 7.0) + 2.36462425159278534).abs() < 1.0e-10,
+  )
+  @test.assert_eq(
+    true,
+    (@stats.student_isf(0.95, 7.0) + 1.89457860509000739).abs() < 1.0e-10,
+  )
+  for p in [0.05, 0.25, 0.75, 0.95] {
+    @test.assert_eq(
+      true,
+      (@stats.student_isf(p, 7.0) + @stats.student_ppf(p, 7.0)).abs() < 1.0e-12,
+    )
+  }
   @test.assert_eq(true, @stats.student_ppf(0.0, 7.0).is_inf())
   @test.assert_eq(true, @stats.student_ppf(1.0, 7.0).is_inf())
   @test.assert_eq(true, @stats.student_isf(0.0, 7.0).is_inf())
@@ -100,6 +115,13 @@ test "student ppf and isf invert cdf" {
   @test.assert_eq(
     true,
     (@stats.student_isf(@stats.student_sf(x, 7.0), 7.0) - x).abs() < 1.0e-10,
+  )
+  // 负半轴的 round-trip 走 p > 0.5 的上尾分支。
+  let xneg = -1.2
+  @test.assert_eq(
+    true,
+    (@stats.student_isf(@stats.student_sf(xneg, 7.0), 7.0) - xneg).abs() <
+    1.0e-10,
   )
   // 大自由度退化到正态：t(1e6) 的 0.975 分位数 ≈ 1.959964
   @test.assert_eq(

@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.5.34] - 2026-12-27
+
+分布函数线的第三十五步：广义逻辑分布（Type I）与对数 Student-t 分布。
+
+### Added
+
+- **`stats.dist_generalized_logistic`**：`generalized_logistic_pdf` / `generalized_logistic_logpdf` /
+  `generalized_logistic_cdf` / `generalized_logistic_logcdf` / `generalized_logistic_sf` /
+  `generalized_logistic_logsf` / `generalized_logistic_ppf` / `generalized_logistic_isf`
+  （`s > 0`、`alpha > 0`，支撑为整条实轴，`alpha = 1` 退化为标准逻辑分布）。
+  - `F(x) = (1 + exp(−z))^(−alpha)`、`z = (x − mu) / s`；四个尾量共用
+    `logcdf = −alpha · log1pexp(−z)`，`cdf = exp(logcdf)`、`logsf = log1mexp(logcdf)`、
+    `sf = −expm1(logcdf)`，上尾不经 `1 − cdf` 的相消；
+  - `logpdf = ln alpha − ln s − z − (alpha + 1) · log1pexp(−z)`，密度在对数域成型；
+  - `ppf = mu − s · ln(expm1(−ln q / alpha))`，`isf` 把 `−ln q` 换成 `−log1p(−q)`，
+    两条路径都只做一次 `expm1` 与一次 `ln`，不做 `1 − q` 的代换；
+  - 端点 `ppf(0) = isf(1) = −inf`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 `alpha = 1` 与 `logistic_*` 逐点互校、`alpha = 3`、`alpha = 0.5`（左偏）的黄金值、
+    `cdf + sf = 1`、`cdf(ppf(q)) = q` 往返与远端对数域不丢尾（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_log_t`**：`log_t_pdf` / `log_t_logpdf` / `log_t_cdf` / `log_t_logcdf` /
+  `log_t_sf` / `log_t_logsf` / `log_t_ppf` / `log_t_isf`
+  （`df > 0`、`sigma > 0`，`X = exp(mu + sigma · T)`、`T ~ StudentT(df)`，支撑 `(0, +inf)`）。
+  - 四个尾量与 `ppf` 在 `y = (ln x − mu) / sigma` 上直接委托 `student_* (y, df)`，
+    `logpdf = student_logpdf(y, df) − ln sigma − ln x`，密度在对数域成型；
+  - `isf` 由对称性取 `exp(mu − sigma · student_ppf(q, df))`，与 `ppf` 互为镜像，
+    两侧都不做 `1 − q` 的代换；支撑外 `cdf = 0`、`sf = 1`、`logcdf = −inf`、`logsf = 0`、`pdf = 0`；
+  - 端点 `ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 `df = 1` 与 `log_cauchy_*` 逐点互校、`df = 3` 带位置尺度、`df = 5` 的黄金值，
+    以及 `cdf + sf = 1`、`cdf(ppf(q)) = q` 往返（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_student`**：修正 `student_isf` 在 `p > 0.5` 的求根区间缺陷——两侧改走
+  `isf(p) = −ppf(p)` 的对称式（原实现只在 `[0, ∞)` 上对 `sf` 求根，`p > 0.5` 的负根总收敛到 0）；
+  `student_test.mbt` 补上尾黄金值与 `isf(p) = −ppf(p)` 断言，变异点 M196 锚点同步改为新符号。
+
+### Numbers
+
+- 测试 **1306 × 4 后端**（`stats` 472）；四后端逐文件覆盖率均为 **9133/9133 = 100%**；
+  变异 **1051/1051 KILLED**（新增 M1008–M1052，M196 锚点重判）；文档断言 0 失败；展示页 63 项；
+  打包 **424 条目 / 880.3 KB**。
+
 ## [0.5.33] - 2026-12-27
 
 分布函数线的第三十四步：截断正态分布与广义正态分布。

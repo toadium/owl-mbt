@@ -121,7 +121,9 @@ pub fn student_ppf(p : Double, df : Double) -> Double raise {
 }
 
 ///|
-/// Student t 分布的生存函数反函数 `isf(p) = ppf(1 - p)`；在上尾 `sf` 上直接求根。
+/// Student t 分布的生存函数反函数 `isf(p) = ppf(1 - p)`。
+/// 由对称性 `sf(x) = cdf(-x)` 得 `isf(p) = -ppf(p)`，两侧一次求根即可，
+/// 上尾 `p > 0.5` 的负根不再落在下尾求根区间外。
 pub fn student_isf(p : Double, df : Double) -> Double raise {
   _student_check(df, "student_isf")
   if p < 0.0 || p > 1.0 {
@@ -138,22 +140,5 @@ pub fn student_isf(p : Double, df : Double) -> Double raise {
   if p == 0.5 {
     return 0.0
   }
-  let mut lo = 0.0
-  let mut hi = 1.0
-  let mut grow = 0
-  while student_sf(hi, df) > p && grow < 200 {
-    hi *= 2.0
-    grow += 1
-  }
-  let mut n = 0
-  while n < 200 {
-    let mid = 0.5 * (lo + hi)
-    if student_sf(mid, df) > p {
-      lo = mid
-    } else {
-      hi = mid
-    }
-    n += 1
-  }
-  0.5 * (lo + hi)
+  -student_ppf(p, df)
 }
