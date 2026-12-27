@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.5.35] - 2026-12-27
+
+分布函数线的第三十六步：非中心 Beta 分布与 Balding–Nichols 分布。
+
+### Added
+
+- **`stats.dist_noncentral_beta`**：`noncentral_beta_pdf` / `noncentral_beta_logpdf` /
+  `noncentral_beta_cdf` / `noncentral_beta_logcdf` / `noncentral_beta_sf` /
+  `noncentral_beta_logsf` / `noncentral_beta_ppf` / `noncentral_beta_isf`
+  （`a > 0`、`b > 0`、`λ ≥ 0`，支撑 `[0, 1]`）。
+  - `X = U / (U + V)`，`U ~ χ²(2a, λ)`、`V ~ χ²(2b)` 独立，取 `J ~ Poisson(λ/2)` 得条件
+    `X | j ~ Beta(a + j, b)`：`cdf = Σ w_j I_x(a + j, b)`、`sf = Σ w_j I_{1−x}(b, a + j)`
+    上尾直接加权不相减、`pdf = Σ w_j f(x; a + j, b)`；
+  - 权重在对数域递推后单项取 exp，截断 `⌈λ/2 + 10√(λ/2 + 1) + 40⌉`；`λ = 0` 单支退化为 `beta_*`；
+  - 支撑外 `x ≤ 0`：`cdf = 0`、`sf = 1`、`pdf = 0`；`x ≥ 1`：`cdf = 1`、`sf = 0`；
+  - `ppf` / `isf` 无闭式，在固定区间 `[0, 1]` 上定长二分 80 次，端点返回 `0` / `1`；
+  - 用例含 (2, 5, 3) 与 (0.8, 1.5, 10) 的黄金值、λ = 0 退化 Beta 互校、日志一致性、
+    `cdf + sf = 1` 往返、边界与拒收、单调性与 λ 随机递增（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_balding_nichols`**：`balding_nichols_pdf` / `balding_nichols_logpdf` /
+  `balding_nichols_cdf` / `balding_nichols_logcdf` / `balding_nichols_sf` /
+  `balding_nichols_logsf` / `balding_nichols_ppf` / `balding_nichols_isf`
+  （`0 < p < 1`、`0 < Fst < 1`，支撑 `[0, 1]`，均值 `p`、方差 `p (1 − p) Fst`）。
+  - 形状映射 `a = p (1 − Fst) / Fst`、`b = (1 − p) (1 − Fst) / Fst`，八入口校验后全部委托
+    `beta_*`，支撑端点与上尾不相减口径继承 Beta；
+  - `p` / `Fst` 的边界（0、1 与区间外）在映射前即抛错；
+  - 用例含 (0.2, 0.1)、(0.6, 0.25)、(0.05, 0.05) 三组黄金值、与 Beta 映射逐点互校、
+    日志一致性、`cdf + sf = 1` 往返、边界与拒收（黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1322 × 4 后端**（`stats` 488）；四后端逐文件覆盖率均为 **9239/9239 = 100%**；
+  变异 **1082/1082 KILLED**（新增 M1053–M1083 共 31 条）；文档断言 0 失败；展示页 63 项；
+  打包 **428 条目 / 888.9 KB**。
+
 ## [0.5.34] - 2026-12-27
 
 分布函数线的第三十五步：广义逻辑分布（Type I）与对数 Student-t 分布。

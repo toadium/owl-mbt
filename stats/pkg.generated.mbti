@@ -26,6 +26,22 @@ pub fn arcsine_sf(Double, Double, Double) -> Double raise
 
 pub fn argsort(inc? : Bool, Array[Double]) -> Array[Int32]
 
+pub fn balding_nichols_cdf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_isf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_logcdf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_logpdf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_logsf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_pdf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_ppf(Double, Double, Double) -> Double raise
+
+pub fn balding_nichols_sf(Double, Double, Double) -> Double raise
+
 pub fn bates_cdf(Double, Double, Double, Double) -> Double raise
 
 pub fn bates_isf(Double, Double, Double, Double) -> Double raise
@@ -903,6 +919,22 @@ pub fn negbinomial_pmf(Double, Double, Double) -> Double raise
 pub fn negbinomial_ppf(Double, Double, Double) -> Double raise
 
 pub fn negbinomial_sf(Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn noncentral_beta_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn noncentral_chi2_cdf(Double, Double, Double) -> Double raise
 
