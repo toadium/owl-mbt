@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.5.36] - 2026-12-28
+
+分布函数线的第三十七步：非对称拉普拉斯分布（two-piece Laplace）与对数拉普拉斯分布。
+
+### Added
+
+- **`stats.dist_laplace_asymmetric`**：`laplace_asymmetric_pdf` / `laplace_asymmetric_logpdf` /
+  `laplace_asymmetric_cdf` / `laplace_asymmetric_logcdf` / `laplace_asymmetric_sf` /
+  `laplace_asymmetric_logsf` / `laplace_asymmetric_ppf` / `laplace_asymmetric_isf`
+  （`kappa > 0`，支撑为整条实轴）。
+  - `Z = kappa + 1 / kappa`，`f(x) = exp(-kappa x) / Z`（`x >= 0`）、`exp(x / kappa) / Z`（`x < 0`）；
+    `kappa = 1` 退化为 `Laplace(0, 1)`，`kappa < 1` 右偏、`kappa > 1` 左偏；
+  - 均值 `1 / kappa - kappa`、方差 `kappa^2 + 1 / kappa^2`，满足镜像
+    `F_kappa(x) = 1 - F_{1/kappa}(-x)`；
+  - `sf` 左半支收成 `(1 - kappa^2 · expm1(x / kappa)) / (1 + kappa^2)`；
+    `logcdf` / `logsf` 的接近零点一侧走 `log1p`；`logpdf` 直接成型；
+  - `ppf` / `isf` 为 `ln` / `log1p` 的显式反解（分界点 `kappa^2 / (1 + kappa^2)` 与
+    `1 / (1 + kappa^2)`），端点取到 `-inf` / `+inf`；
+  - 用例含 `kappa = 2`、`kappa = 0.5` 黄金值、`kappa = 1` 与 `laplace_*` 逐点互校、
+    日志一致性、镜像对称与 round-trip、边界与拒收（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_log_laplace`**：`log_laplace_pdf` / `log_laplace_logpdf` / `log_laplace_cdf` /
+  `log_laplace_logcdf` / `log_laplace_sf` / `log_laplace_logsf` / `log_laplace_ppf` /
+  `log_laplace_isf`（`b > 0`，`X = exp(Y)`、`Y ~ Laplace(mu, b)`，支撑 `(0, +inf)`；
+  `mu = 0`、`b = 1 / c` 对应单参数 Log-Laplace(c)）。
+  - 四个尾量在 `y = ln x` 上直接委托 `laplace_* (y, mu, b)`，不做 `1 - cdf`；
+    `logpdf = laplace_logpdf(ln x, mu, b) - ln x`，`pdf = exp(logpdf)`；
+  - `ppf = exp(laplace_ppf(q, mu, b))`、`isf = exp(laplace_isf(q, mu, b))`，端点 `0` / `+inf`；
+  - 支撑外 `x <= 0`：`cdf = 0`、`sf = 1`、`logcdf = -inf`、`logsf = 0`、`pdf = 0`、`logpdf = -inf`；
+  - 用例含 (0, 1)、(0.3, 1.5)、(-0.4, 0.5) 三组黄金值、与 `laplace_*` 对数坐标互校、
+    日志一致性、`cdf + sf = 1` 往返、单参数 Log-Laplace(c) 闭式互校、边界与拒收
+    （黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1338 × 4 后端**（`stats` 504）；四后端逐文件覆盖率均为 **9330/9330 = 100%**；
+  变异 **1122/1122 KILLED**（新增 M1084–M1123 共 40 条）；文档断言 0 失败；展示页 63 项；
+  打包 **432 条目 / 897.7 KB**。
+
 ## [0.5.35] - 2026-12-27
 
 分布函数线的第三十六步：非中心 Beta 分布与 Balding–Nichols 分布。

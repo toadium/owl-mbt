@@ -664,6 +664,22 @@ pub fn kumaraswamy_sf(Double, Double, Double) -> Double raise
 
 pub fn kurtosis(Double?, Double?, Array[Double]) -> Double
 
+pub fn laplace_asymmetric_cdf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_isf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_logcdf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_logpdf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_logsf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_pdf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_ppf(Double, Double) -> Double raise
+
+pub fn laplace_asymmetric_sf(Double, Double) -> Double raise
+
 pub fn laplace_cdf(Double, Double, Double) -> Double raise
 
 pub fn laplace_isf(Double, Double, Double) -> Double raise
@@ -711,6 +727,22 @@ pub fn log_cauchy_pdf(Double, Double, Double) -> Double raise
 pub fn log_cauchy_ppf(Double, Double, Double) -> Double raise
 
 pub fn log_cauchy_sf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_cdf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_isf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_logcdf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_logpdf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_logsf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_pdf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_ppf(Double, Double, Double) -> Double raise
+
+pub fn log_laplace_sf(Double, Double, Double) -> Double raise
 
 pub fn log_logistic_cdf(Double, Double, Double) -> Double raise
 
