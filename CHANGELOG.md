@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.5.38] - 2026-12-29
+
+分布函数线的第三十九步：Moyal 分布与广义指数分布（Generalized Exponential，Gupta–Kundu）。
+
+### Added
+
+- **`stats.dist_moyal`**：`moyal_pdf` / `moyal_logpdf` / `moyal_cdf` / `moyal_logcdf` /
+  `moyal_sf` / `moyal_logsf` / `moyal_ppf` / `moyal_isf`
+  （`sigma > 0`，位置 `mu`，支撑为整条实轴）。
+  - `z = (x - mu) / sigma`；`logpdf = -ln(sqrt(2 pi)) - ln(sigma) - z/2 - exp(-z)/2`，`pdf = exp(logpdf)`；
+  - `cdf = erfc(exp(-z/2) / sqrt(2))`；`logcdf = ln 2 + gaussian_logsf(exp(-z/2))`；
+    `sf = erf(exp(-z/2) / sqrt(2))`；`logsf = ln(sf)`——四个尾量共用 `t = exp(-z/2)`，
+    `cdf`/`sf` 成对走 erfc/erf，上尾不相减；
+  - `ppf(q)`：`t = Phi^{-1}(1 - q/2) = gaussian_isf(q/2)`，`x = mu - 2 sigma ln t`；
+    `isf(q)`：`t = Phi^{-1}(1/2 + q/2) = gaussian_ppf((1 + q)/2)`，同一条 `x` 公式；
+  - 端点：`ppf(0) = isf(1) = -inf`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 (mu, sigma) = (0, 1)、(1.5, 2) 两组黄金值、分位黄金值、日志一致性（含右尾 `x = 100`
+    的 `logsf` 与 `cdf = 1`）、对称与往返、边界与拒收（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_generalized_exponential`**：`generalized_exponential_pdf` /
+  `generalized_exponential_logpdf` / `generalized_exponential_cdf` /
+  `generalized_exponential_logcdf` / `generalized_exponential_sf` /
+  `generalized_exponential_logsf` / `generalized_exponential_ppf` /
+  `generalized_exponential_isf`（`beta > 0`、`lambda > 0`，支撑 `[0, +inf)`）。
+  - `w(x) = -expm1(-lambda x)`；`logpdf = ln beta + ln lambda - lambda x + (beta - 1) ln w`，`pdf = exp(logpdf)`；
+  - `cdf = w^beta`、`logcdf = beta ln w`、`sf = -expm1(beta ln w)`、`logsf = log1mexp(beta ln w)`，
+    上尾不做 `1 - cdf` 相减；
+  - `ppf(q) = -log1p(-q^{1/beta}) / lambda`、`isf(q) = -log1p(-(1-q)^{1/beta}) / lambda`；
+  - 支撑外 `x <= 0`：`cdf = 0`、`sf = 1`、`logcdf = -inf`、`logsf = 0`、`pdf = 0`、`logpdf = -inf`；
+  - 端点：`ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 (beta, lambda) = (2.5, 1.2)、(0.7, 0.5) 两组黄金值、分位黄金值、日志一致性、
+    `beta = 1` 与 `exponential_*` 八入口逐点互校、`cdf = F_exp^beta` 互校、往返、边界与拒收
+    （黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1371 × 4 后端**（`stats` 537）；四后端逐文件覆盖率均为 **9506/9506 = 100%**；
+  变异 **1245/1245 KILLED**（新增 M1185–M1246 共 62 条）；文档断言 0 失败；展示页 63 项；
+  打包 **440 条目 / 917.2 KB**。
+
 ## [0.5.37] - 2026-12-28
 
 分布函数线的第三十八步：Birnbaum–Saunders 分布（fatigue-life）与双曲正割分布（Hyperbolic Secant）。

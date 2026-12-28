@@ -398,6 +398,22 @@ pub fn gaussian_rvs(Double, Double) -> Double
 
 pub fn gaussian_sf(Double, Double, Double) -> Double raise
 
+pub fn generalized_exponential_cdf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_isf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_logcdf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_logpdf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_logsf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_pdf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_ppf(Double, Double, Double) -> Double raise
+
+pub fn generalized_exponential_sf(Double, Double, Double) -> Double raise
+
 pub fn generalized_logistic_cdf(Double, Double, Double, Double) -> Double raise
 
 pub fn generalized_logistic_isf(Double, Double, Double, Double) -> Double raise
@@ -935,6 +951,22 @@ pub fn min_i(Array[Double]) -> Int32 raise
 pub fn minmax(Array[Double]) -> (Double, Double) raise
 
 pub fn minmax_i(Array[Double]) -> (Int32, Int32) raise
+
+pub fn moyal_cdf(Double, Double, Double) -> Double raise
+
+pub fn moyal_isf(Double, Double, Double) -> Double raise
+
+pub fn moyal_logcdf(Double, Double, Double) -> Double raise
+
+pub fn moyal_logpdf(Double, Double, Double) -> Double raise
+
+pub fn moyal_logsf(Double, Double, Double) -> Double raise
+
+pub fn moyal_pdf(Double, Double, Double) -> Double raise
+
+pub fn moyal_ppf(Double, Double, Double) -> Double raise
+
+pub fn moyal_sf(Double, Double, Double) -> Double raise
 
 pub fn nakagami_cdf(Double, Double, Double) -> Double raise
 
