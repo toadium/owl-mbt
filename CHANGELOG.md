@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.5.37] - 2026-12-28
+
+分布函数线的第三十八步：Birnbaum–Saunders 分布（fatigue-life）与双曲正割分布（Hyperbolic Secant）。
+
+### Added
+
+- **`stats.dist_birnbaum_saunders`**：`birnbaum_saunders_pdf` / `birnbaum_saunders_logpdf` /
+  `birnbaum_saunders_cdf` / `birnbaum_saunders_logcdf` / `birnbaum_saunders_sf` /
+  `birnbaum_saunders_logsf` / `birnbaum_saunders_ppf` / `birnbaum_saunders_isf`
+  （`alpha > 0`、`beta > 0`，支撑 `(0, +inf)`，`beta` 为中位数）。
+  - 取标准正态 `Z`，`z(x) = (1 / alpha)(sqrt(x / beta) - sqrt(beta / x)) = (x - beta) / (alpha sqrt(beta x))`；
+    `cdf = Phi(z)`、`logcdf = gaussian_logcdf(z)`、`sf = gaussian_sf(z)`、`logsf = gaussian_logsf(z)`
+    直接委托 `gaussian_*`（上尾走 `erfc`，不相减）；
+  - `logpdf = -0.5 ln(2 pi) - z^2 / 2 + ln(x + beta) - ln(2 alpha) - ln x - 0.5 ln(beta x)`，`pdf = exp(logpdf)`；
+  - `ppf(q)`：`z = Phi^{-1}(q)`，解 `u - 1 / u = alpha z`（`u = sqrt(x / beta)`）得
+    `u = (alpha z + sqrt(alpha^2 z^2 + 4)) / 2`，`alpha z < 0` 一侧改用等价的
+    `u = 2 / (sqrt(alpha^2 z^2 + 4) - alpha z)` 避开相消，`x = beta u^2`；
+  - `isf(q)`：由 `z = -Phi^{-1}(q)` 走同一条 `u` 路径，不做 `1 - q` 的换尾；
+  - 支撑外 `x <= 0`：`cdf = 0`、`sf = 1`、`logcdf = -inf`、`logsf = 0`、`pdf = 0`、`logpdf = -inf`；
+  - 端点：`ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 (alpha, beta) = (0.5, 2)、(1, 1)、(1.5, 0.5) 三组黄金值、分位黄金值、日志一致性、
+    中位数 `F(beta) = 1/2`、`cdf + sf = 1` 往返、边界与拒收（黄金值来自 mpmath dps = 60）。
+- **`stats.dist_hypsecant`**：`hypsecant_pdf` / `hypsecant_logpdf` / `hypsecant_cdf` /
+  `hypsecant_logcdf` / `hypsecant_sf` / `hypsecant_logsf` / `hypsecant_ppf` / `hypsecant_isf`
+  （标准型，位置 0、尺度 1，支撑为整条实轴）。
+  - `pdf(x) = 1 / (2 cosh(pi x / 2))` 收成 `exp(-u) / (1 + exp(-2 u))`（`u = |x| pi / 2`），
+    `logpdf = -u - log1p(exp(-2 u))`，大 `|x|` 不溢出；
+  - `cdf(x) = (2 / pi) atan(exp(u))`：`x < 0` 取该式，`x >= 0` 取 `1 - (2 / pi) atan(exp(-u))`；
+    `sf(x) = (2 / pi) atan(exp(-u))`（`x >= 0`）与 `1 - (2 / pi) atan(exp(u))`（`x < 0`），尾部不相减；
+  - `logcdf` / `logsf`：小量一侧用 `ln(2 / pi) + ln(atan(exp(·)))`，其中 `atan(y)` 的小参数段
+    取 `u - y^2 / 3`（阈值 `y < 1e-8`），`x = -100` 仍保持有限；近 1 一侧走 `log1p`；
+  - `ppf(q) = (2 / pi) ln tan(pi q / 2)`、`isf(q) = -ppf(q)`，端点取到 `-inf` / `+inf`；
+  - 用例含 9 点黄金值、日志一致性与远端尾 +-100、分位黄金值、对称与镜像恒等式、
+    `cdf + sf = 1` 往返、边界与分位单调、闭式互校与拒收（黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1354 × 4 后端**（`stats` 520）；四后端逐文件覆盖率均为 **9425/9425 = 100%**；
+  变异 **1183/1183 KILLED**（新增 M1124–M1184 共 61 条）；文档断言 0 失败；展示页 63 项；
+  打包 **436 条目 / 907.6 KB**。
+
 ## [0.5.36] - 2026-12-28
 
 分布函数线的第三十七步：非对称拉普拉斯分布（two-piece Laplace）与对数拉普拉斯分布。

@@ -140,6 +140,22 @@ pub fn binomial_ppf(Double, Double, Double) -> Double raise
 
 pub fn binomial_sf(Double, Double, Double) -> Double raise
 
+pub fn birnbaum_saunders_cdf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_isf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_logcdf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_logpdf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_logsf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_pdf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_ppf(Double, Double, Double) -> Double raise
+
+pub fn birnbaum_saunders_sf(Double, Double, Double) -> Double raise
+
 pub fn burr_cdf(Double, Double, Double) -> Double raise
 
 pub fn burr_isf(Double, Double, Double) -> Double raise
@@ -577,6 +593,22 @@ pub fn hypergeometric_pmf(Double, Double, Double, Double) -> Double raise
 pub fn hypergeometric_ppf(Double, Double, Double, Double) -> Double raise
 
 pub fn hypergeometric_sf(Double, Double, Double, Double) -> Double raise
+
+pub fn hypsecant_cdf(Double) -> Double
+
+pub fn hypsecant_isf(Double) -> Double raise
+
+pub fn hypsecant_logcdf(Double) -> Double
+
+pub fn hypsecant_logpdf(Double) -> Double
+
+pub fn hypsecant_logsf(Double) -> Double
+
+pub fn hypsecant_pdf(Double) -> Double
+
+pub fn hypsecant_ppf(Double) -> Double raise
+
+pub fn hypsecant_sf(Double) -> Double
 
 pub fn interquartile(Array[Double]) -> Double raise
 
