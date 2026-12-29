@@ -1,9 +1,9 @@
 {
   "schema": "mutation-checks@1",
-  "version": "0.5.38",
-  "killed": 1245,
+  "version": "0.5.39",
+  "killed": 1316,
   "survived": 0,
   "skipped": 0,
-  "total": 1245,
+  "total": 1316,
   "ok": true
 }

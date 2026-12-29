@@ -292,6 +292,22 @@ pub fn erlang_ppf(Double, Double, Double) -> Double raise
 
 pub fn erlang_sf(Double, Double, Double) -> Double raise
 
+pub fn exgaussian_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn exgaussian_sf(Double, Double, Double, Double) -> Double raise
+
 pub fn exponential_cdf(Double, Double) -> Double raise
 
 pub fn exponential_isf(Double, Double) -> Double raise
@@ -413,6 +429,22 @@ pub fn generalized_exponential_pdf(Double, Double, Double) -> Double raise
 pub fn generalized_exponential_ppf(Double, Double, Double) -> Double raise
 
 pub fn generalized_exponential_sf(Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_cdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_isf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_logcdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_logpdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_logsf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_pdf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_ppf(Double, Double, Double, Double) -> Double raise
+
+pub fn generalized_gamma_sf(Double, Double, Double, Double) -> Double raise
 
 pub fn generalized_logistic_cdf(Double, Double, Double, Double) -> Double raise
 

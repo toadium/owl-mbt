@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.5.39] - 2026-12-29
+
+分布函数线的第四十步：广义 Gamma 分布（Stacy）与指数修正高斯分布（exGaussian）。
+
+### Added
+
+- **`stats.dist_generalized_gamma`**：`generalized_gamma_pdf` / `generalized_gamma_logpdf` /
+  `generalized_gamma_cdf` / `generalized_gamma_logcdf` / `generalized_gamma_sf` /
+  `generalized_gamma_logsf` / `generalized_gamma_ppf` / `generalized_gamma_isf`
+  （`a > 0`、`d > 0`、`p > 0`，尺度 `d`，支撑 `[0, +inf)`）。
+  - `r = x / d`、`t = (x / d)^p`；`logpdf = ln p - ln d - ln Gamma(a) + (a p - 1) ln r - t`，
+    `pdf = exp(logpdf)`；`x < 0` 时 `logpdf = -inf`、`pdf = 0`；
+    `x = 0` 按 `a p` 三支：`a p < 1` 为 `+inf`，`a p > 1` 为 `-inf`，`a p = 1` 取有限极限
+    `ln p - ln d - ln Gamma(a)`；
+  - `cdf = gamma_p(a, (x/d)^p)`、`logcdf = ln cdf`、`sf = gamma_q(a, (x/d)^p)`、`logsf = ln sf`，
+    上尾不做 `1 - cdf` 相减；
+  - `ppf(q) = d * gamma_ppf(q, a, 1)^{1/p}`、`isf(q) = d * gamma_isf(q, a, 1)^{1/p}`；
+  - 端点：`ppf(0) = isf(1) = 0`、`ppf(1) = isf(0) = +inf`；
+  - 特例：`a = 1` 退化为 Weibull(shape = p, scale = d)，`p = 1` 退化为 Gamma(a, d)；
+  - 用例含 (a, d, p) = (2.5, 1.2, 1.5)、(0.7, 0.5, 2.0) 两组黄金值、分位黄金值、日志一致性、
+    两个特例与 `weibull_*` / `gamma_*` 八入口逐点互校、往返与单调、x = 0 三支、支撑外与拒收
+    （黄金值来自 mpmath dps = 60）。
+- **`stats.dist_exgaussian`**：`exgaussian_pdf` / `exgaussian_logpdf` / `exgaussian_cdf` /
+  `exgaussian_logcdf` / `exgaussian_sf` / `exgaussian_logsf` / `exgaussian_ppf` /
+  `exgaussian_isf`（`sigma > 0`、`lambda > 0`，支撑为整条实轴）。
+  - `z = (x - mu) / sigma`、`k = lambda sigma`、`logA = k^2 / 2 - k z`；
+    `logpdf = ln lambda + logA + ln Phi(z - k)`，`pdf = exp(logpdf)`；
+  - `ln Phi` 在 `z < -25` 走 Mills 级数渐近（避免 `erfc` 下溢），其余走 `gaussian_logcdf`；
+  - `logcdf = ln Phi(z) + log1mexp(d)`，其中 `d = logA + ln Phi(z - k) - ln Phi(z) < 0`；
+    `logsf = logaddexp(gaussian_logsf(z), logA + ln Phi(z - k))`，上尾不相减；
+  - `ppf` / `isf` 在 `mu` 两侧倍增找括号（左起 `mu - sigma`，右起 `mu + sigma + 1/lambda`），
+    再做 100 次二分；端点：`ppf(0) = isf(1) = -inf`、`ppf(1) = isf(0) = +inf`；
+  - 用例含 (mu, sigma, lambda) = (0, 1, 2)、(1.5, 0.5, 0.8) 两组黄金值、分位黄金值、
+    日志一致性与 `cdf + sf = 1`、远尾（`x = -40` 的渐近有限性与 `x = 40` 的 `logsf`）、
+    往返与单调、端点与拒收（黄金值来自 mpmath dps = 60）。
+
+### Numbers
+
+- 测试 **1388 × 4 后端**（`stats` 554）；四后端逐文件覆盖率均为 **9616/9616 = 100%**；
+  变异 **1316/1316 KILLED**（新增 M1247–M1317 共 71 条）；文档断言 0 失败；展示页 63 项；
+  打包 **444 条目 / 927.7 KB**。
+
 ## [0.5.38] - 2026-12-29
 
 分布函数线的第三十九步：Moyal 分布与广义指数分布（Generalized Exponential，Gupta–Kundu）。
